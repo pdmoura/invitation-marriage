@@ -5,8 +5,6 @@ window.I18N = {
     locale: 'pt-BR',
     'nav.day': 'O grande dia', 'nav.gifts': 'Presentes', 'nav.rsvp': 'Confirmar presença',
 
-    'intro.to': 'Para', 'intro.guest': 'você', 'intro.hint': 'Toque no envelope para abrir', 'intro.hint2': 'Toque de novo para ver o convite', 'intro.skip': 'Pular',
-    'intro.letter': 'Temos a alegria de convidar você para o nosso casamento',
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'vão se casar e querem você lá.',
     'hero.where': 'Cerimônia às 16h · Formosa, Goiás', 'hero.count': 'Faltam {n} dias',
@@ -58,7 +56,7 @@ window.I18N = {
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em Formosa.',
-    'footer.reopen': 'Abrir o envelope de novo', 'footer.photos': 'Fotos: Unsplash',
+    'footer.reopen': 'Abrir o convite de novo', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Presente recebido', 'thanks.title': 'Muito obrigado!', 'thanks.titleName': 'Obrigado, {name}!',
     'thanks.text': 'Seu presente chegou com todo o carinho. Prometemos usar com sabedoria (ou quase).',
@@ -71,8 +69,6 @@ window.I18N = {
     locale: 'en-US',
     'nav.day': 'The day', 'nav.gifts': 'Gifts', 'nav.rsvp': 'RSVP',
 
-    'intro.to': 'For', 'intro.guest': 'you', 'intro.hint': 'Tap the envelope to open it', 'intro.hint2': 'Tap again to see the invitation', 'intro.skip': 'Skip',
-    'intro.letter': 'We joyfully invite you to celebrate our wedding',
 
     'hero.greeting': 'For {name}', 'hero.lead': 'are getting married and want you there.',
     'hero.where': 'Ceremony at 4 pm · Formosa, Goiás, Brazil', 'hero.count': '{n} days to go',
@@ -124,7 +120,7 @@ window.I18N = {
     seat: 'seat', seats: 'seats',
 
     'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in Formosa.',
-    'footer.reopen': 'Open the envelope again', 'footer.photos': 'Photos: Unsplash',
+    'footer.reopen': 'Open the invitation again', 'footer.photos': 'Photos: Unsplash',
 
     'thanks.label': 'Gift received', 'thanks.title': 'Thank you so much!', 'thanks.titleName': 'Thank you, {name}!',
     'thanks.text': 'Your gift arrived with all its love. We promise to spend it wisely (mostly).',
@@ -137,8 +133,6 @@ window.I18N = {
     locale: 'es-ES',
     'nav.day': 'El gran día', 'nav.gifts': 'Regalos', 'nav.rsvp': 'Confirmar asistencia',
 
-    'intro.to': 'Para', 'intro.guest': 'ti', 'intro.hint': 'Toca el sobre para abrirlo', 'intro.hint2': 'Toca otra vez para ver la invitación', 'intro.skip': 'Saltar',
-    'intro.letter': 'Tenemos la alegría de invitarte a nuestra boda',
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'se casan y quieren que estés ahí.',
     'hero.where': 'Ceremonia a las 16 h · Formosa, Goiás, Brasil', 'hero.count': 'Faltan {n} días',
@@ -190,7 +184,7 @@ window.I18N = {
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en Formosa.',
-    'footer.reopen': 'Abrir el sobre otra vez', 'footer.photos': 'Fotos: Unsplash',
+    'footer.reopen': 'Abrir la invitación otra vez', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Regalo recibido', 'thanks.title': '¡Muchas gracias!', 'thanks.titleName': '¡Gracias, {name}!',
     'thanks.text': 'Tu regalo llegó con todo el cariño. Prometemos usarlo con sabiduría (o casi).',

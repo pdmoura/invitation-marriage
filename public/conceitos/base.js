@@ -40,7 +40,7 @@
       const r = await fetch(`/api/invite/${encodeURIComponent(token)}`);
       if (r.ok) invite = { ...(await r.json()), demo: false };
       // A guest link that doesn't exist (typo, deleted invite) must not show the demo guest.
-      else if (fromPath && r.status === 404) location.replace('/?noenvelope');
+      else if (fromPath && r.status === 404) location.replace('/');
     } catch { /* offline: keep the demo so the concept still plays */ }
     return invite;
   }
@@ -69,7 +69,7 @@
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
     $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
-    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : '/?noenvelope'; });
+    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : '/'; });
     $$('[data-calendar]').forEach((a) => { a.href = calendarUrl(); });
   }
 

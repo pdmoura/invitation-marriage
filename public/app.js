@@ -53,7 +53,6 @@
     $('[data-whatsapp-help]').href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t('rsvp.helpMsg', { couple }))}`;
     $('[data-whatsapp-couple]').href = `https://wa.me/${cfg.whatsapp}`;
     $$('[data-langs] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    $('[data-intro-hint]').textContent = t(intro.classList.contains('ready') ? 'intro.hint2' : 'intro.hint');
     updateCountdown();
     renderReplyAside();
     buildSpines();
@@ -107,7 +106,7 @@
   let photoIndex = 0;
   if (!reduceMotion && photos.length > 1) {
     setInterval(() => {
-      if (document.hidden || root.classList.contains('show-intro')) return;
+      if (document.hidden) return;
       photos[photoIndex].classList.remove('is-on');
       photoIndex = (photoIndex + 1) % photos.length;
       photos[photoIndex].classList.add('is-on');
@@ -203,7 +202,6 @@
   }
   function renderInvite() {
     $('[data-invite-name]').textContent = invite.name;
-    $('[data-intro-name]').textContent = invite.name;
     const greeting = $('[data-invite-greeting]');
     greeting.textContent = t('hero.greeting', { name: invite.name });
     greeting.hidden = false;
@@ -257,42 +255,6 @@
     if (pathToken) storage.set(`wedding-lang-override-${pathToken}`, lang);
     applyLanguage();
   }));
-
-  /* ---------------- envelope: tap to open, tap again to read ---------------- */
-  const intro = $('[data-intro]');
-  async function onEnvelopeTap() {
-    if (intro.classList.contains('ready')) return leaveEnvelope();
-    if (intro.classList.contains('opening')) return;
-    intro.classList.add('opening');
-    await wait(320);
-    intro.classList.add('flap-open');
-    await wait(560);
-    intro.classList.add('flap-behind', 'letter-out');
-    await wait(1100);
-    // Hold the open envelope; a hand invites the second tap.
-    $('[data-intro-hint]').textContent = t('intro.hint2');
-    intro.classList.add('ready');
-  }
-  async function leaveEnvelope() {
-    if (intro.classList.contains('leaving')) return;
-    intro.classList.add('leaving');
-    root.classList.remove('show-intro');
-    lockScroll(false);
-    storage.set(root.dataset.envelopeKey, 1);
-    await wait(900);
-    intro.hidden = true;
-  }
-  $('[data-intro-open]').addEventListener('click', onEnvelopeTap);
-  intro.addEventListener('click', (e) => { if (intro.classList.contains('ready') && !e.target.closest('[data-intro-skip]')) leaveEnvelope(); });
-  $('[data-intro-skip]').addEventListener('click', (e) => { e.stopPropagation(); leaveEnvelope(); });
-  $('[data-reopen]').addEventListener('click', () => {
-    intro.hidden = false;
-    intro.className = 'intro';
-    $('[data-intro-hint]').textContent = t('intro.hint');
-    root.classList.add('show-intro');
-    lockScroll(true);
-    if (lenis) lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0);
-  });
 
   /* ---------------- gifts ---------------- */
   let catalog = null;
@@ -481,19 +443,20 @@
 
   /* ---------------- boot ---------------- */
   (async () => {
-    if (root.classList.contains('show-intro')) lockScroll(true);
     const giftsReq = fetch('/api/gifts').then((r) => r.json()).catch(() => null);
     await loadInvite();
     const data = await giftsReq;
     if (data) { catalog = data; payments = data.payments; }
     applyLanguage();
-    if (!invite) {
-      showRsvp('nolink');
-      $('[data-intro-name]').textContent = t('intro.guest');
+    if (!invite) showRsvp('nolink');
+    // The guest's chosen opening lives on their own link; offer it again from the footer.
+    if (invite && inviteToken) {
+      const reopen = $('[data-reopen]');
+      reopen.href = `/c/${inviteToken}`;
+      reopen.hidden = false;
     }
     observeReveals();
     startLenis();
-    if (root.classList.contains('show-intro')) lockScroll(true);
     onScroll();
   })();
 })();

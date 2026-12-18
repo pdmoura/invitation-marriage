@@ -202,6 +202,8 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   assert.match((await call(`/c/${token}`)).data, /data-bow/);
   // …the full site is still one tap away…
   assert.doesNotMatch((await call(`/c/${token}?noenvelope`)).data, /data-bow/);
+  // …and neither it nor the main address opens with the old envelope intro.
+  for (const path of ['/', `/c/${token}?noenvelope`]) assert.doesNotMatch((await call(path)).data, /data-intro|show-intro/);
   // …and the page still looks like the wedding in a WhatsApp preview.
   assert.equal(await titleOf(`/c/${token}`), 'Pedro &amp; Sara · 17.07.2027 · Formosa');
 

@@ -2,7 +2,7 @@
 
 Wedding website with:
 
-- **Envelope intro**: each guest's personal link (`…/c/<code>`) opens with a sealed envelope addressed to them. One tap breaks the wax seal, the flap lifts, the invitation slides out, and the site appears.
+- **An opening per guest**: each guest's personal link (`…/c/<code>`) opens with the invitation the couple chose in the admin (see *Opening concepts* below), addressed to that guest. The main address (`/`) goes straight to the site, with no intro; the footer's "Abrir o convite de novo" plays the guest's opening again.
 - **Three languages per guest**: Portuguese, English or Spanish, chosen per invite in the admin. Dates, buttons and gifts all follow it. A small PT · EN · ES switch in the footer lets guests change it.
 - **One-tap RSVP**: the invite shows the exact number of people you reserved (e.g. *Joana e família — 4*). Guests only tap **Confirmar presença** or **Não poderei ir**.
 - **Gifts as contributions** (you're moving to Mexico, so no physical gifts). Per invite, choose:
@@ -11,7 +11,7 @@ Wedding website with:
 - **Couple's admin panel** at `/admin`: guests, language and gift style per invite, who opened, who confirmed, and money received.
 - **Smooth, subtle motion**: Lenis smooth scrolling on desktop (native on phones), gentle reveals, image wipes, light parallax, a word-by-word statement. All of it is off for people who prefer reduced motion.
 
-![Envelope](docs/screenshots/01-envelope.png)
+![Convite](docs/screenshots/01-convite.jpg)
 
 More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/inspiration.md`](docs/inspiration.md).
 
