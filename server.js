@@ -16,7 +16,11 @@ if (env.SEED_DEMO === 'true') {
 const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : null;
 const app = createApp({ db, env, stripe });
 
-app.listen(port, () => {
+app.listen(port, (err) => {
+  if (err) {
+    console.error(`Could not start on port ${port}: ${err.code || err.message}`);
+    process.exit(1);
+  }
   const pix = env.PIX_KEY && env.PIX_RECEIVER_NAME && env.PIX_CITY;
   console.log(`Wedding site on http://localhost:${port}  (admin: /admin)`);
   console.log(`  Database: ${db.kind}`);
