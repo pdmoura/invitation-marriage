@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/admin-base.css">
   <link rel="stylesheet" href="/admin.css">
   <script src="/config.js"></script>
+  <script src="/admin-import.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body class="admin">
@@ -68,12 +69,31 @@
       </section>
 
       <nav class="tabs" role="tablist">
-        <button class="tab" role="tab" aria-selected="true" data-tab="invites">Convidados</button>
+        <button class="tab" role="tab" aria-selected="true" data-tab="board">Respostas</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="invites">Convidados</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="gifts">Presentes</button>
       </nav>
 
+      <!-- RSVP BOARD -->
+      <section data-panel="board">
+        <div class="board">
+          <div class="board__col board__col--yes">
+            <header><h3>Vão</h3><p data-board-count="yes"></p></header>
+            <ul data-board="yes"></ul>
+          </div>
+          <div class="board__col board__col--pending">
+            <header><h3>Aguardando resposta</h3><p data-board-count="pending"></p></header>
+            <ul data-board="pending"></ul>
+          </div>
+          <div class="board__col board__col--no">
+            <header><h3>Não vão</h3><p data-board-count="no"></p></header>
+            <ul data-board="no"></ul>
+          </div>
+        </div>
+      </section>
+
       <!-- INVITES -->
-      <section data-panel="invites">
+      <section data-panel="invites" hidden>
         <div class="panel-actions">
           <form class="inline-form" data-add-invite>
             <input name="name" required placeholder="Nome no convite (ex.: Joana e família)" aria-label="Nome no convite">
@@ -90,14 +110,29 @@
             </select>
             <button class="btn btn--primary" type="submit">Adicionar</button>
           </form>
-          <details class="import">
-            <summary>Importar lista</summary>
-            <form data-import-form>
-              <p class="hint">Um convite por linha: <code>Nome; pessoas; telefone; idioma; presentes</code> (idioma: <code>pt</code>, <code>en</code> ou <code>es</code>; presentes: <code>lista</code> ou <code>simples</code>). Também dá para colar direto de uma planilha.</p>
-              <textarea name="text" rows="6" placeholder="Joana e família; 4; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en; simples&#10;Familia García; 3; ; es; lista"></textarea>
-              <button class="btn btn--primary" type="submit">Importar</button>
-              <p class="hint" data-import-result></p>
-            </form>
+          <details class="import" data-import>
+            <summary>Importar lista de convidados</summary>
+            <div class="import__body">
+              <label class="drop" data-drop>
+                <input type="file" accept=".xlsx,.csv,.tsv,.txt" data-import-file hidden>
+                <strong>Arraste a planilha aqui</strong>
+                <span>ou toque para escolher · Excel (.xlsx), CSV ou TXT</span>
+              </label>
+              <p class="hint">Colunas: <code>Nome</code>, <code>Pessoas</code>, <code>WhatsApp</code>, <code>Idioma</code> (pt, en, es) e <code>Presentes</code> (lista ou simples). Só o nome é obrigatório. <a href="#" data-template>Baixar planilha modelo</a></p>
+              <div class="preview" data-preview hidden>
+                <p class="preview__title" data-preview-title></p>
+                <div class="table-wrap"><table class="table table--compact"><thead><tr><th>Nome</th><th>Pessoas</th><th>WhatsApp</th><th>Idioma</th><th>Presentes</th></tr></thead><tbody data-preview-rows></tbody></table></div>
+              </div>
+              <form data-import-form>
+                <details class="import__paste">
+                  <summary>Ou cole a lista</summary>
+                  <p class="hint">Um convite por linha: <code>Nome; pessoas; telefone; idioma; presentes</code>. Também dá para colar direto de uma planilha.</p>
+                  <textarea name="text" rows="6" placeholder="Joana e família; 4; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en; simples&#10;Familia García; 3; ; es; lista"></textarea>
+                </details>
+                <button class="btn btn--primary" type="submit" data-import-submit>Importar</button>
+                <p class="hint" data-import-result></p>
+              </form>
+            </div>
           </details>
         </div>
 

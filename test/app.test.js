@@ -83,7 +83,8 @@ test('admin creates and imports invites with personalized links', async () => {
   assert.equal(created.data.phone, '5561999991111');
 
   const imported = await call('/api/admin/invites/import', {
-    method: 'POST', auth: true, body: { text: 'Tio João e Tia Maria; 2; 61 98888-2222; es; simples\nLucas\tl\n;3' },
+    // A header row pasted from a spreadsheet is skipped, not imported as a guest.
+    method: 'POST', auth: true, body: { text: 'Nome; Pessoas; WhatsApp\nTio João e Tia Maria; 2; 61 98888-2222; es; simples\nLucas\tl\n;3' },
   });
   assert.equal(imported.data.created, 2);
   assert.equal(imported.data.errors.length, 1);

@@ -180,6 +180,58 @@
     $('[data-invite-empty]').textContent = invites.length ? 'Nenhum convite com esse filtro.' : 'Nenhum convite ainda. Adicione o primeiro acima 👆';
   }
 
+  // Gentle nudge for people who haven't answered yet, in their language.
+  function reminderMessage(inv) {
+    const lang = LANG_INFO[inv.lang] ? inv.lang : 'pt';
+    const deadline = new Intl.DateTimeFormat(LANG_INFO[lang].locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(cfg.rsvpDeadline));
+    const msg = {
+      pt: [`Oi, ${inv.name}! 😊`, `Passando para lembrar de confirmar presença no casamento de ${couple} até ${deadline}. É um toque só:`],
+      en: [`Hi ${inv.name}! 😊`, `Just a reminder to RSVP for ${couple}'s wedding by ${deadline}. It takes one tap:`],
+      es: [`¡Hola, ${inv.name}! 😊`, `Te recordamos confirmar tu asistencia a la boda de ${couple} antes del ${deadline}. Es un solo toque:`],
+    }[lang];
+    return [...msg, inv.link].join('\n');
+  }
+
+  const ago = (iso) => {
+    if (!iso) return '';
+    const days = Math.floor((Date.now() - new Date(iso)) / 864e5);
+    return days <= 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`;
+  };
+
+  function renderBoard() {
+    const groups = { yes: [], pending: [], no: [] };
+    for (const inv of invites) (groups[inv.status] || groups.pending).push(inv);
+    const seats = (list, pick = (i) => i.seats) => list.reduce((n, i) => n + Number(pick(i) || 0), 0);
+    const count = {
+      yes: `${people(seats(groups.yes, (i) => i.confirmed_count))} · ${groups.yes.length} ${groups.yes.length === 1 ? 'convite' : 'convites'}`,
+      pending: `${people(seats(groups.pending))} · ${groups.pending.filter((i) => i.opened_at).length} abriram e não responderam`,
+      no: `${people(seats(groups.no))} · ${groups.no.length} ${groups.no.length === 1 ? 'convite' : 'convites'}`,
+    };
+    // Pending: people who opened the link first (they are one nudge away), then the rest.
+    groups.pending.sort((a, b) => Boolean(b.opened_at) - Boolean(a.opened_at) || a.name.localeCompare(b.name, 'pt'));
+    groups.yes.sort((a, b) => String(b.responded_at).localeCompare(String(a.responded_at)));
+    groups.no.sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    for (const key of Object.keys(groups)) {
+      $(`[data-board-count="${key}"]`).textContent = count[key];
+      const list = $(`[data-board="${key}"]`);
+      list.replaceChildren(...groups[key].map((inv) => h('li', { className: 'board__item' },
+        h('div', {},
+          h('div', { className: 'cell-title', textContent: inv.name }),
+          h('div', { className: 'cell-sub', textContent:
+            key === 'yes' ? `confirmou ${ago(inv.responded_at)}`
+              : key === 'no' ? `respondeu ${ago(inv.responded_at)}`
+                : inv.opened_at ? `👀 abriu ${ago(inv.opened_at)}` : 'ainda não abriu o link' })),
+        h('div', { className: 'board__right' },
+          h('span', { className: 'board__seats', title: 'pessoas', textContent: key === 'yes' ? inv.confirmed_count : inv.seats }),
+          key === 'pending' && inv.phone
+            ? h('a', { className: 'act act--wa', target: '_blank', rel: 'noopener', textContent: 'Lembrar',
+                href: `https://wa.me/${inv.phone}?text=${encodeURIComponent(inv.opened_at ? reminderMessage(inv) : inviteMessage(inv))}` })
+            : null),
+      )));
+      if (!groups[key].length) list.append(h('li', { className: 'board__empty', textContent: key === 'pending' && invites.length ? 'Todo mundo respondeu 🎉' : '—' }));
+    }
+  }
+
   $('[data-invite-search]').addEventListener('input', (e) => { search = e.target.value; renderInvites(); });
   $$('[data-invite-filters] [data-filter]').forEach((chip) =>
     chip.addEventListener('click', () => {
@@ -205,14 +257,56 @@
     } catch (err) { toast(err.message); }
   });
 
+  let parsed = null; // invites read from an uploaded file, waiting for "Importar"
+  const LANG_LABEL = { pt: '🇧🇷 PT', en: '🇺🇸 EN', es: '🇪🇸 ES' };
+  function showPreview(list, fileName) {
+    parsed = list;
+    const box = $('[data-preview]');
+    box.hidden = false;
+    const total = list.reduce((n, i) => n + i.seats, 0);
+    $('[data-preview-title]').textContent = list.length
+      ? `${fileName}: ${list.length} convites, ${people(total)}. Confira e toque em Importar.`
+      : `${fileName}: não encontrei nomes. A primeira coluna precisa ter o nome do convite.`;
+    $('[data-preview-rows]').replaceChildren(...list.slice(0, 50).map((i) => h('tr', {},
+      h('td', { textContent: i.name }), h('td', { textContent: i.seats }), h('td', { textContent: i.phone || '—' }),
+      h('td', { textContent: LANG_LABEL[i.lang] }), h('td', { textContent: i.mode === 'simples' ? '💛 Só contribuição' : '🎁 Lista' }))));
+    if (list.length > 50) $('[data-preview-rows]').append(h('tr', {}, h('td', { colSpan: 5, className: 'cell-sub', textContent: `… e mais ${list.length - 50}` })));
+    $('[data-import-submit]').textContent = list.length ? `Importar ${list.length} convites` : 'Importar';
+    $('[data-import-result]').textContent = '';
+  }
+  async function takeFile(file) {
+    if (!file) return;
+    try { showPreview(await GuestImport.readFile(file), file.name); } catch (err) { toast(err.message || 'Não consegui ler o arquivo.'); }
+  }
+  const drop = $('[data-drop]');
+  $('[data-import-file]').addEventListener('change', (e) => takeFile(e.target.files[0]));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('is-over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
+  $('[data-template]').addEventListener('click', (e) => {
+    e.preventDefault();
+    const a = h('a', { href: URL.createObjectURL(new Blob([GuestImport.TEMPLATE], { type: 'text/csv;charset=utf-8' })), download: 'convidados-modelo.csv' });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
   $('[data-import-form]').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const out = $('[data-import-result]');
+    const text = parsed?.length ? GuestImport.toLines(parsed) : form.text.value;
+    if (!text.trim()) { out.textContent = 'Escolha uma planilha ou cole a lista.'; return; }
     try {
-      const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text: form.text.value } });
+      const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text } });
       out.textContent = `${created} convite(s) importado(s).${errors.length ? ' Problemas: ' + errors.join(' · ') : ''}`;
-      if (!errors.length) form.text.value = '';
+      if (!errors.length) {
+        form.text.value = '';
+        parsed = null;
+        $('[data-preview]').hidden = true;
+        $('[data-import-submit]').textContent = 'Importar';
+        $('[data-import-file]').value = '';
+      }
+      toast(`${created} convites importados`);
       refresh();
     } catch (err) { out.textContent = err.message; }
   });
@@ -321,6 +415,7 @@
     const [list] = await Promise.all([api('/api/admin/invites'), loadSummary(), loadGifts()]);
     invites = list;
     renderInvites();
+    renderBoard();
   }
 
   async function boot() {

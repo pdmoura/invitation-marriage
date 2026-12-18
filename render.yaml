@@ -20,7 +20,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: PIX_KEY
-        sync: false
+        value: pedrimoura31@gmail.com
       - key: PIX_RECEIVER_NAME
         value: Pedro e Sara
       - key: PIX_CITY

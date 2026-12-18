@@ -15,6 +15,16 @@ Wedding website with:
 
 More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/inspiration.md`](docs/inspiration.md).
 
+## Opening concepts (branch `research`)
+
+`/conceitos` shows three ways to open the invitation, side by side in phone frames. Each opens on the guest's own link (`/conceitos/envelope?c=<code>`), shows the date and both venues right after the reveal, asks for the RSVP in one tap, then offers Pix, "save to calendar" and the full site:
+
+- **A · Envelope com lacre** (`/conceitos/envelope`): the wax seal cracks, the flap swings up over an ipê liner, the letter slides out and unfolds in thirds (names → date and venues → RSVP).
+- **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
+- **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
+
+Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
+
 ## Run locally
 
 ```bash
@@ -33,15 +43,16 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`.
 2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (🇧🇷 / 🇺🇸 / 🇪🇸) and **gifts** (🎁 list or 💛 contribution only).
-   Or **Importar lista**: one per line, `Nome; pessoas; telefone; idioma; presentes` (e.g. `John and Mary; 2; +1 555 123 4567; en; simples`).
+   Or **Importar lista de convidados**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required); a preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works.
 3. Click **Enviar no WhatsApp** for each invite. It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
-4. Follow along:
+4. Follow along in **Respostas**: three columns (Vão / Aguardando / Não vão) with people counts. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
+5. Details:
    - **Presença confirmada**: confirmed people vs. invited people.
    - **Convites**: who opened their link, who hasn't answered (filters: *Confirmados / Aguardando / Não vão / Não abriram*).
    - **Arrecadado**: money received (card + Pix + other), and per invite.
    - **Pix a conferir**: guests who tapped "Já fiz o Pix". Check your bank app, then **Confirmar recebimento**.
-5. **Presentes** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
-6. **Exportar CSV** for the venue, buffet or seating.
+6. **Presentes** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
+7. **Exportar CSV** for the venue, buffet or seating.
 
 ## Personalize
 
