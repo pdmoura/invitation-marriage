@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="/conceitos/base.css">
   <style>
     :root {
-      --cw: min(88vw, 392px);              /* the letter's width = final card width */
+      /* the letter's width = final card width; short screens keep the whole open letter plus buttons in view */
+      --cw: min(88vw, 392px, calc((100svh - 190px) / 1.8));
       --ph: calc(var(--cw) * .6);          /* one third of the letter */
       --ew: calc(var(--cw) / .92);         /* envelope width */
       --eh: calc(var(--ew) * .68);         /* envelope height */
