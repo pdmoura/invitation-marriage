@@ -101,7 +101,7 @@
     .seal {
       position: absolute;
       z-index: 6;
-      width: calc(var(--ew) * .21);
+      width: calc(var(--ew) * .18);
       aspect-ratio: 1;
       left: 50%;
       top: calc(var(--eh) * 38 / 68);
@@ -109,8 +109,9 @@
       pointer-events: none;
     }
     .seal__half { position: absolute; inset: 0; }
-    .seal__half svg { width: 100%; height: 100%; display: block; overflow: visible; }
-    .seal__half--l { clip-path: polygon(0 0, 53% 0, 47% 17%, 56% 33%, 46% 51%, 55% 68%, 47% 85%, 52% 100%, 0 100%); }
+    .seal__half img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1.5px 1.5px rgb(30 25 10 / .45)) drop-shadow(0 4px 6px rgb(30 25 10 / .2)); }
+    .seal__half--l { clip-path: none; } /* whole until it cracks: no hairline seam */
+    .is-opening .seal__half--l { clip-path: polygon(0 0, 53% 0, 47% 17%, 56% 33%, 46% 51%, 55% 68%, 47% 85%, 52% 100%, 0 100%); }
     .seal__half--r { clip-path: polygon(53% 0, 100% 0, 100% 100%, 52% 100%, 47% 85%, 55% 68%, 46% 51%, 56% 33%, 47% 17%); }
 
     /* ---------- the letter, folded in thirds ---------- */
@@ -204,26 +205,23 @@
     .stage { place-items: start center; align-content: center; }
 
     .replay { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; }
+    /* the envelope sits on a washed blue linen tablecloth */
+    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), url(img/linen-640w.jpg) center / 420px 420px, var(--ground); }
   </style>
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <!-- liner: ipê flowers and leaves on olive -->
-      <pattern id="liner" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(18) scale(.55)">
-        <rect width="22" height="22" fill="#2f3a24"/>
-        <g fill="#e2b33c">
-          <circle cx="5" cy="5" r="1.4"/><circle cx="7.4" cy="4.2" r="1.4"/><circle cx="7.6" cy="6.6" r="1.4"/><circle cx="5.4" cy="7.6" r="1.4"/><circle cx="3.6" cy="6.2" r="1.4"/>
-        </g>
-        <circle cx="5.6" cy="5.9" r=".7" fill="#7a5a12"/>
-        <path d="M14 13c3-2 6-1 7 1-3 2-6 1-7-1Zm-1 1c-1 3 0 6 2 7 2-3 1-6-2-7Z" fill="#c9cdb2" opacity=".75"/>
-        <circle cx="16" cy="4" r=".7" fill="#e7e2cf" opacity=".6"/><circle cx="3" cy="17" r=".6" fill="#e7e2cf" opacity=".6"/>
+      <pattern id="liner" width="34" height="34" patternUnits="userSpaceOnUse">
+        <image href="img/liner-640w.jpg" width="34" height="34" preserveAspectRatio="none"/>
       </pattern>
       <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="4" result="n"/>
-        <feColorMatrix in="n" values="0 0 0 0 .32  0 0 0 0 .27  0 0 0 0 .2  .3 0 0 0 -.1" result="speck"/>
-        <feComposite in="speck" in2="SourceGraphic" operator="in" result="tex"/>
-        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tex"/></feMerge>
+        <!-- photographed cotton paper, softened to half strength, multiplied into the shape -->
+        <feImage href="img/paper-800w.jpg" preserveAspectRatio="xMidYMid slice" result="photo"/>
+        <feComponentTransfer in="photo" result="soft"><feFuncR type="linear" slope=".55" intercept=".45"/><feFuncG type="linear" slope=".55" intercept=".45"/><feFuncB type="linear" slope=".55" intercept=".45"/></feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="soft" mode="multiply" result="m"/>
+        <feComposite in="m" in2="SourceGraphic" operator="in"/>
       </filter>
       <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
       <linearGradient id="g-side-l" x1="0" x2="1"><stop offset="0" stop-color="#f3ecdf"/><stop offset="1" stop-color="#e4dac6"/></linearGradient>
@@ -361,7 +359,7 @@
       const shade = $('[data-shade]');
       const letter = $('[data-letter]');
       const [fold2, fold3] = $$('[data-fold]');
-      $$('[data-seal-half]').forEach((h) => { h.innerHTML = Seal.svg({ initials: ['P', 'S'] }); });
+      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
 
       await Convite.ready();
       let started = false;

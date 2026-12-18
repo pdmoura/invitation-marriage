@@ -68,9 +68,13 @@ a { color: inherit; }
 .paper {
   position: relative;
   background-color: var(--paper);
-  background-image: var(--fibres), var(--grain);
-  background-blend-mode: multiply, multiply;
-  background-size: 400px 400px, 240px 240px;
+  /* photographed cotton rag paper (img/paper-800w.jpg), lifted towards the tint, plus fine grain */
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--paper) 55%, transparent), color-mix(in srgb, var(--paper) 55%, transparent)),
+    url(img/paper-800w.jpg),
+    var(--grain);
+  background-blend-mode: normal, multiply, multiply;
+  background-size: auto, 420px 420px, 240px 240px;
 }
 
 /* ---------- top bar: skip + concept switcher (only in the gallery iframes it hides) ---------- */

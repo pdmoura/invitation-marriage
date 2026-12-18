@@ -25,6 +25,20 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 
+The stationery is photographed or painted, not drawn in CSS. The optimized images in `public/conceitos/img/` are what the pages load (1.2 MB in all); the full-size originals stay in `img/src/`, which git ignores.
+
+| Image | Made with | Used in |
+|---|---|---|
+| `paper-800w.jpg` (cotton rag paper) | ChatGPT image (imagegen MCP) | every letter and card, and the envelope in A |
+| `linen-640w.jpg` (blue linen tablecloth) | ChatGPT image | the table under A |
+| `liner-640w.jpg` (ipê flowers on olive) | ChatGPT image | the envelope liner in A |
+| `seal-360w.png` (olive wax seal, "P&S") | ChatGPT image | the seal in A, split in two when it cracks |
+| `bow-cut-640w.png` (terracotta satin bow) | ChatGPT image on chroma green, cut out locally | the bow in B |
+| `stamp-320w.png` (ipê stamp, "BRASIL R$ 1,00") | ChatGPT image | the stamp in C |
+| `posy-flow-edit-420w.png` (dried capim-dourado and sempre-vivas) | Google Flow (Nano Banana 3), then edited in Flow: terracotta thread and an ipê flower | tucked under the ribbon in B |
+
+![Generated stationery in the concepts](docs/screenshots/conceitos/05-imagens-geradas.jpg)
+
 ## Run locally
 
 ```bash

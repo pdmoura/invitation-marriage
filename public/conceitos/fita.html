@@ -104,18 +104,20 @@
         var(--accent);
       box-shadow: 0 2px 4px rgb(60 25 10 / .25);
     }
+    /* dried cerrado posy (Google Flow, edited there): tucked under the band, its tie hidden by the ribbon */
+    .posy { position: absolute; left: -8cqi; top: calc(50% - 30.4cqi); width: 46cqi; height: auto; scale: -1 1; rotate: 6deg; filter: drop-shadow(0 2px 2px rgb(60 40 20 / .28)); }
     .ribbon__half--l { left: 0; }
     .ribbon__half--r { right: 0; }
     .bow {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 54cqi;
-      translate: -50% -40%;
+      width: 64cqi;
+      translate: -48.5% -38.6%; /* the knot of the photo sits on the ribbon's centre */
       z-index: 4;
       filter: drop-shadow(0 3px 3px rgb(60 25 10 / .3));
     }
-    .bow svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .bow img { display: block; width: 100%; height: auto; }
     .tag {
       position: absolute;
       z-index: 4;
@@ -196,30 +198,11 @@
           <div class="vellum__mono"><b>P&amp;S</b><small data-bind="shortDate">17.07.2027</small></div>
         </div>
         <div class="ribbon" data-ribbon>
+          <img class="posy" src="img/posy-flow-edit-420w.png" alt="" width="420" height="420" decoding="async" data-posy>
           <span class="ribbon__half ribbon__half--l" data-rl></span>
           <span class="ribbon__half ribbon__half--r" data-rr></span>
           <div class="bow" data-bow>
-            <svg viewBox="0 0 200 120" aria-hidden="true">
-              <defs>
-                <linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#c0715a"/><stop offset=".35" stop-color="#a4553b"/><stop offset=".55" stop-color="#d08a70"/><stop offset=".75" stop-color="#9a4b33"/><stop offset="1" stop-color="#7d3a26"/>
-                </linearGradient>
-                <linearGradient id="satin2" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#c0715a"/><stop offset=".4" stop-color="#9a4b33"/><stop offset=".6" stop-color="#cc8469"/><stop offset="1" stop-color="#7d3a26"/>
-                </linearGradient>
-              </defs>
-              <!-- tails -->
-              <path d="M96 62 C 86 80, 70 98, 58 116 L 72 118 L 78 106 L 88 114 C 94 96, 98 80, 102 64 Z" fill="url(#satin2)"/>
-              <path d="M104 62 C 114 82, 126 98, 142 114 L 130 118 L 124 106 L 114 112 C 108 96, 102 80, 98 64 Z" fill="url(#satin)"/>
-              <!-- loops -->
-              <path d="M100 58 C 80 30, 40 12, 22 30 C 8 46, 30 74, 100 64 Z" fill="url(#satin)"/>
-              <path d="M100 58 C 70 44, 42 34, 34 40 C 30 50, 60 62, 100 62 Z" fill="#000" opacity=".16"/>
-              <path d="M100 58 C 120 30, 160 12, 178 30 C 192 46, 170 74, 100 64 Z" fill="url(#satin2)"/>
-              <path d="M100 58 C 130 44, 158 34, 166 40 C 170 50, 140 62, 100 62 Z" fill="#000" opacity=".16"/>
-              <!-- knot -->
-              <rect x="88" y="48" width="24" height="22" rx="7" fill="url(#satin)"/>
-              <path d="M91 52 C 98 50, 104 50, 109 52" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>
-            </svg>
+            <img src="img/bow-cut-640w.png" alt="" width="640" height="427" decoding="async">
           </div>
         </div>
         <div class="tag" data-tag>
@@ -272,6 +255,7 @@
 
         // 2. the band slides off both sides
         await wait(120);
+        anim($('[data-posy]'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(-150%, 12%) rotate(-24deg)', opacity: 0 }], { duration: 820, easing: 'cubic-bezier(.55,0,.6,.9)' });
         anim($('[data-rl]'), [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-120%) rotate(-6deg)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.55,0,.6,.9)' });
         await anim($('[data-rr]'), [{ transform: 'none', opacity: 1 }, { transform: 'translateX(120%) rotate(5deg)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.55,0,.6,.9)' });
 
