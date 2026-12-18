@@ -164,7 +164,7 @@
 /* opening picker */
 .opening-intro { max-width: 640px; margin-bottom: 18px; }
 .opening-intro h2 { font: 500 1.6rem var(--serif); margin: 0 0 4px; }
-.openings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
+.openings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 960px; gap: 16px; margin-bottom: 14px; }
 .opening {
   position: relative; display: grid; grid-template-rows: auto 1fr; cursor: pointer;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;

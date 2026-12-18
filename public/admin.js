@@ -313,13 +313,12 @@
 
   /* ---------- opening (how the invitation opens) ---------- */
   const OPENINGS = [
-    { id: 'classic', name: 'Clássico', text: 'O envelope do site, simples e rápido, direto para a página de vocês.', preview: '/' },
     { id: 'envelope', name: 'Envelope com lacre', text: 'Lacre de cera P&S, forro de ipês e a carta que desdobra em três.', preview: '/conceitos/envelope' },
     { id: 'fita', name: 'Fita e papel vegetal', text: 'Laço de cetim e flores secas do cerrado; o papel vegetal se levanta.', preview: '/conceitos/fita' },
     { id: 'postal', name: 'Postal do cerrado', text: 'A foto de vocês como postal com selo de ipê; vira e mostra o convite.', preview: '/conceitos/postal' },
   ];
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
-  let defaultOpening = 'classic';
+  let defaultOpening = 'envelope';
 
   function renderOpenings() {
     const box = $('[data-openings]');

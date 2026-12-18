@@ -39,6 +39,8 @@
     try {
       const r = await fetch(`/api/invite/${encodeURIComponent(token)}`);
       if (r.ok) invite = { ...(await r.json()), demo: false };
+      // A guest link that doesn't exist (typo, deleted invite) must not show the demo guest.
+      else if (fromPath && r.status === 404) location.replace('/?noenvelope');
     } catch { /* offline: keep the demo so the concept still plays */ }
     return invite;
   }

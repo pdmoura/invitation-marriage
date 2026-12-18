@@ -23,7 +23,7 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 - **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
 - **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
 
-**Choosing one.** In the admin, the **Abertura** tab sets how every guest link (`/c/<code>`) opens: Clássico (the site's own envelope), Envelope com lacre, Fita e papel vegetal or Postal do cerrado. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → Editar → Abertura do convite**; "Padrão" follows the tab. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
+**Choosing one.** In the admin, the **Abertura** tab sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → Editar → Abertura do convite**; "Padrão" follows the tab. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
 
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 

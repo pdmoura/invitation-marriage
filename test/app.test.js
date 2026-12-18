@@ -189,12 +189,13 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   const created = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Prima Bia', seats: 1 } });
   const { id, token } = created.data;
 
-  // Default: the site's own opening, and unknown openings are refused.
-  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening, 'classic');
+  // Default: the wax-seal envelope; the old site intro and unknown openings are refused.
+  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening, 'envelope');
+  assert.deepEqual((await call('/api/admin/settings', { auth: true })).data.openings, ['envelope', 'fita', 'postal']);
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'classic' } })).status, 400);
   assert.equal((await call('/api/admin/settings', { method: 'PUT', body: { opening: 'fita' } })).status, 401);
   assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'balão' } })).status, 400);
-  const classic = (await call(`/c/${token}`)).data;
-  assert.doesNotMatch(classic, /conceitos\/base\.js/);
+  assert.match((await call(`/c/${token}`)).data, /data-seal/);
 
   // A new default changes every link at once…
   await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'fita' } });
@@ -212,6 +213,6 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   await call(`/api/admin/invites/${id}`, { method: 'PATCH', auth: true, body: { opening: '' } });
   assert.match((await call(`/c/${token}`)).data, /data-bow/);
 
-  await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'classic' } });
+  await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'envelope' } });
   await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
 });
