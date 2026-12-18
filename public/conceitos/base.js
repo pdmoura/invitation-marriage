@@ -3,9 +3,13 @@
 (() => {
   const W = window.WEDDING;
   const params = new URLSearchParams(location.search);
-  const token = params.get('c') || '';
+  // On a real guest link (/c/<token>) the server serves this page as the chosen opening;
+  // in the gallery the token comes as ?c=<token>.
+  const fromPath = location.pathname.match(/^\/c\/([^/?#]+)/);
+  const token = fromPath ? decodeURIComponent(fromPath[1]) : params.get('c') || '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (window.self !== window.top) document.documentElement.classList.add('in-frame');
+  if (fromPath) document.documentElement.classList.add('is-guest'); // no "← Conceitos" for guests
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

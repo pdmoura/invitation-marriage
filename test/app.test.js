@@ -183,3 +183,35 @@ test('manual gifts, edits and CSV export', async () => {
   assert.match(csv.data, /Família Souza/);
   assert.equal((await call('/api/admin/invites.csv')).status, 401);
 });
+
+test('the couple picks how the invitation opens, for everyone or per guest', async () => {
+  const titleOf = async (path) => (await call(path)).data.match(/<title>([^<]*)/)[1];
+  const created = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Prima Bia', seats: 1 } });
+  const { id, token } = created.data;
+
+  // Default: the site's own opening, and unknown openings are refused.
+  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening, 'classic');
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', body: { opening: 'fita' } })).status, 401);
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'balão' } })).status, 400);
+  const classic = (await call(`/c/${token}`)).data;
+  assert.doesNotMatch(classic, /conceitos\/base\.js/);
+
+  // A new default changes every link at once…
+  await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'fita' } });
+  assert.match((await call(`/c/${token}`)).data, /data-bow/);
+  // …the full site is still one tap away…
+  assert.doesNotMatch((await call(`/c/${token}?noenvelope`)).data, /data-bow/);
+  // …and the page still looks like the wedding in a WhatsApp preview.
+  assert.equal(await titleOf(`/c/${token}`), 'Pedro &amp; Sara · 17.07.2027 · Formosa');
+
+  // One guest can get another opening; "" goes back to the default.
+  const own = await call(`/api/admin/invites/${id}`, { method: 'PATCH', auth: true, body: { opening: 'postal' } });
+  assert.equal(own.data.opening, 'postal');
+  assert.match((await call(`/c/${token}`)).data, /class="stamp"/);
+  assert.equal((await call(`/api/admin/invites/${id}`, { method: 'PATCH', auth: true, body: { opening: 'x' } })).status, 400);
+  await call(`/api/admin/invites/${id}`, { method: 'PATCH', auth: true, body: { opening: '' } });
+  assert.match((await call(`/c/${token}`)).data, /data-bow/);
+
+  await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'classic' } });
+  await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
+});

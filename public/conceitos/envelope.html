@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Conceito A · Envelope com lacre · Pedro &amp; Sara</title>
+  <title>Pedro &amp; Sara · 17.07.2027 · Formosa</title>
+  <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
+  <meta property="og:title" content="Pedro & Sara · 17.07.2027">
+  <meta property="og:description" content="Você está convidado · You're invited · Estás invitado">
+  <meta property="og:image" content="/img/site/hero.jpg">
   <meta name="theme-color" content="#a6b3bc">
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -206,7 +210,7 @@
 
     .replay { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; }
     /* the envelope sits on a washed blue linen tablecloth */
-    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), url(img/linen-640w.jpg) center / 420px 420px, var(--ground); }
+    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), url(/conceitos/img/linen-640w.jpg) center / 420px 420px, var(--ground); }
   </style>
 </head>
 <body>
@@ -214,11 +218,11 @@
     <defs>
       <!-- liner: ipê flowers and leaves on olive -->
       <pattern id="liner" width="34" height="34" patternUnits="userSpaceOnUse">
-        <image href="img/liner-640w.jpg" width="34" height="34" preserveAspectRatio="none"/>
+        <image href="/conceitos/img/liner-640w.jpg" width="34" height="34" preserveAspectRatio="none"/>
       </pattern>
       <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
         <!-- photographed cotton paper, softened to half strength, multiplied into the shape -->
-        <feImage href="img/paper-800w.jpg" preserveAspectRatio="xMidYMid slice" result="photo"/>
+        <feImage href="/conceitos/img/paper-800w.jpg" preserveAspectRatio="xMidYMid slice" result="photo"/>
         <feComponentTransfer in="photo" result="soft"><feFuncR type="linear" slope=".55" intercept=".45"/><feFuncG type="linear" slope=".55" intercept=".45"/><feFuncB type="linear" slope=".55" intercept=".45"/></feComponentTransfer>
         <feBlend in="SourceGraphic" in2="soft" mode="multiply" result="m"/>
         <feComposite in="m" in2="SourceGraphic" operator="in"/>
@@ -359,7 +363,7 @@
       const shade = $('[data-shade]');
       const letter = $('[data-letter]');
       const [fold2, fold3] = $$('[data-fold]');
-      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
+      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
 
       await Convite.ready();
       let started = false;

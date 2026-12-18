@@ -72,6 +72,7 @@
         <button class="tab" role="tab" aria-selected="true" data-tab="board">Respostas</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="invites">Convidados</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="gifts">Presentes</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="opening">Abertura</button>
       </nav>
 
       <!-- RSVP BOARD -->
@@ -159,6 +160,16 @@
         </div>
       </section>
 
+      <!-- OPENING: how the invitation opens on the guest's link -->
+      <section data-panel="opening" hidden>
+        <div class="opening-intro">
+          <h2>Como o convite abre</h2>
+          <p class="hint">É o que o convidado vê ao tocar no link do WhatsApp, antes de confirmar presença. Vale para todos os convites; para um convidado específico, escolha outra em <b>Convidados → Editar</b>.</p>
+        </div>
+        <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
+        <p class="hint" data-opening-overrides></p>
+      </section>
+
       <!-- GIFTS -->
       <section data-panel="gifts" hidden>
         <div class="panel-actions">
@@ -205,6 +216,10 @@
           <option value="simple">💛 Só contribuição</option>
         </select>
         <small class="hint">“Só contribuição” mostra um único cartão pedindo um presente em dinheiro, com Pix ou cartão na hora.</small>
+      </label>
+      <label>Abertura do convite
+        <select name="opening" data-opening-select aria-label="Abertura do convite"></select>
+        <small class="hint">Como o convite abre para este convidado. “Padrão” segue a escolha da aba Abertura.</small>
       </label>
       <label>Observações internas<input name="notes" placeholder="Ex.: padrinhos, mesa 3…"></label>
       <label>Resposta

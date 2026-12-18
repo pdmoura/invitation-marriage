@@ -41,7 +41,7 @@
 .dot--no { background: #c9bfb0; }
 
 /* tabs */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tab {
   border: 0; background: none; padding: 12px 18px; font: 600 .95rem var(--sans); color: var(--muted); cursor: pointer;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
@@ -160,3 +160,27 @@
 }
 .board__empty { padding: 18px; color: var(--muted); text-align: center; }
 @media (max-width: 900px) { .board { grid-template-columns: 1fr; } .board ul { max-height: none; } }
+
+/* opening picker */
+.opening-intro { max-width: 640px; margin-bottom: 18px; }
+.opening-intro h2 { font: 500 1.6rem var(--serif); margin: 0 0 4px; }
+.openings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
+.opening {
+  position: relative; display: grid; grid-template-rows: auto 1fr; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.opening:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(40 40 30 / .08); }
+.opening input { position: absolute; opacity: 0; pointer-events: none; }
+.opening img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; background: var(--bg-alt); }
+.opening__body { padding: 14px 16px 16px; display: grid; gap: 6px; align-content: start; }
+.opening__body strong { font: 500 1.2rem var(--serif); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.opening__body p { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.45; }
+.opening__body a { font-size: .85rem; color: var(--olive); font-weight: 600; justify-self: start; }
+.opening__check { display: none; }
+.opening:has(input:checked) { border-color: var(--olive); box-shadow: 0 0 0 2px var(--olive); }
+.opening:has(input:checked) .opening__check { display: inline-flex; }
+.opening:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(--olive) 45%, transparent); outline-offset: 3px; }
+.openings.is-saving { opacity: .6; pointer-events: none; }
+@media (max-width: 900px) { .openings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .tab { padding-inline: 9px; flex: none; font-size: .86rem; } }

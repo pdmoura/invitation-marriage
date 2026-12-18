@@ -100,6 +100,7 @@ a { color: inherit; }
   padding: 8px 4px;
 }
 .in-frame .bar { display: none; }
+.is-guest .bar__btn[href="/conceitos/"] { visibility: hidden; }
 .is-open [data-skip] { visibility: hidden; }
 
 .hint {

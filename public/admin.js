@@ -311,6 +311,63 @@
     } catch (err) { out.textContent = err.message; }
   });
 
+  /* ---------- opening (how the invitation opens) ---------- */
+  const OPENINGS = [
+    { id: 'classic', name: 'Clássico', text: 'O envelope do site, simples e rápido, direto para a página de vocês.', preview: '/' },
+    { id: 'envelope', name: 'Envelope com lacre', text: 'Lacre de cera P&S, forro de ipês e a carta que desdobra em três.', preview: '/conceitos/envelope' },
+    { id: 'fita', name: 'Fita e papel vegetal', text: 'Laço de cetim e flores secas do cerrado; o papel vegetal se levanta.', preview: '/conceitos/fita' },
+    { id: 'postal', name: 'Postal do cerrado', text: 'A foto de vocês como postal com selo de ipê; vira e mostra o convite.', preview: '/conceitos/postal' },
+  ];
+  const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
+  let defaultOpening = 'classic';
+
+  function renderOpenings() {
+    const box = $('[data-openings]');
+    box.replaceChildren(...OPENINGS.map((o) => {
+      const input = h('input', { type: 'radio', name: 'opening-default', value: o.id, checked: o.id === defaultOpening });
+      input.addEventListener('change', () => saveOpening(o.id));
+      return h('label', { className: 'opening' },
+        input,
+        h('img', { src: `/img/aberturas/abertura-${o.id}-300w.jpg`, alt: '', width: 300, height: 533, loading: 'lazy' }),
+        h('span', { className: 'opening__body' },
+          h('strong', {}, o.name, h('span', { className: 'badge badge--yes opening__check', textContent: 'Em uso' })),
+          h('p', { textContent: o.text }),
+          h('a', { href: o.preview, target: '_blank', rel: 'noopener', textContent: 'Ver como fica ↗', onclick: (e) => e.stopPropagation() })));
+    }));
+    // per-invite select in the edit dialog
+    const sel = $('[data-opening-select]');
+    sel.replaceChildren(
+      h('option', { value: '', textContent: `Padrão (${openingName(defaultOpening)})` }),
+      ...OPENINGS.map((o) => h('option', { value: o.id, textContent: o.name })));
+    renderOverrides();
+  }
+
+  function renderOverrides() {
+    const own = invites.filter((i) => i.opening && i.opening !== defaultOpening);
+    $('[data-opening-overrides]').textContent = own.length
+      ? `${own.length} ${own.length === 1 ? 'convite tem' : 'convites têm'} abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.`
+      : '';
+  }
+
+  async function loadOpening() {
+    ({ opening: defaultOpening } = await api('/api/admin/settings'));
+    renderOpenings();
+  }
+
+  async function saveOpening(id) {
+    const box = $('[data-openings]');
+    box.classList.add('is-saving');
+    try {
+      ({ opening: defaultOpening } = await api('/api/admin/settings', { method: 'PUT', body: { opening: id } }));
+      toast(`Abertura salva: ${openingName(defaultOpening)}. Os links já abrem assim.`);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      box.classList.remove('is-saving');
+      renderOpenings();
+    }
+  }
+
   const dialog = $('[data-edit-dialog]');
   const editForm = $('[data-edit-form]');
   let editing = null;
@@ -322,6 +379,7 @@
     editForm.notes.value = inv.notes || '';
     editForm.lang.value = inv.lang || 'pt';
     editForm.gift_mode.value = inv.gift_mode || 'items';
+    editForm.opening.value = inv.opening || '';
     editForm.status.value = inv.status;
     $('[data-edit-error]').textContent = '';
     dialog.showModal();
@@ -339,6 +397,7 @@
           notes: editForm.notes.value,
           lang: editForm.lang.value,
           gift_mode: editForm.gift_mode.value,
+          opening: editForm.opening.value,
           status: editForm.status.value,
         },
       });
@@ -416,6 +475,7 @@
     invites = list;
     renderInvites();
     renderBoard();
+    renderOverrides();
   }
 
   async function boot() {
@@ -426,7 +486,7 @@
       return;
     }
     show('dashboard');
-    await refresh();
+    await Promise.all([loadOpening(), refresh()]);
   }
 
   boot();
