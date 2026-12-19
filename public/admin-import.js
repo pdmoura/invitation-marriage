@@ -1,9 +1,12 @@
 // Guest list import for the admin: reads a spreadsheet the couple already has
 // (Excel .xlsx, Google Sheets/Excel .csv, .tsv or .txt) and turns it into the
 // "Nome; pessoas; telefone; idioma; presentes" lines the import endpoint takes.
+// People who share a "Família" (or "Grupo") value become one invite with one link.
 window.GuestImport = (() => {
+  // Checked in this order, so "Família" is the group even when it comes before "Nome".
   const FIELDS = {
-    name: /^(nome|nomes|convidado|convidados|convite|name|guest|fam[ií]lia)/i,
+    group: /^(fam[ií]lia|grupo|group|family|household|n[uú]cleo)/i,
+    name: /^(nome|nomes|convidado|convidados|convite|name|guest)/i,
     seats: /^(pessoas|lugares|qtd|quantidade|quant|n[º°]|seats|people|guests|total)/i,
     phone: /^(telefone|whats|whatsapp|celular|fone|phone|tel)/i,
     lang: /^(idioma|l[ií]ngua|lang|language)/i,
@@ -124,21 +127,44 @@ window.GuestImport = (() => {
   function toInvites(rows) {
     rows = rows.filter((r) => r.some((c) => String(c).trim()));
     if (!rows.length) return [];
-    let map = { name: 0, seats: 1, phone: 2, lang: 3, mode: 4 };
+    let map = { name: 0, seats: 1, phone: 2, lang: 3, mode: 4, group: -1 };
     const header = rows[0].map((c) => String(c).trim());
     const found = {};
-    header.forEach((h, i) => { for (const [key, re] of Object.entries(FIELDS)) if (found[key] === undefined && re.test(h)) found[key] = i; });
+    header.forEach((h, i) => {
+      for (const [key, re] of Object.entries(FIELDS)) if (found[key] === undefined && re.test(h)) { found[key] = i; break; }
+    });
+    // A sheet with only a "Família" column: each row is already one invite.
+    if (found.name === undefined && found.group !== undefined) { found.name = found.group; delete found.group; }
     if (found.name !== undefined) { map = { ...Object.fromEntries(Object.keys(map).map((k) => [k, -1])), ...found }; rows = rows.slice(1); }
     const at = (r, i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
-    return rows
+    const people = rows
       .map((r) => ({
         name: at(r, map.name),
+        group: at(r, map.group),
         seats: Number.parseInt(at(r, map.seats), 10) || 1,
         phone: at(r, map.phone),
         lang: LANG(at(r, map.lang)),
         mode: MODE(at(r, map.mode)),
       }))
-      .filter((inv) => inv.name);
+      .filter((p) => p.name);
+
+    // Same family → one invite: named after the family, everyone listed, people added up.
+    const invites = [];
+    const byGroup = new Map();
+    for (const p of people) {
+      const key = p.group.toLowerCase().replace(/\s+/g, ' ');
+      if (!key) { invites.push({ name: p.name, members: [], seats: p.seats, phone: p.phone, lang: p.lang, mode: p.mode }); continue; }
+      let inv = byGroup.get(key);
+      if (!inv) {
+        inv = { name: p.group, members: [], seats: 0, phone: '', lang: p.lang, mode: p.mode };
+        byGroup.set(key, inv);
+        invites.push(inv);
+      }
+      inv.members.push(p.name);
+      inv.seats += p.seats;
+      inv.phone ||= p.phone;
+    }
+    return invites;
   }
 
   async function readFile(file) {
@@ -146,10 +172,16 @@ window.GuestImport = (() => {
     return toInvites(rows);
   }
 
+  const safe = (v) => String(v).replace(/[;\t:]/g, ' ').trim();
   const toLines = (invites) =>
-    invites.map((i) => [i.name.replace(/[;\t]/g, ' '), i.seats, i.phone.replace(/[;\t]/g, ' '), i.lang, i.mode].join('; ')).join('\n');
+    invites.map((i) => [
+      i.members?.length ? `${safe(i.name)}: ${i.members.map((m) => safe(m).replace(/,/g, ' ')).join(', ')}` : safe(i.name),
+      i.seats, safe(i.phone), i.lang, i.mode,
+    ].join('; ')).join('\n');
 
-  const TEMPLATE = '﻿Nome;Pessoas;WhatsApp;Idioma;Presentes\nJoana e família;4;61 99999-1111;pt;lista\nJohn and Mary;2;+1 555 123 4567;en;simples\nFamilia García;3;;es;lista\n';
+  const TEMPLATE = '﻿Nome;Família;Pessoas;WhatsApp;Idioma;Presentes\n'
+    + 'João Silva;Família Silva;1;61 99999-1111;pt;lista\nMaria Silva;Família Silva;1;;pt;lista\nPedrinho Silva;Família Silva;1;;pt;lista\n'
+    + 'Joana e família;;4;61 98888-2222;pt;lista\nJohn and Mary;;2;+1 555 123 4567;en;simples\nFamilia García;;3;;es;lista\n';
 
   return { readFile, toInvites, parseDelimited, toLines, TEMPLATE };
 })();

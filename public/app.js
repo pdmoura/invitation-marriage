@@ -187,7 +187,15 @@
 
   /* ---------------- personalized invite + one-tap RSVP ---------------- */
   const pathToken = (location.pathname.match(/^\/c\/([a-z0-9]{4,20})\/?$/i) || [])[1];
-  const inviteToken = pathToken || storage.get('wedding-invite', null);
+  // /presentes: the gift list on its own, for anyone (also people who weren't invited).
+  const giftPage = /^\/presentes\/?$/.test(location.pathname);
+  if (giftPage) {
+    root.classList.add('is-giftpage');
+    $('[data-invite-greeting]').dataset.i18n = 'giftpage.kicker';
+    $('[data-invite-greeting]').hidden = false;
+    $('.hero__lead').dataset.i18n = 'giftpage.lead';
+  }
+  const inviteToken = giftPage ? null : pathToken || storage.get('wedding-invite', null);
   if (pathToken) storage.set('wedding-invite', pathToken);
   let invite = null;
   let rsvpShown = false;
@@ -443,7 +451,8 @@
 
   /* ---------------- boot ---------------- */
   (async () => {
-    const giftsReq = fetch('/api/gifts').then((r) => r.json()).catch(() => null);
+    // With the invite's code the list comes with that family's own prices, if any.
+    const giftsReq = fetch(`/api/gifts${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`).then((r) => r.json()).catch(() => null);
     await loadInvite();
     const data = await giftsReq;
     if (data) { catalog = data; payments = data.payments; }

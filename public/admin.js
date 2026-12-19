@@ -110,6 +110,8 @@
   let invites = [];
   let filter = 'all';
   let search = '';
+  const selected = new Set(); // invite ids ticked to be merged
+  const joinNames = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] || '');
 
   // WhatsApp message in the invite's language.
   const LANG_INFO = { pt: { flag: '🇧🇷', locale: 'pt-BR' }, en: { flag: '🇺🇸', locale: 'en-US' }, es: { flag: '🇪🇸', locale: 'es-ES' } };
@@ -139,18 +141,26 @@
     const q = search.toLowerCase();
     const rows = invites.filter((inv) => {
       if (filter === 'unopened' ? inv.opened_at : filter !== 'all' && inv.status !== filter) return false;
-      return !q || [inv.name, inv.phone, inv.notes].some((v) => String(v || '').toLowerCase().includes(q));
+      return !q || [inv.name, inv.phone, inv.notes, inv.guest_names].some((v) => String(v || '').toLowerCase().includes(q));
     });
     const tbody = $('[data-invite-rows]');
     tbody.replaceChildren(
       ...rows.map((inv) =>
-        h('tr', {},
+        h('tr', { className: selected.has(inv.id) ? 'is-picked' : '' },
+          h('td', { className: 'pick' },
+            h('input', {
+              type: 'checkbox', checked: selected.has(inv.id), title: 'Selecionar para juntar', ariaLabel: `Selecionar ${inv.name}`,
+              onchange: (e) => { if (e.target.checked) selected.add(inv.id); else selected.delete(inv.id); renderInvites(); },
+            })),
           h('td', {},
             h('div', { className: 'cell-title', textContent: inv.name }),
+            inv.guests?.length ? h('div', { className: 'cell-guests', textContent: joinNames(inv.guests) }) : null,
             h('div', { className: 'cell-sub', textContent: inv.phone ? phoneFmt(inv.phone) : 'sem WhatsApp' })),
           h('td', { dataset: { label: 'Pessoas' }, textContent: inv.seats }),
           h('td', { dataset: { label: 'Idioma' }, textContent: `${(LANG_INFO[inv.lang] || LANG_INFO.pt).flag} ${(inv.lang || 'pt').toUpperCase()}` }),
-          h('td', { dataset: { label: 'Presentes' }, textContent: inv.gift_mode === 'simple' ? '💛 Só contribuição' : '🎁 Lista' }),
+          h('td', { dataset: { label: 'Presentes' } },
+            inv.gift_mode === 'simple' ? '💛 Só contribuição' : '🎁 Lista',
+            inv.special_prices ? h('div', { className: 'cell-sub', textContent: `${inv.special_prices} ${inv.special_prices === 1 ? 'preço especial' : 'preços especiais'}` }) : null),
           h('td', { dataset: { label: 'Resposta' } },
             statusBadge(inv),
             h('div', { className: 'cell-sub', textContent: inv.opened_at ? '👀 abriu o convite' : 'ainda não abriu' })),
@@ -176,6 +186,9 @@
         ),
       ),
     );
+    for (const id of selected) if (!invites.some((i) => i.id === id)) selected.delete(id);
+    $('[data-merge-bar]').hidden = selected.size < 2;
+    $('[data-merge-count]').textContent = `${selected.size} convites selecionados`;
     $('[data-invite-empty]').hidden = rows.length > 0;
     $('[data-invite-empty]').textContent = invites.length ? 'Nenhum convite com esse filtro.' : 'Nenhum convite ainda. Adicione o primeiro acima 👆';
   }
@@ -265,10 +278,11 @@
     box.hidden = false;
     const total = list.reduce((n, i) => n + i.seats, 0);
     $('[data-preview-title]').textContent = list.length
-      ? `${fileName}: ${list.length} convites, ${people(total)}. Confira e toque em Importar.`
+      ? `${fileName}: ${list.length} convites, ${people(total)}${list.some((i) => i.members?.length) ? ' (famílias juntas num convite só)' : ''}. Confira e toque em Importar.`
       : `${fileName}: não encontrei nomes. A primeira coluna precisa ter o nome do convite.`;
     $('[data-preview-rows]').replaceChildren(...list.slice(0, 50).map((i) => h('tr', {},
-      h('td', { textContent: i.name }), h('td', { textContent: i.seats }), h('td', { textContent: i.phone || '—' }),
+      h('td', {}, h('div', { textContent: i.name }), i.members?.length ? h('div', { className: 'cell-guests', textContent: joinNames(i.members) }) : null),
+      h('td', { textContent: i.seats }), h('td', { textContent: i.phone || '—' }),
       h('td', { textContent: LANG_LABEL[i.lang] }), h('td', { textContent: i.mode === 'simples' ? '💛 Só contribuição' : '🎁 Lista' }))));
     if (list.length > 50) $('[data-preview-rows]').append(h('tr', {}, h('td', { colSpan: 5, className: 'cell-sub', textContent: `… e mais ${list.length - 50}` })));
     $('[data-import-submit]').textContent = list.length ? `Importar ${list.length} convites` : 'Importar';
@@ -380,8 +394,25 @@
     editForm.gift_mode.value = inv.gift_mode || 'items';
     editForm.opening.value = inv.opening || '';
     editForm.status.value = inv.status;
+    editForm.guests.value = joinNames(inv.guests || []);
     $('[data-edit-error]').textContent = '';
+    renderSpecial({});
     dialog.showModal();
+    api(`/api/admin/invites/${inv.id}/prices`).then((prices) => { if (editing === inv) renderSpecial(prices); }).catch(() => {});
+  }
+
+  // One input per gift: empty = normal price.
+  function renderSpecial(prices) {
+    const box = $('[data-special-list]');
+    box.replaceChildren(...catalog.map((item) => h('label', { className: 'special__row' },
+      h('span', {}, item.title, h('small', { className: 'hint', textContent: ` normal ${brl(Math.round(item.price * 100))}` })),
+      h('input', {
+        type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(item.price),
+        value: prices[item.id] ?? '', dataset: { item: item.id },
+      }))));
+    const n = Object.keys(prices).length;
+    $('[data-special-count]').textContent = n ? `(${n})` : '';
+    $('[data-special]').open = n > 0;
   }
   editForm.addEventListener('submit', async (e) => {
     if (e.submitter?.value !== 'save') return;
@@ -398,12 +429,44 @@
           gift_mode: editForm.gift_mode.value,
           opening: editForm.opening.value,
           status: editForm.status.value,
+          guests: editForm.guests.value,
         },
       });
+      const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
+      if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
       dialog.close();
       toast('Convite atualizado');
       refresh();
     } catch (err) { $('[data-edit-error]').textContent = err.message; }
+  });
+
+  /* ---------- merge: several invites become one (one link for the whole family) ---------- */
+  const mergeDialog = $('[data-merge-dialog]');
+  const mergeForm = $('[data-merge-form]');
+  const picked = () => invites.filter((i) => selected.has(i.id));
+  $('[data-merge-clear]').addEventListener('click', () => { selected.clear(); renderInvites(); });
+  $('[data-merge-open]').addEventListener('click', () => {
+    const list = picked();
+    const people = list.flatMap((i) => (i.guests?.length ? i.guests : [i.name]));
+    const seats = list.reduce((n, i) => n + Number(i.seats), 0);
+    $('[data-merge-who]').textContent = `${joinNames(people)} · ${seats} ${seats === 1 ? 'pessoa' : 'pessoas'}`;
+    mergeForm.name.value = list.length === 2 ? joinNames(list.map((i) => i.name)) : list[0].name;
+    const sent = list.slice(1).filter((i) => i.opened_at);
+    $('[data-merge-note]').textContent = `Fica valendo o link de “${list[0].name}”.`
+      + (sent.length ? ` Atenção: ${joinNames(sent.map((i) => i.name))} já ${sent.length === 1 ? 'abriu o link' : 'abriram os links'}; ${sent.length === 1 ? 'esse link deixa' : 'esses links deixam'} de funcionar.` : ' Os outros links deixam de funcionar.');
+    $('[data-merge-error]').textContent = '';
+    mergeDialog.showModal();
+  });
+  mergeForm.addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'save') return;
+    e.preventDefault();
+    try {
+      const out = await api('/api/admin/invites/merge', { method: 'POST', body: { ids: picked().map((i) => i.id), name: mergeForm.name.value } });
+      mergeDialog.close();
+      selected.clear();
+      toast(`Convite único: ${out.name} (${out.seats} pessoas)`);
+      refresh();
+    } catch (err) { $('[data-merge-error]').textContent = err.message; }
   });
 
   /* ---------------- gifts ---------------- */
@@ -468,6 +531,133 @@
     } catch (err) { toast(err.message); }
   });
 
+  /* ---------------- gift list (catalog) ---------------- */
+  let catalog = [];
+  const giftPageUrl = `${location.origin}/presentes`;
+  $('[data-giftpage-link]').href = giftPageUrl;
+  $('[data-giftpage-link]').textContent = giftPageUrl.replace(/^https?:\/\//, '');
+  $('[data-copy-giftpage]').addEventListener('click', () => copy(giftPageUrl, 'Link da lista copiado!'));
+  const TAG_LABEL = { popular: 'Mais pedido', cheap: 'Barato e útil' };
+
+  async function loadCatalog() {
+    catalog = await api('/api/admin/catalog');
+    renderCatalog();
+  }
+
+  function renderCatalog() {
+    const list = $('[data-catalog]');
+    list.replaceChildren(...catalog.map((item, idx) => h('li', { className: 'item' },
+      h('div', { className: 'item__photo' }, item.image ? h('img', { src: item.image, alt: '', loading: 'lazy' }) : h('span', { textContent: item.emoji || '🎁' })),
+      h('div', { className: 'item__body' },
+        h('div', { className: 'item__title', textContent: item.title }),
+        h('div', { className: 'item__price', textContent: brl(Math.round(item.price * 100)) }),
+        h('div', { className: 'item__tags' },
+          item.repeatable ? h('span', { className: 'badge badge--no', textContent: 'em cotas' }) : null,
+          item.tag ? h('span', { className: 'badge badge--pending', textContent: TAG_LABEL[item.tag] || item.tag }) : null,
+          item.special_prices ? h('span', { className: 'badge badge--yes', textContent: `${item.special_prices} com preço especial` }) : null)),
+      h('div', { className: 'item__actions' },
+        h('button', { className: 'act', type: 'button', textContent: '↑', title: 'Subir', ariaLabel: `Subir ${item.title}`, disabled: idx === 0, onclick: () => move(idx, -1) }),
+        h('button', { className: 'act', type: 'button', textContent: '↓', title: 'Descer', ariaLabel: `Descer ${item.title}`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }),
+        h('button', { className: 'act', type: 'button', textContent: 'Editar', onclick: () => editItem(item) }),
+        h('button', {
+          className: 'act act--danger', type: 'button', textContent: 'Excluir',
+          onclick: async () => {
+            if (!confirm(`Tirar “${item.title}” da lista?${item.special_prices ? ' Os preços especiais dele também saem.' : ''}`)) return;
+            await api(`/api/admin/catalog/${item.id}`, { method: 'DELETE' });
+            toast('Presente removido da lista');
+            loadCatalog();
+          },
+        })))));
+    $('[data-catalog-empty]').hidden = catalog.length > 0;
+  }
+
+  async function move(idx, delta) {
+    const ids = catalog.map((i) => i.id);
+    [ids[idx], ids[idx + delta]] = [ids[idx + delta], ids[idx]];
+    catalog = await api('/api/admin/catalog/order', { method: 'PUT', body: { ids } });
+    renderCatalog();
+  }
+
+  const itemDialog = $('[data-item-dialog]');
+  const itemForm = $('[data-item-form]');
+  const preview = $('[data-item-preview]');
+  let editingItem = null;
+  let photo = { data: null, remove: false };
+
+  function showPhoto(src) {
+    preview.hidden = !src;
+    if (src) preview.src = src; else preview.removeAttribute('src');
+    $('[data-item-nophoto]').hidden = Boolean(src);
+    $('[data-item-remove-photo]').hidden = !src;
+  }
+
+  function editItem(item) {
+    editingItem = item;
+    photo = { data: null, remove: false };
+    itemForm.reset();
+    $('[data-item-heading]').textContent = item ? 'Editar presente' : 'Novo presente';
+    $('[data-item-error]').textContent = '';
+    if (item) {
+      itemForm.title_pt.value = item.titles.pt || '';
+      itemForm.desc_pt.value = item.descriptions.pt || '';
+      for (const lang of ['en', 'es']) {
+        itemForm[`title_${lang}`].value = item.titles[lang] || '';
+        itemForm[`desc_${lang}`].value = item.descriptions[lang] || '';
+      }
+      itemForm.price.value = item.price;
+      itemForm.tag.value = item.tag || '';
+      itemForm.repeatable.checked = item.repeatable;
+    }
+    showPhoto(item?.image || null);
+    itemDialog.showModal();
+  }
+  $('[data-add-item]').addEventListener('click', () => editItem(null));
+
+  // Shrink the photo in the browser (max 1000px, JPEG) so it uploads fast from a phone.
+  async function shrink(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.84);
+  }
+  $('[data-item-file]').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      photo = { data: await shrink(file), remove: false };
+      showPhoto(photo.data);
+    } catch { toast('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
+    e.target.value = '';
+  });
+  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; showPhoto(null); });
+
+  itemForm.addEventListener('submit', async (e) => {
+    if (e.submitter?.value !== 'save') return;
+    e.preventDefault();
+    const body = {
+      title: { pt: itemForm.title_pt.value, en: itemForm.title_en.value, es: itemForm.title_es.value },
+      description: { pt: itemForm.desc_pt.value, en: itemForm.desc_en.value, es: itemForm.desc_es.value },
+      price: itemForm.price.value,
+      tag: itemForm.tag.value,
+      repeatable: itemForm.repeatable.checked,
+      ...(photo.data && { image_data: photo.data }),
+      ...(photo.remove && { remove_image: true }),
+    };
+    const btn = $('[data-item-save]');
+    btn.disabled = true;
+    try {
+      await api(editingItem ? `/api/admin/catalog/${editingItem.id}` : '/api/admin/catalog', { method: editingItem ? 'PATCH' : 'POST', body });
+      itemDialog.close();
+      toast(editingItem ? 'Presente atualizado' : 'Presente adicionado à lista');
+      loadCatalog();
+    } catch (err) {
+      $('[data-item-error]').textContent = err.message;
+    } finally { btn.disabled = false; }
+  });
+
   /* ---------------- boot ---------------- */
   async function refresh() {
     const [list] = await Promise.all([api('/api/admin/invites'), loadSummary(), loadGifts()]);
@@ -485,7 +675,7 @@
       return;
     }
     show('dashboard');
-    await Promise.all([loadOpening(), refresh()]);
+    await Promise.all([loadOpening(), loadCatalog(), refresh()]);
   }
 
   boot();

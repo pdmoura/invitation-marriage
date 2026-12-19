@@ -9,3 +9,6 @@ data/*.db-*
 
 # original generated images (multi-MB); the optimized copies next to them are what the pages use
 public/conceitos/img/src/
+
+# local notes (e.g. the staging admin password)
+*.local.md

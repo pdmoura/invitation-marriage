@@ -6,9 +6,10 @@ Wedding website with:
 - **Three languages per guest**: Portuguese, English or Spanish, chosen per invite in the admin. Dates, buttons and gifts all follow it. A small PT · EN · ES switch in the footer lets guests change it.
 - **One-tap RSVP**: the invite shows the exact number of people you reserved (e.g. *Joana e família — 4*). Guests only tap **Confirmar presença** or **Não poderei ir**.
 - **Gifts as contributions** (you're moving to Mexico, so no physical gifts). Per invite, choose:
-  - **Lista de presentes**: 11 light-hearted gifts with photos plus "valor livre". Tapping **Presentear** opens one window with the gift, name and **Pix** or **card** right away, with no cart.
+  - **Lista de presentes**: light-hearted gifts with photos plus "valor livre", edited in the admin (name, description, photo, price, order). A family can get its own price for any item. Tapping **Presentear** opens one window with the gift, name and **Pix** or **card** right away, with no cart.
   - **Só contribuição**: a single card explaining the move to Mexico, with one button. It opens the same window with suggested amounts (R$ 100 … R$ 1.000), Pix or card, then the thank-you page.
-- **Couple's admin panel** at `/admin`: guests, language and gift style per invite, who opened, who confirmed, and money received.
+- **Public gift page** at `/presentes`: the same list with Pix and card, for anyone, including people who weren't invited. It has its own WhatsApp preview title.
+- **Couple's admin panel** at `/admin`: guests (families grouped into one invite and one link), language and gift style per invite, who opened, who confirmed, the gift list, and money received.
 - **Smooth, subtle motion**: Lenis smooth scrolling on desktop (native on phones), gentle reveals, image wipes, light parallax, a word-by-word statement. All of it is off for people who prefer reduced motion.
 
 ![Convite](docs/screenshots/01-convite.jpg)
@@ -53,13 +54,14 @@ npm run dev            # site: http://localhost:3000 · admin: http://localhost:
 npm test
 ```
 
-Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`). Use it for previews only.
+Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`, `/c/silva`, `/c/vobia`) with a few answers, gifts and one special price (Joana's family pays R$ 300 for the flights share). Use it for previews only.
 
 ## How the couple uses it
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`.
 2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (🇧🇷 / 🇺🇸 / 🇪🇸) and **gifts** (🎁 list or 💛 contribution only).
-   Or **Importar lista de convidados**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required); a preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works.
+   Or **Importar lista de convidados**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
+   Already imported people one by one? Tick them in **Convidados** and use **Juntar num convite só**: the first one's link stays, the others stop working. **Editar** shows who is in each invite.
 3. Click **Enviar no WhatsApp** for each invite. It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
 4. Follow along in **Respostas**: three columns (Vão / Aguardando / Não vão) with people counts. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
 5. Details:
@@ -67,8 +69,9 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
    - **Convites**: who opened their link, who hasn't answered (filters: *Confirmados / Aguardando / Não vão / Não abriram*).
    - **Arrecadado**: money received (card + Pix + other), and per invite.
    - **Pix a conferir**: guests who tapped "Já fiz o Pix". Check your bank app, then **Confirmar recebimento**.
-6. **Presentes** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
-7. **Exportar CSV** for the venue, buffet or seating.
+6. **Lista de presentes** tab: add, edit (name, description, photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → Editar → Preços especiais**: that family sees and pays that price, everyone else keeps the normal one. Totals are always computed on the server.
+7. **Recebidos** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
+8. **Exportar CSV** for the venue, buffet or seating.
 
 ## Personalize
 

@@ -71,7 +71,8 @@
       <nav class="tabs" role="tablist">
         <button class="tab" role="tab" aria-selected="true" data-tab="board">Respostas</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="invites">Convidados</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="gifts">Presentes</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="catalog">Lista de presentes</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="gifts">Recebidos</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="opening">Abertura</button>
       </nav>
 
@@ -119,16 +120,16 @@
                 <strong>Arraste a planilha aqui</strong>
                 <span>ou toque para escolher · Excel (.xlsx), CSV ou TXT</span>
               </label>
-              <p class="hint">Colunas: <code>Nome</code>, <code>Pessoas</code>, <code>WhatsApp</code>, <code>Idioma</code> (pt, en, es) e <code>Presentes</code> (lista ou simples). Só o nome é obrigatório. <a href="#" data-template>Baixar planilha modelo</a></p>
+              <p class="hint">Colunas: <code>Nome</code>, <code>Família</code>, <code>Pessoas</code>, <code>WhatsApp</code>, <code>Idioma</code> (pt, en, es) e <code>Presentes</code> (lista ou simples). Só o nome é obrigatório. Quem tem a mesma <code>Família</code> vira um convite só, com um link para todos. <a href="#" data-template>Baixar planilha modelo</a></p>
               <div class="preview" data-preview hidden>
                 <p class="preview__title" data-preview-title></p>
-                <div class="table-wrap"><table class="table table--compact"><thead><tr><th>Nome</th><th>Pessoas</th><th>WhatsApp</th><th>Idioma</th><th>Presentes</th></tr></thead><tbody data-preview-rows></tbody></table></div>
+                <div class="table-wrap"><table class="table table--compact"><thead><tr><th>Convite</th><th>Pessoas</th><th>WhatsApp</th><th>Idioma</th><th>Presentes</th></tr></thead><tbody data-preview-rows></tbody></table></div>
               </div>
               <form data-import-form>
                 <details class="import__paste">
                   <summary>Ou cole a lista</summary>
-                  <p class="hint">Um convite por linha: <code>Nome; pessoas; telefone; idioma; presentes</code>. Também dá para colar direto de uma planilha.</p>
-                  <textarea name="text" rows="6" placeholder="Joana e família; 4; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en; simples&#10;Familia García; 3; ; es; lista"></textarea>
+                  <p class="hint">Um convite por linha: <code>Nome; pessoas; telefone; idioma; presentes</code>. Para uma família, escreva o nome do convite, dois-pontos e quem vem: <code>Família Silva: João, Maria e Pedro</code>. Também dá para colar direto de uma planilha.</p>
+                  <textarea name="text" rows="6" placeholder="Família Silva: João, Maria e Pedro; ; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en; simples&#10;Familia García; 3; ; es; lista"></textarea>
                 </details>
                 <button class="btn btn--primary" type="submit" data-import-submit>Importar</button>
                 <p class="hint" data-import-result></p>
@@ -148,11 +149,16 @@
           </div>
           <a class="btn btn--ghost btn--sm" href="/api/admin/invites.csv">Exportar CSV</a>
         </div>
+        <div class="merge-bar" data-merge-bar hidden>
+          <span data-merge-count></span>
+          <button class="btn btn--primary btn--sm" type="button" data-merge-open>Juntar num convite só</button>
+          <button class="btn btn--link btn--sm" type="button" data-merge-clear>Limpar seleção</button>
+        </div>
 
         <div class="table-wrap">
           <table class="table">
             <thead>
-              <tr><th>Convite</th><th>Pessoas</th><th>Idioma</th><th>Tipo de presente</th><th>Resposta</th><th>Observações</th><th>Presentes</th><th class="right">Ações</th></tr>
+              <tr><th class="pick"><span class="sr-only">Selecionar</span></th><th>Convite</th><th>Pessoas</th><th>Idioma</th><th>Tipo de presente</th><th>Resposta</th><th>Observações</th><th>Presentes</th><th class="right">Ações</th></tr>
             </thead>
             <tbody data-invite-rows></tbody>
           </table>
@@ -168,6 +174,22 @@
         </div>
         <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
         <p class="hint" data-opening-overrides></p>
+      </section>
+
+      <!-- GIFT LIST: what guests can give (also on the public page /presentes) -->
+      <section data-panel="catalog" hidden>
+        <div class="catalog-head">
+          <div>
+            <h2>Lista de presentes</h2>
+            <p class="hint">É o que os convidados veem no convite e na página aberta <a data-giftpage-link target="_blank" rel="noopener">/presentes</a>, que vocês podem mandar para quem não foi convidado. Para dar um preço diferente a uma família, vá em <b>Convidados → Editar</b>.</p>
+          </div>
+          <div class="catalog-head__actions">
+            <button class="btn btn--ghost btn--sm" type="button" data-copy-giftpage>Copiar link da lista</button>
+            <button class="btn btn--primary btn--sm" type="button" data-add-item>Adicionar presente</button>
+          </div>
+        </div>
+        <ul class="catalog" data-catalog></ul>
+        <p class="empty" data-catalog-empty hidden>A lista está vazia. Adicione o primeiro presente.</p>
       </section>
 
       <!-- GIFTS -->
@@ -221,6 +243,15 @@
         <select name="opening" data-opening-select aria-label="Abertura do convite"></select>
         <small class="hint">Como o convite abre para este convidado. “Padrão” segue a escolha da aba Abertura.</small>
       </label>
+      <label>Quem está neste convite
+        <textarea name="guests" rows="2" placeholder="Ex.: João, Maria e Pedro"></textarea>
+        <small class="hint">Só para vocês: os nomes de cada pessoa. O convidado vê o nome do convite.</small>
+      </label>
+      <details class="special" data-special>
+        <summary>Preços especiais para este convite <span data-special-count></span></summary>
+        <p class="hint">Este convite vê e paga o preço que vocês colocarem aqui. Em branco, vale o preço normal.</p>
+        <div class="special__list" data-special-list></div>
+      </details>
       <label>Observações internas<input name="notes" placeholder="Ex.: padrinhos, mesa 3…"></label>
       <label>Resposta
         <select name="status">
@@ -233,6 +264,64 @@
       <div class="dialog__actions">
         <button class="btn btn--link" value="cancel" formnovalidate>Cancelar</button>
         <button class="btn btn--primary" value="save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- GIFT ITEM -->
+  <dialog class="dialog" data-item-dialog>
+    <form method="dialog" data-item-form>
+      <h2 data-item-heading>Novo presente</h2>
+      <div class="item-photo">
+        <div class="item-photo__frame" data-item-frame><img alt="" data-item-preview hidden><span data-item-nophoto>Sem foto</span></div>
+        <div class="item-photo__actions">
+          <label class="btn btn--ghost btn--sm">Escolher foto<input type="file" accept="image/*" data-item-file hidden></label>
+          <button class="btn btn--link btn--sm" type="button" data-item-remove-photo hidden>Remover foto</button>
+          <small class="hint">Foto quadrada fica melhor. A gente reduz o tamanho sozinho.</small>
+        </div>
+      </div>
+      <label>Nome<input name="title_pt" required autofocus maxlength="80" placeholder="Ex.: Jantar romântico em Oaxaca"></label>
+      <label><span>Descrição <small class="hint">· opcional</small></span><textarea name="desc_pt" rows="2" maxlength="240" placeholder="Uma frase leve sobre o presente"></textarea></label>
+      <div class="grid-2">
+        <label>Preço (R$)<input name="price" type="number" min="1" max="100000" step="0.01" inputmode="decimal" required></label>
+        <label>Destaque
+          <select name="tag">
+            <option value="">Nenhum</option>
+            <option value="popular">Mais pedido</option>
+            <option value="cheap">Barato e útil</option>
+          </select>
+        </label>
+      </div>
+      <label class="checkline"><input type="checkbox" name="repeatable"> Pode ser dado mais de uma vez (em cotas)</label>
+      <details class="item-langs">
+        <summary>Em inglês e espanhol <small class="hint">· opcional</small></summary>
+        <div class="item-langs__body">
+          <label>Nome em inglês<input name="title_en" maxlength="80"></label>
+          <label>Descrição em inglês<textarea name="desc_en" rows="2" maxlength="240"></textarea></label>
+          <label>Nome em espanhol<input name="title_es" maxlength="80"></label>
+          <label>Descrição em espanhol<textarea name="desc_es" rows="2" maxlength="240"></textarea></label>
+          <p class="hint">Em branco, convidados em inglês ou espanhol veem o texto em português.</p>
+        </div>
+      </details>
+      <p class="form-error" data-item-error role="alert"></p>
+      <div class="dialog__actions">
+        <button class="btn btn--link" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn btn--primary" value="save" data-item-save>Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MERGE INVITES -->
+  <dialog class="dialog" data-merge-dialog>
+    <form method="dialog" data-merge-form>
+      <h2>Juntar convites</h2>
+      <p class="hint" data-merge-who></p>
+      <label>Nome do convite<input name="name" required maxlength="120"></label>
+      <p class="hint" data-merge-note></p>
+      <p class="form-error" data-merge-error role="alert"></p>
+      <div class="dialog__actions">
+        <button class="btn btn--link" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn btn--primary" value="save">Juntar</button>
       </div>
     </form>
   </dialog>

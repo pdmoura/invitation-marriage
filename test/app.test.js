@@ -218,3 +218,117 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   await call('/api/admin/settings', { method: 'PUT', auth: true, body: { opening: 'envelope' } });
   await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
 });
+
+test('a family imported on one line becomes one invite; separate invites can be merged', async () => {
+  const text = 'Família Lima: João, Maria e Pedro; ; 61 98888-7777\nTia Rosa; 1\nTio Beto; 1';
+  const imported = await call('/api/admin/invites/import', { method: 'POST', auth: true, body: { text } });
+  assert.equal(imported.data.created, 3);
+  let list = (await call('/api/admin/invites', { auth: true })).data;
+  const lima = list.find((i) => i.name === 'Família Lima');
+  assert.equal(lima.seats, 3);
+  assert.deepEqual(lima.guests, ['João', 'Maria', 'Pedro']);
+  assert.match(lima.link, /\/c\/[a-z0-9]{7}$/);
+
+  // Rosa and Beto turn out to be a couple: one invite, one link.
+  const rosa = list.find((i) => i.name === 'Tia Rosa');
+  const beto = list.find((i) => i.name === 'Tio Beto');
+  await call('/api/pix/sent', { method: 'POST', body: { customAmount: 50, txid: 'PRESENTEBEEF0001', invite: beto.token, name: 'Beto' } });
+  assert.equal((await call('/api/admin/invites/merge', { method: 'POST', auth: true, body: { ids: [rosa.id] } })).status, 400);
+  const merged = await call('/api/admin/invites/merge', { method: 'POST', auth: true, body: { ids: [rosa.id, beto.id], name: 'Tia Rosa e Tio Beto' } });
+  assert.equal(merged.data.seats, 2);
+  assert.deepEqual(merged.data.guests, ['Tia Rosa', 'Tio Beto']);
+  assert.equal((await call(`/api/invite/${rosa.token}`)).data.name, 'Tia Rosa e Tio Beto');
+  assert.equal((await call(`/api/invite/${beto.token}`)).status, 404);
+  const gifts = (await call('/api/admin/gifts', { auth: true })).data;
+  assert.equal(gifts.find((g) => g.reference === 'PRESENTEBEEF0001').invite_id, rosa.id);
+
+  // Who is in an invite can be edited.
+  const edited = await call(`/api/admin/invites/${lima.id}`, { method: 'PATCH', auth: true, body: { guests: 'João, Maria, Pedro e Lia' } });
+  assert.deepEqual(edited.data.guests, ['João', 'Maria', 'Pedro', 'Lia']);
+
+  for (const id of [lima.id, rosa.id]) await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
+});
+
+test('the couple edits the gift list: add with a photo, change, reorder, remove', async () => {
+  assert.equal((await call('/api/admin/catalog')).status, 401);
+  const before = (await call('/api/admin/catalog', { auth: true })).data;
+  assert.ok(before.length >= 10);
+
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const created = await call('/api/admin/catalog', {
+    method: 'POST', auth: true,
+    body: { title: { pt: 'Jantar em Oaxaca', en: 'Dinner in Oaxaca' }, description: { pt: 'Mole e mezcal.' }, price: '350,50', image_data: png },
+  });
+  assert.equal(created.status, 201);
+  const item = created.data;
+  assert.equal(item.price, 350.5);
+  assert.match(item.image, /^\/media\/.+\.png$/);
+  const photo = await fetch(base + item.image);
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get('content-type'), 'image/png');
+
+  // Guests see it right away, in their language (Spanish falls back to Portuguese).
+  let pub = (await call('/api/gifts')).data.items.find((i) => i.id === item.id);
+  assert.equal(pub.title.en, 'Dinner in Oaxaca');
+  assert.equal(pub.title.es, undefined);
+  assert.equal(pub.price, 350.5);
+
+  const changed = await call(`/api/admin/catalog/${item.id}`, { method: 'PATCH', auth: true, body: { price: 400, repeatable: true, remove_image: true } });
+  assert.equal(changed.data.price, 400);
+  assert.equal(changed.data.image, null);
+  assert.equal((await fetch(base + item.image)).status, 404);
+  assert.equal((await call(`/api/admin/catalog/${item.id}`, { method: 'PATCH', auth: true, body: { price: 0 } })).status, 400);
+  assert.equal((await call('/api/admin/catalog', { method: 'POST', auth: true, body: { title: '', price: 10 } })).status, 400);
+  assert.equal((await call('/api/admin/catalog', { method: 'POST', auth: true, body: { title: 'X', price: 10, image_data: 'data:text/html;base64,PGI+' } })).status, 400);
+
+  const ids = (await call('/api/admin/catalog', { auth: true })).data.map((i) => i.id);
+  const reordered = await call('/api/admin/catalog/order', { method: 'PUT', auth: true, body: { ids: [item.id, ...ids.filter((id) => id !== item.id)] } });
+  assert.equal(reordered.data[0].id, item.id);
+  assert.equal((await call('/api/gifts')).data.items[0].id, item.id);
+
+  // Totals use the new price.
+  const pix = await call('/api/pix', { method: 'POST', body: { items: [{ id: item.id, qty: 2 }] } });
+  assert.equal(pix.data.total, 800);
+
+  assert.equal((await call(`/api/admin/catalog/${item.id}`, { method: 'DELETE', auth: true })).status, 204);
+  assert.equal((await call('/api/pix', { method: 'POST', body: { items: [{ id: item.id, qty: 1 }] } })).status, 400);
+  assert.equal((await call('/api/admin/catalog', { auth: true })).data.length, before.length);
+});
+
+test('one family can get its own price for a gift', async () => {
+  const fam = (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Padrinhos', seats: 2 } })).data;
+  const other = (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Vizinhos', seats: 2 } })).data;
+  const normal = (await call('/api/gifts')).data.items.find((i) => i.id === 'passagens').price;
+
+  const saved = await call(`/api/admin/invites/${fam.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: '1.500', frigideira: '' } } });
+  assert.deepEqual(saved.data, { passagens: 1500 });
+  assert.equal((await call(`/api/admin/invites/${fam.id}/prices`, { method: 'PUT', auth: true, body: { prices: { nada: 10 } } })).status, 400);
+  assert.equal((await call(`/api/admin/invites/${fam.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: -5 } } })).status, 400);
+
+  // That family sees and pays its price; everyone else (and the public page) keeps the normal one.
+  const priceFor = async (token) => (await call(`/api/gifts${token ? `?invite=${token}` : ''}`)).data.items.find((i) => i.id === 'passagens').price;
+  assert.equal(await priceFor(fam.token), 1500);
+  assert.equal(await priceFor(other.token), normal);
+  assert.equal(await priceFor(null), normal);
+  const body = { items: [{ id: 'passagens', qty: 1 }] };
+  assert.equal((await call('/api/pix', { method: 'POST', body: { ...body, invite: fam.token } })).data.total, 1500);
+  assert.equal((await call('/api/pix', { method: 'POST', body: { ...body, invite: other.token } })).data.total, normal);
+  await call('/api/checkout', { method: 'POST', body: { ...body, invite: fam.token, name: 'Padrinho' } });
+  assert.equal(checkoutParams.line_items[0].price_data.unit_amount, 150000);
+
+  const row = (await call('/api/admin/invites', { auth: true })).data.find((i) => i.id === fam.id);
+  assert.equal(row.special_prices, 1);
+  assert.equal((await call('/api/admin/catalog', { auth: true })).data.find((i) => i.id === 'passagens').special_prices, 1);
+
+  // Clearing it goes back to normal.
+  await call(`/api/admin/invites/${fam.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: '' } } });
+  assert.equal(await priceFor(fam.token), normal);
+  for (const id of [fam.id, other.id]) await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
+});
+
+test('the gift list has its own public page', async () => {
+  const page = await call('/presentes');
+  assert.equal(page.status, 200);
+  assert.match(page.data, /<title>Lista de presentes · Pedro &amp; Sara<\/title>/);
+  assert.match(page.data, /data-gift-grid/);
+});

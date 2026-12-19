@@ -24,6 +24,8 @@ window.I18N = {
     'day.travelTitle': 'Como chegar', 'day.travelText': 'Formosa fica a 80 km de Brasília, cerca de 1 hora de carro pela BR-020. O aeroporto mais próximo é o de Brasília (BSB).', 'day.route': 'Ver rota',
     'day.foot': 'Hospedagem e horários finais seguem por WhatsApp para quem confirmar.',
 
+    'giftpage.kicker': 'Lista de presentes', 'giftpage.cta': 'Ver a lista',
+    'giftpage.lead': 'Mesmo de longe, dá para fazer parte do nosso começo no México.',
     'gifts.title': 'Próxima parada: México',
     'gifts.lead': 'Logo depois do casamento vamos morar no México e não teremos como levar presentes na mala. Qualquer contribuição, por Pix ou cartão, ajuda muito neste começo.',
     'gifts.give': 'Presentear', 'tag.popular': 'Mais pedido', 'tag.cheap': 'Barato e útil',
@@ -88,6 +90,8 @@ window.I18N = {
     'day.travelTitle': 'Getting there', 'day.travelText': 'Formosa is 80 km from Brasília, about an hour by car on the BR-020. The nearest airport is Brasília (BSB).', 'day.route': 'See the route',
     'day.foot': 'Accommodation tips and final times go out on WhatsApp to everyone who replies.',
 
+    'giftpage.kicker': 'Gift list', 'giftpage.cta': 'See the list',
+    'giftpage.lead': 'Even from far away, you can be part of our new start in Mexico.',
     'gifts.title': 'Next stop: Mexico',
     'gifts.lead': "Right after the wedding we're moving to Mexico, and we can't take gifts with us. Any contribution, by Pix or card, helps a lot as we start out.",
     'gifts.give': 'Give', 'tag.popular': 'Most loved', 'tag.cheap': 'Small & useful',
@@ -152,6 +156,8 @@ window.I18N = {
     'day.travelTitle': 'Cómo llegar', 'day.travelText': 'Formosa está a 80 km de Brasilia, cerca de una hora en coche por la BR-020. El aeropuerto más cercano es el de Brasilia (BSB).', 'day.route': 'Ver la ruta',
     'day.foot': 'El alojamiento y los horarios finales llegan por WhatsApp a quien confirme.',
 
+    'giftpage.kicker': 'Lista de regalos', 'giftpage.cta': 'Ver la lista',
+    'giftpage.lead': 'Aunque estés lejos, puedes ser parte de nuestro nuevo comienzo en México.',
     'gifts.title': 'Próxima parada: México',
     'gifts.lead': 'Justo después de la boda nos mudamos a México y no podremos llevar regalos en la maleta. Cualquier aporte, por Pix o tarjeta, nos ayuda muchísimo en este comienzo.',
     'gifts.give': 'Regalar', 'tag.popular': 'El más elegido', 'tag.cheap': 'Barato y útil',
