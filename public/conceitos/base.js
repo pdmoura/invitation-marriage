@@ -9,7 +9,7 @@
   const token = fromPath ? decodeURIComponent(fromPath[1]) : params.get('c') || '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (window.self !== window.top) document.documentElement.classList.add('in-frame');
-  if (fromPath) document.documentElement.classList.add('is-guest'); // no "← Conceitos" for guests
+  if (fromPath || params.has('embed')) document.documentElement.classList.add('is-guest'); // no "← Conceitos" for guests or in the admin preview
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

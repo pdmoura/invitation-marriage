@@ -24,7 +24,7 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 - **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
 - **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
 
-**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Padrão" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
+**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
 
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 
@@ -59,26 +59,25 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 ## How the couple uses it
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`.
-2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (PT / EN / ES) and **gifts** (list or contribution only).
+2. In **Convidados**, tap **Novo convite**: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (PT / EN / ES) and **gifts** (list or contribution only). When it is created, its sheet opens with the link and the WhatsApp button ready.
    Or **Importar lista**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
-   Already imported people one by one? In **Convidados** tap **Juntar**, then the invites of the same family: the first one's link stays, the others stop working. Tapping an invite opens everything about it for editing.
-3. Tap **WhatsApp** on the invite (or **Link** to copy it). It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
-4. Follow along in **Início**: three columns (Vão / Aguardando / Não vão) with people counts. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
-5. Details:
-   - **Presença confirmada**: confirmed people vs. invited people.
-   - **Convites**: who opened their link, who hasn't answered (filters: *Confirmados / Aguardando / Não vão / Não abriram*).
-   - **Arrecadado**: money received (card + Pix + other), and per invite.
-   - **Pix a conferir**: guests who tapped "Já fiz o Pix". Check your bank app, then **Confirmar recebimento**.
-6. **Lista de presentes** tab: add, edit (name, description, photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → Editar → Preços especiais**: that family sees and pays that price, everyone else keeps the normal one. Totals are always computed on the server.
-7. **Recebidos** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
-8. **Exportar CSV** for the venue, buffet or seating.
-
-9. **Site** tab, everything the guests see:
-   - **Textos**: every text of the invitation and the site, in the three languages; *original* puts one back.
+   Already imported people one by one? In **Convidados** tap **Juntar família** (the arrows icon on a phone), then the invites of the same family: the first one's link stays, the others stop working. Tapping an invite opens everything about it for editing.
+3. Tap **Enviar** on the invite (or **Link** to copy it). It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
+4. Follow along in **Início**:
+   - **Para fazer** lists what needs you now (a Pix to check, invites to send or remind, missing photos, venues or music); each line opens the right place.
+   - **Respostas** shows who is waiting, coming or not coming. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
+   - **Novidades** has the latest answers and gifts.
+5. **Convidados** has search, sorting and filters (*Confirmados / Aguardando / Não vão / Não abriram*), and **Baixar CSV** for the venue, buffet or seating.
+6. **Presentes** tab: tap a gift to edit it, or (name, description, photo, price, "em cotas", highlight, English/Spanish text), and use the arrows to reorder., photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → (tap the family) → Preços especiais**: that family sees and pays that price, everyone else keeps the normal one. Totals are always computed on the server.
+7. **Recebidos** tab: every gift with name and message. A Pix the guest says they sent waits on top: check your bank app, then **Confirmar que chegou**. **Registrar presente** adds gifts given outside the site.
+8. **Site** tab, everything the guests see:
+   - **Textos**: every text of the invitation and the site, in the three languages; *Texto original* puts one back.
    - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos.
    - **Ordem**: move the parts of the site up or down, or switch one off.
    - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
    - **Data e locais**, and **Abertura**.
+
+   On a wide screen a phone preview beside it shows the site as a guest sees it, refreshed on every save.
 
 A visitor without a personal link sees the site with no mention of invitations or RSVP.
 

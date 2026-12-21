@@ -6,22 +6,22 @@
 
   const brl = (cents) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
-  const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const people = (n) => `${n} ${Number(n) === 1 ? 'pessoa' : 'pessoas'}`;
   const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const phoneFmt = (digits) => {
     const m = String(digits).match(/^55(\d{2})(\d{4,5})(\d{4})$/);
     return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${digits}`;
   };
+  const sum = (list, pick) => list.reduce((n, x) => n + Number(pick(x) || 0), 0);
 
-  // Small DOM builder: h('td', { className: 'x' }, 'text', childNode)
+  // Small DOM builder: h('li', { className: 'x' }, 'text', childNode)
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
       if (k === 'dataset') Object.assign(el.dataset, v);
       else if (k === 'style') el.style.cssText = v;
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else if (k.includes('-')) el.setAttribute(k, v);
+      else if (k.includes('-')) { if (v !== null && v !== undefined) el.setAttribute(k, v); }
       else if (v !== undefined && v !== null && v !== false) el[k] = v;
     }
     for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c);
@@ -30,154 +30,230 @@
   const NS = 'http://www.w3.org/2000/svg';
   function icon(name, cls = '') {
     const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', `i ${cls}`.trim());
+    svg.setAttribute('class', `i ${name === 'whatsapp' || name === 'pix' ? 'i--brand' : ''} ${cls}`.replace(/\s+/g, ' ').trim());
     svg.setAttribute('aria-hidden', 'true');
     const use = document.createElementNS(NS, 'use');
     use.setAttribute('href', `#i-${name}`);
     svg.append(use);
     return svg;
   }
-  // Replay the staggered entrance on a list (on load and when its tab opens; not on every keystroke).
+  // Staggered entrance, only when a list first shows (never while typing in the search).
   function animateList(el) {
     if (!el || reduced) return;
+    [...el.children].forEach((c, i) => c.style.setProperty('--i', i));
     el.classList.remove('is-animating');
     void el.offsetWidth;
     el.classList.add('is-animating');
     clearTimeout(el._anim);
-    el._anim = setTimeout(() => el.classList.remove('is-animating'), 1400);
+    el._anim = setTimeout(() => el.classList.remove('is-animating'), 800);
   }
-  const stagger = (list) => list.forEach((el, i) => el.style.setProperty('--i', i));
 
+  // A popover, so it also shows above an open sheet. `action` = { label, run } for "Desfazer".
   let toastTimer;
-  function toast(text) {
+  function toast(text, action) {
     const el = $('[data-toast]');
+    const btn = $('[data-toast-action]');
     $('[data-toast-text]').textContent = text;
-    el.classList.add('show');
+    btn.hidden = !action;
+    if (action) { btn.textContent = action.label; btn.onclick = () => { el.hidePopover(); action.run(); }; }
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    toastTimer = setTimeout(() => { if (el.matches(':popover-open')) el.hidePopover(); }, action ? 6000 : 3200);
   }
 
   async function api(path, { method = 'GET', body } = {}) {
-    const res = await fetch(path, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-    if (res.status === 401 && path !== '/api/admin/login') { show('login'); throw new Error('Faça login.'); }
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+      });
+    } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
+    if (res.status === 401 && path !== '/api/admin/login') { show('login'); throw new Error('Entre de novo com a senha.'); }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Algo deu errado.');
+    if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tente de novo.');
     return data;
   }
 
   const couple = `${cfg.couple.first} & ${cfg.couple.second}`;
   $$('[data-couple]').forEach((el) => (el.textContent = couple));
+  const weddingDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(cfg.date));
   const days = Math.ceil((new Date(cfg.date) - Date.now()) / 864e5);
-  if (days > 0) $('[data-countdown]').textContent = `Faltam ${days} dias · ${new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(cfg.date))}`;
+  $('[data-hero-date]').textContent = [weddingDay, cfg.cityShort].filter(Boolean).join(' · ');
+  $('[data-hero-title]').textContent = days > 1 ? `Faltam ${days} dias` : days === 1 ? 'É amanhã!' : days === 0 ? 'É hoje!' : couple;
+  $('[data-days]').textContent = days > 1 ? `Faltam ${days} dias` : weddingDay;
 
   function show(view) {
+    if (view === 'login') { $$('dialog[open]').forEach((d) => d.close()); if ($('[data-toast]').matches(':popover-open')) $('[data-toast]').hidePopover(); }
     $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
   }
 
-  // Count a number up from 0 the first time it appears.
+  // Count a number up from its last value.
   function countTo(el, value, format = String) {
-    if (!el) return;
     const from = Number(el.dataset.v || 0);
     el.dataset.v = value;
     if (reduced || from === value) { el.textContent = format(value); return; }
     const t0 = performance.now();
-    const dur = 900;
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      el.textContent = format(Math.round(from + (value - from) * e));
-      if (k < 1) requestAnimationFrame(step);
+      const k = Math.min(1, Math.max(0, (t - t0) / 600));
+      el.textContent = format(Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1 && Number(el.dataset.v) === value) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
 
+  /* ---------------- sheets: open, close with a guard for unsaved edits, confirm ---------------- */
+  const snapshot = (dialog) => JSON.stringify([...new FormData($('form', dialog))].filter(([, v]) => typeof v === 'string'));
+  function openSheet(dialog, focusEl) {
+    dialog.showModal();
+    const body = $('.sheet__body', dialog);
+    if (body) body.scrollTop = 0;
+    dialog._touched = false;
+    dialog._snap = snapshot(dialog);
+    if (focusEl && matchMedia('(hover: hover)').matches) focusEl.focus();
+  }
+  async function closeSheet(dialog) {
+    const dirty = dialog._touched || (dialog._snap !== undefined && dialog._snap !== snapshot(dialog));
+    if (dirty && !(await ask({ title: 'Descartar o que você mudou?', text: 'As alterações desta tela ainda não foram salvas.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    dialog.close();
+  }
+  function ask({ title, text = '', yes = 'Confirmar', no = 'Cancelar', danger = false }) {
+    const d = $('[data-ask]');
+    $('[data-ask-title]').textContent = title;
+    $('[data-ask-text]').textContent = text;
+    $('[data-ask-no]').textContent = no;
+    const btn = $('[data-ask-yes]');
+    btn.textContent = yes;
+    btn.className = `btn ${danger ? 'btn--solid-danger' : 'btn--primary'}`;
+    d.returnValue = '';
+    d.showModal();
+    return new Promise((resolve) => d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once: true }));
+  }
+  $$('dialog.sheet:not([data-ask])').forEach((d) => {
+    // Only a press that starts on the backdrop closes it (not a text selection that ends outside).
+    let pressed = false;
+    d.addEventListener('pointerdown', (e) => { pressed = e.target === d; });
+    d.addEventListener('click', (e) => { if (e.target === d && pressed) closeSheet(d); });
+    d.addEventListener('cancel', (e) => { if (e.target === d) { e.preventDefault(); closeSheet(d); } });
+    $$('[data-close]', d).forEach((b) => b.addEventListener('click', () => closeSheet(d)));
+  });
+  $$('.stepper').forEach((s) => $$('[data-step]', s).forEach((b) => b.addEventListener('click', () => {
+    const input = $('input', s);
+    input.value = Math.min(Number(input.max), Math.max(Number(input.min), (Number(input.value) || 0) + Number(b.dataset.step)));
+  })));
+  // Runs a save with its button locked, so a double tap never saves twice.
+  async function busy(btn, run) {
+    if (btn?.disabled) return;
+    if (btn) btn.disabled = true;
+    try { await run(); } finally { if (btn) btn.disabled = false; }
+  }
+
   /* ---------------- login ---------------- */
-  $('[data-login-form]').addEventListener('submit', async (e) => {
+  $('[data-login-form]').addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const err = $('[data-login-error]');
     err.textContent = '';
-    try {
-      await api('/api/admin/login', { method: 'POST', body: { password: form.password.value } });
-      form.reset();
-      await boot();
-    } catch (error) {
-      err.textContent = error.message;
-    }
+    busy(e.submitter, async () => {
+      try {
+        await api('/api/admin/login', { method: 'POST', body: { password: form.password.value } });
+        form.reset();
+        await boot();
+      } catch (error) { err.textContent = error.message; form.password.select(); }
+    });
+  });
+  $('[data-show-password]').addEventListener('click', (e) => {
+    const input = $('[data-login-form]').password;
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    e.currentTarget.setAttribute('aria-pressed', String(!showing));
+    e.currentTarget.setAttribute('aria-label', showing ? 'Mostrar a senha' : 'Esconder a senha');
+    e.currentTarget.replaceChildren(icon(showing ? 'eye' : 'eye-off'));
   });
   $$('[data-logout]').forEach((b) => b.addEventListener('click', async () => {
     await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
     show('login');
   }));
 
-  /* ---------------- tabs (also kept in the URL hash, so a reload stays put) ---------------- */
-  const TAB_HASH = { board: '', invites: 'convidados', catalog: 'lista', gifts: 'recebidos', site: 'site' };
-  const TAB_TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site' };
-  function openTab(key, { push = true } = {}) {
-    if (!TAB_TITLE[key]) key = 'board';
-    $$('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === key)));
-    $$('[data-panel]').forEach((p) => {
-      const on = p.dataset.panel === key;
-      p.hidden = !on;
-      if (on && !reduced) { p.classList.remove('is-entering'); void p.offsetWidth; p.classList.add('is-entering'); }
-    });
-    $('[data-page-title]').textContent = TAB_TITLE[key];
-    if (push) history.replaceState(null, '', TAB_HASH[key] ? `#${TAB_HASH[key]}` : location.pathname);
-    window.scrollTo({ top: 0 });
-    const lists = { invites: '[data-invite-rows]', catalog: '[data-catalog]', gifts: '[data-gift-rows]', site: '[data-photos], [data-order], [data-openings]', board: '[data-board-wrap] ul' };
-    $$(lists[key]).forEach(animateList);
-    if (key === 'board') animateList($('.kpis'));
+  /* ---------------- sections live in the URL (#convidados, #site/fotos): back, reload and links work ---------------- */
+  const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site' };
+  const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite' };
+  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', abertura: 'opening' };
+  const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [] };
+  let currentTab = null;
+  function route() {
+    const [first, second] = decodeURIComponent(location.hash.slice(1)).split('/');
+    const key = TABS[first] || 'board';
+    if (key !== currentTab) {
+      currentTab = key;
+      $$('[data-tab]').forEach((t) => { if (t.dataset.tab === key) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+      $$('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== key;
+        p.classList.toggle('is-entering', !p.hidden && !reduced);
+      });
+      document.title = `${TITLE[key]} · ${couple}`;
+      window.scrollTo(0, 0);
+      ENTER[key].forEach((sel) => animateList($(sel)));
+      if (key !== 'invites' && selecting) setSelecting(false);
+    }
+    if (key === 'site') openSiteTab(SITE_TABS[second] || 'texts');
+    checkDirty();
   }
-  $$('[data-tab]').forEach((tab) => tab.addEventListener('click', () => openTab(tab.dataset.tab)));
-  $$('[data-go]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.go)));
-  const fromHash = () => Object.keys(TAB_HASH).find((k) => TAB_HASH[k] && TAB_HASH[k] === location.hash.slice(1)) || 'board';
-  addEventListener('scroll', () => $('.topbar').classList.toggle('is-scrolled', scrollY > 4), { passive: true });
+  addEventListener('hashchange', route);
+  $('[data-skip]').addEventListener('click', (e) => { e.preventDefault(); $('#conteudo').focus(); });
+  $$('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.goFilter) setFilter(b.dataset.goFilter);
+    location.hash = Object.keys(TABS).find((k) => TABS[k] === b.dataset.go);
+  }));
 
-  /* ---------------- summary ---------------- */
+  /* ---------------- numbers ---------------- */
+  let money = null;
+  // Segmented bar: parts sized by value.
+  function split(attr, values) {
+    for (const [key, v] of Object.entries(values)) {
+      const el = $(`[data-${attr}="${key}"]`);
+      el.style.flexGrow = v;
+      el.classList.toggle('is-on', v > 0);
+      el.hidden = !v;
+    }
+  }
+  const meter = (key, k) => { $(`[data-meter="${key}"]`).style.transform = `translateX(${-100 + Math.min(1, k || 0) * 100}%)`; };
   async function loadSummary() {
     const { invites: i, money: m } = await api('/api/admin/summary');
+    money = m;
     const set = (key, value) => $$(`[data-s="${key}"]`).forEach((el) => (el.textContent = value));
-    countTo($('[data-s="confirmedPeople"]'), i.confirmedPeople);
-    set('seats', i.seats);
-    set('confirmedPeopleL', i.confirmedPeople);
-    set('pendingSeats', i.pendingSeats);
-    set('declinedSeats', i.declinedSeats);
-    countTo($('[data-s="total"]'), i.total);
-    set('opened', i.opened);
-    set('pendingInvites', i.pendingInvites);
-    countTo($('[data-s="received"]'), m.receivedCents, brl);
+    const count = (key, value, f) => countTo($(`[data-s="${key}"]`), value, f);
+    count('confirmedPeople', i.confirmedPeople);
+    count('pendingSeats', i.pendingSeats);
+    count('opened', i.opened);
+    count('received', m.receivedCents, brl);
+    set('seats', people(i.seats));
+    set('total', i.total);
+    set('pendingText', i.pendingInvites ? `em ${plural(i.pendingInvites, 'convite', 'convites')}` : 'Todos responderam');
+    set('giftsText', m.giftsCount ? plural(m.giftsCount, 'presente', 'presentes') : 'Nenhum presente ainda');
+    meter('yes', i.confirmedPeople / i.seats);
+    meter('opened', i.opened / i.total);
+    split('split-part', { yes: i.confirmedPeople, pending: i.pendingSeats, no: i.declinedSeats });
+    $('[data-split]').setAttribute('aria-label', `${i.confirmedPeople} pessoas vão, ${i.pendingSeats} ainda não responderam, ${i.declinedSeats} não vão`);
     set('received2', brl(m.receivedCents));
-    set('card', brl(m.cardCents)); set('card2', brl(m.cardCents));
-    set('pix', brl(m.pixCents)); set('pix2', brl(m.pixCents));
-    set('manual', brl(m.manualCents)); set('manual2', brl(m.manualCents));
-    set('pendingPix', brl(m.pendingPixCents)); set('pendingPix2', brl(m.pendingPixCents));
-    set('pendingPixText', m.pendingPixCount
-      ? `${plural(m.pendingPixCount, 'aviso', 'avisos')} de Pix · confira no app do banco`
-      : 'Nenhum aviso pendente');
-    $('[data-pix-kpi]').classList.toggle('is-on', m.pendingPixCount > 0);
-    $('[data-pending-chip]').hidden = !m.pendingPixCount;
+    set('card', brl(m.cardCents)); set('pix', brl(m.pixCents)); set('manual', brl(m.manualCents));
+    split('money-part', { card: m.cardCents, pix: m.pixCents, manual: m.manualCents });
+    set('pendingPix', brl(m.pendingPixCents));
+    set('pendingPixText', m.pendingPixCount ? `${plural(m.pendingPixCount, 'aviso', 'avisos')}. Confira no app do banco e confirme abaixo.` : 'Nenhum aviso esperando.');
+    $('[data-pending-card]').classList.toggle('is-on', m.pendingPixCount > 0);
     $('[data-count="gifts"]').textContent = m.pendingPixCount || '';
-    const pct = (n) => (i.seats ? Math.min(100, (n / i.seats) * 100) : 0);
-    const yes = pct(i.confirmedPeople);
-    const no = pct(i.declinedSeats);
-    // tiny gap between the arcs reads better than touching ends
-    requestAnimationFrame(() => {
-      $('[data-ring="yes"]').style.strokeDasharray = `${yes ? Math.max(yes - 1.5, .5) : 0} 100`;
-      $('[data-ring="no"]').style.strokeDasharray = `${no ? Math.max(no - 1.5, .5) : 0} 100`;
-      $('[data-ring="no"]').style.strokeDashoffset = `${-yes}`;
-    });
   }
 
-  /* ---------------- invites ---------------- */
+  /* ---------------- guests ---------------- */
   let invites = [];
+  let gifts = [];
   let filter = 'all';
   let search = '';
+  let sort = 'recent';
   let selecting = false;
   const selected = new Set(); // invite ids ticked to be merged
   const joinNames = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] || '');
@@ -216,73 +292,118 @@
   async function copy(text, msg) {
     try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Copie:', text); }
   }
+  const needsNudge = (inv) => inv.status === 'pending' && inv.opened_at;
+
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); } catch {
+      // http or an old browser: copy through a temporary field
+      const area = h('textarea', { value: text, style: 'position:fixed;opacity:0' });
+      ($('dialog[open]') || document.body).append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    toast(msg);
+  }
 
   const ago = (iso) => {
     if (!iso) return '';
-    const d = Math.floor((Date.now() - new Date(iso)) / 864e5);
+    const day = (d) => new Date(d).toLocaleDateString('en-CA');
+    const d = Math.round((new Date(day(Date.now())) - new Date(day(iso))) / 864e5);
     return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`;
   };
+  const activity = (inv) => (inv.status !== 'pending' && inv.responded_at ? `Respondeu ${ago(inv.responded_at)}` : inv.opened_at ? `Abriu ${ago(inv.opened_at)}` : 'Ainda não abriu');
+  const LANG_NAME = { pt: 'Português', en: 'Inglês', es: 'Espanhol' };
 
   function statusPill(inv) {
-    if (inv.status === 'yes') return h('span', { className: 'pill pill--yes' }, icon('check'), people(inv.confirmed_count));
-    if (inv.status === 'no') return h('span', { className: 'pill pill--no' }, 'Não vai');
-    return h('span', { className: 'pill pill--pending' }, 'Aguardando');
+    if (inv.status === 'yes') return h('span', { className: 'pill pill--yes' }, icon('check'), 'Vai');
+    if (inv.status === 'no') return h('span', { className: 'pill pill--no' }, icon('x'), 'Não vai');
+    return h('span', { className: 'pill pill--pending' }, icon('clock'), 'Aguardando');
   }
+  const avatar = (name) => h('span', { className: 'avatar', dataset: { tone: tone(name) }, 'aria-hidden': 'true' }, h('span', { textContent: initials(name) }), icon('check'));
+
+  const FILTERS = {
+    all: () => true,
+    yes: (i) => i.status === 'yes',
+    pending: (i) => i.status === 'pending',
+    no: (i) => i.status === 'no',
+    unopened: (i) => !i.opened_at,
+  };
+  const SORTS = {
+    recent: () => 0, // the server already sends the newest first
+    name: (a, b) => a.name.localeCompare(b.name, 'pt'),
+    answer: (a, b) => String(b.responded_at || '').localeCompare(String(a.responded_at || '')),
+    seats: (a, b) => b.seats - a.seats,
+  };
+  const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   function toggleSelect(inv) {
     if (selected.has(inv.id)) selected.delete(inv.id); else selected.add(inv.id);
     renderInvites();
+    $(`[data-invite-rows] [data-id="${inv.id}"] .inv__who`)?.focus({ preventScroll: true });
   }
 
   function renderInvites() {
-    const q = search.toLowerCase();
-    const rows = invites.filter((inv) => {
-      if (filter === 'unopened' ? inv.opened_at : filter !== 'all' && inv.status !== filter) return false;
-      return !q || [inv.name, inv.phone, inv.notes, inv.guest_names].some((v) => String(v || '').toLowerCase().includes(q));
-    });
+    const q = plain(search);
+    const digits = search.replace(/\D/g, '');
+    const rows = invites
+      .filter((inv) => FILTERS[filter](inv) && (!q || [inv.name, inv.notes, inv.guest_names].some((v) => plain(v).includes(q)) || (digits.length > 2 && String(inv.phone || '').includes(digits))))
+      .sort(SORTS[sort]);
     const list = $('[data-invite-rows]');
     list.classList.toggle('is-selecting', selecting);
-    const items = rows.map((inv) => {
-      const lang = (inv.lang || 'pt').toUpperCase();
-      const li = h('li', { className: `row inv${selected.has(inv.id) ? ' is-picked' : ''}`, onclick: (e) => { if (e.target.closest('a')) return; if (selecting) toggleSelect(inv); else editInvite(inv); } },
-        h('button', {
-          className: 'avatar row__av', type: 'button', dataset: { tone: tone(inv.name) },
-          'aria-label': selecting ? `Selecionar ${inv.name}` : `Editar ${inv.name}`,
-          'aria-pressed': selecting ? String(selected.has(inv.id)) : null,
-          onclick: (e) => { e.stopPropagation(); if (selecting) toggleSelect(inv); else editInvite(inv); },
-        }, initials(inv.name), icon('check')),
-        h('div', { className: 'row__main' },
-          h('div', { className: 'row__top' }, h('div', { className: 'name', textContent: inv.name }), statusPill(inv)),
-          inv.guests?.length ? h('div', { className: 'row__guests', textContent: joinNames(inv.guests) }) : null,
-          h('div', { className: 'meta' },
-            h('span', { title: 'Pessoas no convite' }, icon('users'), inv.seats),
-            h('span', { title: LANG_INFO[inv.lang]?.name || 'Português' }, icon('globe'), lang),
-            h('span', {}, icon(inv.gift_mode === 'simple' ? 'heart' : 'gift'), inv.gift_mode === 'simple' ? 'Só contribuição' : 'Lista'),
-            h('span', {}, icon(inv.opened_at ? 'eye' : 'eye-off'), inv.opened_at ? `abriu ${ago(inv.opened_at)}` : 'não abriu'),
-            inv.phone ? h('span', {}, icon('chat'), phoneFmt(inv.phone)) : null,
-            inv.special_prices ? h('span', { className: 'meta--accent' }, icon('tag'), plural(inv.special_prices, 'preço especial', 'preços especiais')) : null,
-            inv.gift_cents ? h('span', { className: 'meta--gold' }, icon('gift'), brl(inv.gift_cents)) : null),
-          inv.notes ? h('div', { className: 'row__note', textContent: inv.notes }) : null),
-        h('div', { className: 'row__act' },
-          h('button', { className: 'act', type: 'button', title: 'Copiar o link do convite', onclick: (e) => { e.stopPropagation(); copy(inv.link, 'Link copiado'); } }, icon('link'), 'Link'),
-          h('a', { className: 'act act--wa', target: '_blank', rel: 'noopener', href: waLink(inv, inviteMessage(inv)), title: 'Enviar o convite no WhatsApp' }, icon('chat'), 'WhatsApp'),
-          h('button', { className: 'act act--icon', type: 'button', title: 'Editar', 'aria-label': `Editar ${inv.name}`, onclick: (e) => { e.stopPropagation(); editInvite(inv); } }, icon('pencil'))),
-      );
-      return li;
-    });
-    stagger(items);
-    list.replaceChildren(...items);
+    list.replaceChildren(...rows.map((inv) => {
+      const open = () => (selecting ? toggleSelect(inv) : editInvite(inv));
+      const extra = [
+        inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço especial', 'preços especiais')) : null,
+        inv.gift_cents ? h('span', {}, icon('gift'), `Deu ${brl(inv.gift_cents)}`) : null,
+      ].filter(Boolean);
+      return h('li', {
+        className: `inv${selected.has(inv.id) ? ' is-picked' : ''}`, dataset: { id: inv.id },
+        onclick: (e) => { if (!e.target.closest('a, button')) open(); },
+      },
+      h('button', { className: 'inv__who', type: 'button', onclick: open, 'aria-pressed': selecting ? String(selected.has(inv.id)) : null },
+        avatar(inv.name),
+        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: [joinNames(inv.guests || []), inv.notes].filter(Boolean).join(' · ') || (inv.phone ? phoneFmt(inv.phone) : '') }),
+          extra.length ? h('span', { className: 'inv__extra' }, extra) : null)),
+      h('span', { className: 'inv__status' }, statusPill(inv)),
+      h('div', { className: 'inv__info' },
+        h('span', { className: 'inv__cell', title: people(inv.seats) }, icon('users'), inv.status === 'yes' && inv.confirmed_count !== inv.seats ? `${inv.confirmed_count} de ${inv.seats}` : inv.seats),
+        h('span', { className: 'inv__cell' }, `${LANG_NAME[inv.lang] || 'Português'}, ${inv.gift_mode === 'simple' ? 'contribuição' : 'lista'}`),
+        h('span', { className: 'inv__cell' }, icon(inv.status !== 'pending' && inv.responded_at ? 'reply' : inv.opened_at ? 'eye' : 'eye-off'), activity(inv))),
+      h('div', { className: 'inv__act' },
+        h('a', { className: 'btn btn--wa-soft', target: '_blank', rel: 'noopener', href: waLink(inv, needsNudge(inv) ? reminderMessage(inv) : inviteMessage(inv)), 'aria-label': `${needsNudge(inv) ? 'Lembrar' : 'Enviar convite para'} ${inv.name} no WhatsApp` }, icon('whatsapp'), needsNudge(inv) ? 'Lembrar' : 'Enviar'),
+        h('button', { className: 'btn', type: 'button', 'aria-label': `Copiar o link de ${inv.name}`, onclick: () => copy(inv.link, `Link de ${inv.name} copiado`) }, icon('link'), 'Link'),
+        h('button', { className: 'icon-btn icon-btn--line', type: 'button', 'aria-label': `Editar ${inv.name}`, title: 'Editar', onclick: open }, icon('pencil'))));
+    }));
     for (const id of selected) if (!invites.some((i) => i.id === id)) selected.delete(id);
     $('[data-merge-bar]').hidden = !selecting;
-    $('[data-merge-count]').textContent = selected.size ? `${plural(selected.size, 'convite', 'convites')}` : 'Escolha 2 ou mais';
+    $('[data-merge-count]').textContent = selected.size ? plural(selected.size, 'convite', 'convites') : 'Escolha 2 ou mais';
     $('[data-merge-open]').disabled = selected.size < 2;
-    const empty = $('[data-invite-empty]');
-    empty.hidden = rows.length > 0;
-    $('[data-invite-empty-text]').textContent = invites.length ? 'Nenhum convite com esse filtro.' : 'Nenhum convite ainda. Importe a planilha ou crie o primeiro.';
-    const seats = invites.reduce((n, i) => n + Number(i.seats || 0), 0);
-    $('[data-invites-sub]').textContent = `${plural(invites.length, 'convite', 'convites')} · ${people(seats)}`;
+    for (const key of Object.keys(FILTERS)) $(`[data-filter-count="${key}"]`).textContent = invites.filter(FILTERS[key]).length;
+    $('.inv-head').classList.toggle('sr-only', !rows.length);
+    $('[data-invite-empty]').hidden = rows.length > 0;
+    $('[data-invite-empty-title]').textContent = invites.length ? 'Nada encontrado' : 'Nenhum convite ainda';
+    $('[data-invite-empty-text]').textContent = invites.length ? 'Nenhum convite combina com esta busca.' : 'Importe a planilha de convidados ou crie o primeiro convite.';
+    $('[data-empty-import]').hidden = invites.length > 0;
+    $('[data-empty-clear]').hidden = !invites.length;
+    $('[data-invites-sub]').textContent = `${plural(invites.length, 'convite', 'convites')} para ${people(sum(invites, (i) => i.seats))}`;
     $('[data-count="invites"]').textContent = invites.length || '';
   }
+
+  function setFilter(key) {
+    filter = key;
+    $$('[data-invite-filters] [data-filter]').forEach((c) => {
+      c.setAttribute('aria-selected', String(c.dataset.filter === key));
+      if (c.dataset.filter === key) c.parentElement.scrollTo({ left: c.offsetLeft - 60, behavior: reduced ? 'auto' : 'smooth' });
+    });
+    renderInvites();
+    animateList($('[data-invite-rows]'));
+  }
+  $$('[data-invite-filters] [data-filter]').forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
+  $('[data-invite-search]').addEventListener('input', (e) => { search = e.target.value; renderInvites(); });
+  $('[data-invite-sort]').addEventListener('change', (e) => { sort = e.target.value; renderInvites(); });
+  $('[data-empty-clear]').addEventListener('click', () => { search = ''; $('[data-invite-search]').value = ''; setFilter('all'); });
+  $('[data-empty-import]').addEventListener('click', () => openImport());
 
   function setSelecting(on) {
     selecting = on;
@@ -293,62 +414,66 @@
   }
   $('[data-select-toggle]').addEventListener('click', () => setSelecting(!selecting));
 
+  /* ---------------- home ---------------- */
+  let segment = 'pending';
   function renderBoard() {
-    const groups = { yes: [], pending: [], no: [] };
-    for (const inv of invites) (groups[inv.status] || groups.pending).push(inv);
-    const seats = (list, pick = (i) => i.seats) => list.reduce((n, i) => n + Number(pick(i) || 0), 0);
-    const count = {
-      yes: people(seats(groups.yes, (i) => i.confirmed_count)),
-      pending: `${people(seats(groups.pending))} · ${groups.pending.filter((i) => i.opened_at).length} já abriram`,
-      no: people(seats(groups.no)),
-    };
-    // Pending: people who opened the link first (they are one nudge away), then the rest.
+    const groups = { yes: invites.filter(FILTERS.yes), pending: invites.filter(FILTERS.pending), no: invites.filter(FILTERS.no) };
+    // Waiting: whoever opened the link comes first, they are one nudge away.
     groups.pending.sort((a, b) => Boolean(b.opened_at) - Boolean(a.opened_at) || a.name.localeCompare(b.name, 'pt'));
-    groups.yes.sort((a, b) => String(b.responded_at).localeCompare(String(a.responded_at)));
-    groups.no.sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-    for (const key of Object.keys(groups)) {
-      $(`[data-board-count="${key}"]`).textContent = count[key];
-      $(`[data-seg-count="${key}"]`).textContent = groups[key].length;
-      const list = $(`[data-board="${key}"]`);
-      const items = groups[key].map((inv) => h('li', { className: 'board__item' },
-        h('span', { className: 'avatar', dataset: { tone: tone(inv.name) }, style: 'width:36px;height:36px;font-size:16px' }, initials(inv.name)),
-        h('div', { className: 'who' },
-          h('div', { className: 'name', textContent: inv.name }),
-          h('div', { className: 'sub' },
-            key === 'pending' ? icon(inv.opened_at ? 'eye' : 'eye-off') : icon('clock'),
-            key === 'yes' ? `confirmou ${ago(inv.responded_at)}`
-              : key === 'no' ? `respondeu ${ago(inv.responded_at)}`
-                : inv.opened_at ? `abriu ${ago(inv.opened_at)}` : 'ainda não abriu')),
-        h('span', { className: 'seats', title: 'pessoas' }, icon('users'), key === 'yes' ? inv.confirmed_count : inv.seats),
-        key === 'pending' && inv.phone
-          ? h('a', { className: 'act act--wa act--icon', target: '_blank', rel: 'noopener', title: 'Lembrar no WhatsApp', 'aria-label': `Lembrar ${inv.name} no WhatsApp`,
-              href: waLink(inv, inv.opened_at ? reminderMessage(inv) : inviteMessage(inv)) }, icon('bell'))
-          : null));
-      stagger(items);
-      list.replaceChildren(...items);
-      if (!groups[key].length) {
-        list.append(h('li', { className: 'board__empty' },
-          key === 'pending' && invites.length ? [icon('check-circle'), 'Todo mundo respondeu.'] : 'Ninguém por aqui ainda.'));
-      }
-    }
+    groups.yes.sort(SORTS.answer);
+    groups.no.sort(SORTS.answer);
+    for (const key of Object.keys(groups)) $(`[data-seg-count="${key}"]`).textContent = groups[key].length;
+    const rows = groups[segment].slice(0, 7);
+    $('[data-board]').replaceChildren(...(rows.length ? rows.map((inv) => h('li', {},
+      h('button', { className: 'who', type: 'button', onclick: () => editInvite(inv) }, avatar(inv.name),
+        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: `${people(segment === 'yes' ? inv.confirmed_count : inv.seats)} · ${activity(inv).toLowerCase()}` }))),
+      segment === 'pending'
+        ? h('a', { className: 'btn btn--sm btn--wa-soft', target: '_blank', rel: 'noopener', href: waLink(inv, inv.opened_at ? reminderMessage(inv) : inviteMessage(inv)), 'aria-label': `${inv.opened_at ? 'Lembrar' : 'Enviar convite para'} ${inv.name} no WhatsApp` }, icon('whatsapp'), inv.opened_at ? 'Lembrar' : 'Enviar')
+        : statusPill(inv)))
+      : [h('li', { className: 'people__empty' }, segment === 'pending' && invites.length ? 'Todo mundo já respondeu.' : 'Ninguém por aqui ainda.')]));
   }
   $$('[data-seg] [data-seg-key]').forEach((b) => b.addEventListener('click', () => {
+    segment = b.dataset.segKey;
     $$('[data-seg] [data-seg-key]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    $('[data-board-wrap]').dataset.show = b.dataset.segKey;
+    renderBoard();
+    animateList($('[data-board]'));
   }));
 
-  $('[data-invite-search]').addEventListener('input', (e) => { search = e.target.value; renderInvites(); });
-  $$('[data-invite-filters] [data-filter]').forEach((chip) =>
-    chip.addEventListener('click', () => {
-      filter = chip.dataset.filter;
-      $$('[data-invite-filters] [data-filter]').forEach((c) => c.setAttribute('aria-selected', String(c === chip)));
-      renderInvites();
-      animateList($('[data-invite-rows]'));
-    }),
-  );
+  // What is worth doing now, most urgent first; every line goes to the place where it gets done.
+  function renderTodo() {
+    const unopened = invites.filter((i) => !i.opened_at && i.status === 'pending');
+    const nudge = invites.filter(needsNudge);
+    const jobs = [
+      money?.pendingPixCount && { ico: 'pix', tone: 'pix', title: `Conferir ${plural(money.pendingPixCount, 'Pix', 'Pix')} de ${brl(money.pendingPixCents)}`, text: 'O convidado avisou que mandou', to: 'recebidos' },
+      nudge.length && { ico: 'bell', tone: 'pending', title: `Lembrar ${plural(nudge.length, 'convite', 'convites')}`, text: 'Abriram e ainda não responderam', to: 'convidados', filter: 'pending' },
+      unopened.length && { ico: 'send', tone: 'yes', title: `Enviar ${plural(unopened.length, 'convite', 'convites')}`, text: 'Ninguém abriu o link ainda', to: 'convidados', filter: 'unopened' },
+      !invites.length && { ico: 'user-plus', tone: 'brand', title: 'Colocar os convidados', text: 'Importe a planilha ou crie um a um', to: 'convidados' },
+      site && /^local da/i.test(draft?.info.ceremony.place || '') && { ico: 'map-pin', tone: 'brand', title: 'Colocar os locais da festa', text: 'O convite ainda mostra um texto de exemplo', to: 'site/data' },
+      site && !Object.keys(site.photos).length && { ico: 'image', tone: 'brand', title: 'Colocar as fotos de vocês', text: 'O site ainda usa fotos de exemplo', to: 'site/fotos' },
+      site && !site.music && { ico: 'music', tone: '', title: 'Escolher uma música', text: 'Toca quando o convite abre', to: 'site/musica' },
+    ].filter(Boolean);
+    $('[data-todo-count]').textContent = jobs.length || '';
+    $('[data-todo]').replaceChildren(...(jobs.length ? jobs.map((j) => h('li', {},
+      h('a', { href: `#${j.to}`, onclick: () => { if (j.filter) setFilter(j.filter); } },
+        h('span', { className: `ico ${j.tone ? `ico--${j.tone}` : ''}` }, icon(j.ico)),
+        h('div', {}, h('b', { textContent: j.title }), h('small', { textContent: j.text })),
+        icon('chevron-right'))))
+      : [h('li', { className: 'todo__done' }, h('span', { className: 'ico ico--yes' }, icon('check')), h('div', {}, h('b', { textContent: 'Tudo em dia' }), h('small', { textContent: 'Nada esperando por vocês agora.' })))]));
+  }
 
-  /* ---------- dialogs: close on backdrop tap ---------- */
-  $$('dialog.sheet').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+  function renderFeed() {
+    const events = [
+      ...invites.filter((i) => i.status === 'yes' && i.responded_at).map((i) => ({ at: i.responded_at, ico: 'check', tone: 'yes', who: i.name, text: `confirmou ${people(i.confirmed_count)}` })),
+      ...invites.filter((i) => i.status === 'no' && i.responded_at).map((i) => ({ at: i.responded_at, ico: 'x', tone: '', who: i.name, text: 'não vai poder ir' })),
+      ...invites.filter(needsNudge).map((i) => ({ at: i.opened_at, ico: 'mail-open', tone: 'pending', who: i.name, text: 'abriu o convite' })),
+      ...gifts.map((g) => ({ at: g.created_at, ico: 'gift', tone: 'brand', who: g.guest_name || 'Alguém', text: g.status === 'paid' ? `deu ${brl(Number(g.amount_cents))}` : `avisou um Pix de ${brl(Number(g.amount_cents))}` })),
+    ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6);
+    $('[data-feed]').replaceChildren(...(events.length ? events.map((e) => h('li', {},
+      h('span', { className: `ico ${e.tone ? `ico--${e.tone}` : ''}` }, icon(e.ico)),
+      h('p', {}, h('b', { textContent: e.who }), ` ${e.text}`),
+      h('time', { dateTime: e.at, textContent: ago(e.at) })))
+      : [h('li', { className: 'people__empty' }, h('p', { textContent: 'As respostas e os presentes aparecem aqui.' }))]));
+  }
 
   /* ---------- new invite ---------- */
   const addDialog = $('[data-add-dialog]');
@@ -356,55 +481,57 @@
   $$('[data-open-add]').forEach((b) => b.addEventListener('click', () => {
     addForm.reset();
     $('[data-add-error]').textContent = '';
-    addDialog.showModal();
-    setTimeout(() => addForm.name.focus(), 60);
+    openSheet(addDialog, addForm.elements.name);
   }));
-  addForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  addForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    try {
-      const inv = await api('/api/admin/invites', {
-        method: 'POST',
-        body: { name: addForm.name.value, guests: addForm.guests.value, seats: addForm.seats.value, phone: addForm.phone.value, lang: addForm.lang.value, gift_mode: addForm.gift_mode.value },
-      });
-      addDialog.close();
-      toast(`Convite criado: ${inv.name}`);
-      await refresh();
-      if (!$('[data-panel="invites"]').hidden) animateList($('[data-invite-rows]'));
-    } catch (err) { $('[data-add-error]').textContent = err.message; }
+    const f = addForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        const inv = await api('/api/admin/invites', {
+          method: 'POST',
+          body: { name: f.name.value, guests: f.guests.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value },
+        });
+        await refresh();
+        addDialog.close();
+        toast('Convite criado. Agora é só enviar.');
+        const made = invites.find((i) => i.id === inv.id);
+        if (made) editInvite(made); // its link and the WhatsApp button are right there
+      } catch (err) { $('[data-add-error]').textContent = err.message; }
+    });
   });
 
   /* ---------- import ---------- */
   const importDialog = $('[data-import-dialog]');
   const importForm = $('[data-import-form]');
   let parsed = null; // invites read from an uploaded file, waiting for "Importar"
-  $$('[data-open-import]').forEach((b) => b.addEventListener('click', () => { $('[data-import-result]').textContent = ''; importDialog.showModal(); }));
   function resetImport() {
     parsed = null;
-    importForm.text.value = '';
+    importForm.reset();
     $('[data-preview]').hidden = true;
     $('[data-import-submit] span').textContent = 'Importar';
-    $('[data-import-file]').value = '';
+    $('[data-import-result]').textContent = '';
   }
+  function openImport() { resetImport(); openSheet(importDialog); }
+  $$('[data-open-import]').forEach((b) => b.addEventListener('click', openImport));
   function showPreview(list, fileName) {
     parsed = list;
-    const box = $('[data-preview]');
-    box.hidden = false;
-    const total = list.reduce((n, i) => n + i.seats, 0);
+    $('[data-preview]').hidden = false;
     $('[data-preview-title]').textContent = list.length
-      ? `${fileName}: ${plural(list.length, 'convite', 'convites')}, ${people(total)}${list.some((i) => i.members?.length) ? ' · famílias juntas' : ''}`
-      : `${fileName}: não encontrei nomes. A primeira coluna precisa ter o nome do convite.`;
+      ? `${plural(list.length, 'convite', 'convites')} para ${people(sum(list, (i) => i.seats))}, em ${fileName}`
+      : `Não encontrei nomes em ${fileName}. A primeira coluna precisa ter o nome do convite.`;
     $('[data-preview-rows]').replaceChildren(...list.slice(0, 80).map((i) => h('li', {},
-      h('div', {}, h('div', { className: 'name', style: 'font-size:14px', textContent: i.name }),
-        h('small', { textContent: [i.members?.length ? joinNames(i.members) : null, i.phone, (i.lang || 'pt').toUpperCase(), i.mode === 'simples' ? 'Só contribuição' : null].filter(Boolean).join(' · ') })),
-      h('span', { className: 'seats' }, icon('users'), i.seats))));
-    if (list.length > 80) $('[data-preview-rows]').append(h('li', { className: 'hint', textContent: `… e mais ${list.length - 80}` }));
-    $('[data-import-submit] span').textContent = list.length ? `Importar ${list.length}` : 'Importar';
+      h('div', {}, h('b', { textContent: i.name }),
+        h('small', { textContent: [i.members?.length ? joinNames(i.members) : null, i.phone, LANG_NAME[i.lang || 'pt'], i.mode === 'simples' ? 'Só contribuição' : null].filter(Boolean).join(' · ') })),
+      h('span', { className: 'n' }, people(i.seats)))));
+    if (list.length > 80) $('[data-preview-rows]').append(h('li', { textContent: `… e mais ${list.length - 80}` }));
+    $('[data-preview-rows]').hidden = !list.length;
+    $('[data-import-submit] span').textContent = list.length ? `Importar ${plural(list.length, 'convite', 'convites')}` : 'Importar';
     $('[data-import-result]').textContent = '';
   }
   async function takeFile(file) {
     if (!file) return;
-    try { showPreview(await GuestImport.readFile(file), file.name); } catch (err) { toast(err.message || 'Não consegui ler o arquivo.'); }
+    try { showPreview(await GuestImport.readFile(file), file.name); } catch (err) { $('[data-import-result]').textContent = err.message || 'Não consegui ler o arquivo.'; }
   }
   const drop = $('[data-drop]');
   $('[data-import-file]').addEventListener('change', (e) => takeFile(e.target.files[0]));
@@ -417,154 +544,150 @@
     a.click();
     URL.revokeObjectURL(a.href);
   });
-  importForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  importForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const out = $('[data-import-result]');
-    const text = parsed?.length ? GuestImport.toLines(parsed) : importForm.text.value;
+    const text = parsed?.length ? GuestImport.toLines(parsed) : importForm.elements.text.value;
     if (!text.trim()) { out.textContent = 'Escolha uma planilha ou cole a lista.'; return; }
-    try {
-      const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text } });
-      if (errors.length) {
-        out.textContent = `${plural(created, 'convite importado', 'convites importados')}. Problemas: ${errors.join(' · ')}`;
-      } else {
-        resetImport();
+    busy(e.submitter, async () => {
+      try {
+        const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text } });
+        await refresh();
+        if (errors.length) { out.textContent = `${plural(created, 'convite importado', 'convites importados')}. Faltou: ${errors.join(' · ')}`; return; }
         importDialog.close();
-      }
-      toast(`${plural(created, 'convite importado', 'convites importados')}`);
-      await refresh();
-      openTab('invites');
-    } catch (err) { out.textContent = err.message; }
+        toast(plural(created, 'convite importado', 'convites importados'));
+        setFilter('all');
+        location.hash = 'convidados';
+      } catch (err) { out.textContent = err.message; }
+    });
   });
 
   /* ---------- opening (how the invitation opens) ---------- */
   const OPENINGS = [
-    { id: 'envelope', name: 'Envelope com lacre', text: 'Lacre de cera P&S, forro de ipês e a carta que desdobra em três.', preview: '/conceitos/envelope' },
-    { id: 'fita', name: 'Fita e papel vegetal', text: 'Laço de cetim e flores secas do cerrado; o papel vegetal se levanta.', preview: '/conceitos/fita' },
-    { id: 'postal', name: 'Postal do cerrado', text: 'A foto de vocês como postal com selo de ipê; vira e mostra o convite.', preview: '/conceitos/postal' },
+    { id: 'envelope', name: 'Envelope com lacre', text: 'O lacre de cera se parte e a carta se desdobra.' },
+    { id: 'fita', name: 'Fita e papel vegetal', text: 'O laço de cetim se solta e o papel se levanta.' },
+    { id: 'postal', name: 'Postal do cerrado', text: 'A foto de vocês vira e mostra o convite.' },
   ];
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
   let defaultOpening = 'envelope';
 
   function renderOpenings() {
-    const box = $('[data-openings]');
-    const cards = OPENINGS.map((o) => {
-      const input = h('input', { type: 'radio', name: 'opening-default', value: o.id, checked: o.id === defaultOpening });
-      input.addEventListener('change', () => saveOpening(o.id));
-      return h('label', { className: 'opening' },
-        input,
-        h('img', { src: `/img/aberturas/abertura-${o.id}-300w.jpg`, alt: '', width: 300, height: 533, loading: 'lazy' }),
-        h('span', { className: 'opening__body' },
-          h('strong', { textContent: o.name }),
-          h('p', { textContent: o.text }),
-          h('a', { href: o.preview, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Ver como fica', icon('external'))),
-        h('span', { className: 'pill pill--yes opening__check' }, icon('check'), 'Em uso'));
-    });
-    stagger(cards);
-    box.replaceChildren(...cards);
-    // per-invite select in the edit dialog
-    const sel = $('[data-opening-select]');
-    sel.replaceChildren(
-      h('option', { value: '', textContent: `Padrão (${openingName(defaultOpening)})` }),
+    $('[data-openings]').replaceChildren(...OPENINGS.map((o) => h('label', { className: 'card opening' },
+      h('input', { type: 'radio', name: 'opening-default', value: o.id, checked: o.id === defaultOpening, onchange: () => saveOpening(o.id) }),
+      h('img', { src: `/img/aberturas/abertura-${o.id}-300w.jpg`, alt: '', width: 300, height: 533, loading: 'lazy' }),
+      h('span', { className: 'opening__body' },
+        h('span', { className: 'pill pill--brand' }, icon('check'), 'Em uso'),
+        h('b', { textContent: o.name }),
+        h('p', { textContent: o.text }),
+        h('a', { className: 'link', href: `/conceitos/${o.id}`, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Ver animação', icon('external-link'))))));
+    $('[data-opening-select]').replaceChildren(
+      h('option', { value: '', textContent: `Igual aos outros (${openingName(defaultOpening)})` }),
       ...OPENINGS.map((o) => h('option', { value: o.id, textContent: o.name })));
     renderOverrides();
   }
-
   function renderOverrides() {
     const own = invites.filter((i) => i.opening && i.opening !== defaultOpening);
-    $('[data-opening-overrides]').textContent = own.length
-      ? `${own.length} ${own.length === 1 ? 'convite tem' : 'convites têm'} abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.`
-      : '';
+    $('[data-opening-overrides]').textContent = own.length ? `Com abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.` : '';
   }
-
   async function loadOpening() {
     ({ opening: defaultOpening } = await api('/api/admin/settings'));
     renderOpenings();
   }
-
   async function saveOpening(id) {
     const box = $('[data-openings]');
     box.classList.add('is-saving');
     try {
       ({ opening: defaultOpening } = await api('/api/admin/settings', { method: 'PUT', body: { opening: id } }));
-      toast(`Abertura: ${openingName(defaultOpening)}. Os links já abrem assim.`);
-    } catch (err) {
-      toast(err.message);
-    } finally {
+      toast(`Os convites agora abrem com ${openingName(defaultOpening).toLowerCase()}`);
+    } catch (err) { toast(err.message); } finally {
       box.classList.remove('is-saving');
       renderOpenings();
+      updatePreview();
     }
   }
 
-  /* ---------- edit invite ---------- */
+  /* ---------- one invite: send it, change it ---------- */
   const dialog = $('[data-edit-dialog]');
   const editForm = $('[data-edit-form]');
   let editing = null;
+  // The share buttons follow what is typed (a new phone works before saving).
+  function renderShare() {
+    const f = editForm.elements;
+    let phone = f.phone.value.replace(/\D/g, '');
+    if ((phone.length === 10 || phone.length === 11) && !f.phone.value.trim().startsWith('+')) phone = `55${phone}`;
+    const inv = { ...editing, name: f.name.value || editing.name, lang: f.lang.value, seats: Number(f.seats.value) || editing.seats, phone };
+    const nudge = editing.opened_at && f.status.value === 'pending';
+    $('[data-edit-wa]').href = waLink(inv, nudge ? reminderMessage(inv) : inviteMessage(inv));
+    $('[data-edit-wa] span').textContent = nudge ? 'Lembrar' : 'Enviar convite';
+  }
   function editInvite(inv) {
     editing = inv;
-    editForm.name.value = inv.name;
-    editForm.seats.value = inv.seats;
-    editForm.phone.value = inv.phone || '';
-    editForm.notes.value = inv.notes || '';
-    editForm.lang.value = inv.lang || 'pt';
-    editForm.gift_mode.value = inv.gift_mode || 'items';
-    editForm.opening.value = inv.opening || '';
-    editForm.status.value = inv.status;
-    editForm.guests.value = joinNames(inv.guests || []);
+    const f = editForm.elements;
+    f.name.value = inv.name;
+    f.seats.value = inv.seats;
+    f.phone.value = inv.phone ? phoneFmt(inv.phone) : '';
+    f.notes.value = inv.notes || '';
+    f.lang.value = inv.lang || 'pt';
+    f.gift_mode.value = inv.gift_mode || 'items';
+    f.opening.value = inv.opening || '';
+    f.status.value = inv.status;
+    f.guests.value = joinNames(inv.guests || []);
     $('[data-edit-error]').textContent = '';
+    $('[data-edit-title]').textContent = inv.name;
+    $('[data-edit-sub]').textContent = activity(inv);
+    $('[data-edit-avatar]').textContent = initials(inv.name);
+    $('[data-edit-avatar]').dataset.tone = tone(inv.name);
+    $('[data-edit-link]').value = inv.link;
+    $('[data-edit-open]').href = `/conceitos/${inv.opening || defaultOpening}?embed&lang=${inv.lang || 'pt'}`;
+    renderShare();
     renderSpecial({});
-    dialog.showModal();
-    api(`/api/admin/invites/${inv.id}/prices`).then((prices) => { if (editing === inv) renderSpecial(prices); }).catch(() => {});
+    openSheet(dialog);
+    api(`/api/admin/invites/${inv.id}/prices`).then((prices) => {
+      if (editing !== inv || !Object.keys(prices).length) return;
+      const clean = dialog._snap === snapshot(dialog);
+      renderSpecial(prices);
+      if (clean) dialog._snap = snapshot(dialog);
+    }).catch(() => {});
   }
+  editForm.addEventListener('input', renderShare);
+  editForm.addEventListener('click', (e) => { if (e.target.closest('[data-step]')) renderShare(); });
+  $('[data-edit-copy]').addEventListener('click', () => copy(editing.link, 'Link copiado'));
+  $('[data-edit-link]').addEventListener('focus', (e) => e.target.select());
 
   // One input per gift: empty = normal price.
   function renderSpecial(prices) {
-    const box = $('[data-special-list]');
-    box.replaceChildren(...catalog.map((item) => h('div', { className: 'special__row' },
-      h('span', {}, item.title, h('small', { textContent: `normal ${brl(Math.round(item.price * 100))}` })),
-      h('label', { className: 'field field--prefix' },
-        h('span', { className: 'sr-only', textContent: `Preço especial de ${item.title}` }),
-        h('i', { textContent: 'R$' }),
-        h('input', {
-          type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(item.price),
-          value: prices[item.id] ?? '', dataset: { item: item.id },
-        })))));
+    $('[data-special-list]').replaceChildren(...catalog.map((item) => h('label', { className: 'special__row' },
+      h('span', {}, item.title, h('small', { textContent: `Normal ${brl(Math.round(item.price * 100))}` })),
+      h('span', { className: 'input-group' }, h('i', { textContent: 'R$' }),
+        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(item.price), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço especial de ${item.title}` })))));
     const n = Object.keys(prices).length;
-    $('[data-special-count]').textContent = n ? `· ${n}` : '';
+    $('[data-special-count]').textContent = n || '';
     $('[data-special]').open = n > 0;
   }
-  editForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  editForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    try {
-      await api(`/api/admin/invites/${editing.id}`, {
-        method: 'PATCH',
-        body: {
-          name: editForm.name.value,
-          seats: editForm.seats.value,
-          phone: editForm.phone.value,
-          notes: editForm.notes.value,
-          lang: editForm.lang.value,
-          gift_mode: editForm.gift_mode.value,
-          opening: editForm.opening.value,
-          status: editForm.status.value,
-          guests: editForm.guests.value,
-        },
-      });
-      const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
-      if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
-      dialog.close();
-      toast('Convite atualizado');
-      refresh();
-    } catch (err) { $('[data-edit-error]').textContent = err.message; }
+    const f = editForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        await api(`/api/admin/invites/${editing.id}`, {
+          method: 'PATCH',
+          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'opening', 'status', 'guests'].map((k) => [k, f[k].value])),
+        });
+        const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
+        if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
+        dialog.close();
+        toast('Convite salvo');
+        await refresh();
+      } catch (err) { $('[data-edit-error]').textContent = err.message; $('[data-edit-error]').scrollIntoView({ block: 'nearest' }); }
+    });
   });
   $('[data-edit-delete]').addEventListener('click', async () => {
-    if (!editing || !confirm(`Excluir o convite de ${editing.name}? O link dele para de funcionar.`)) return;
+    if (!(await ask({ title: `Excluir o convite de ${editing.name}?`, text: 'O link deixa de funcionar e a resposta some. Não dá para desfazer.', yes: 'Excluir convite', no: 'Manter', danger: true }))) return;
     try {
       await api(`/api/admin/invites/${editing.id}`, { method: 'DELETE' });
       dialog.close();
       toast('Convite excluído');
-      refresh();
+      await refresh();
     } catch (err) { $('[data-edit-error]').textContent = err.message; }
   });
 
@@ -577,91 +700,82 @@
     const list = picked();
     if (list.length < 2) return;
     const names = list.flatMap((i) => (i.guests?.length ? i.guests : [i.name]));
-    const seats = list.reduce((n, i) => n + Number(i.seats), 0);
-    $('[data-merge-who]').textContent = `${joinNames(names)} · ${people(seats)}`;
-    mergeForm.name.value = list.length === 2 ? joinNames(list.map((i) => i.name)) : list[0].name;
+    $('[data-merge-who]').textContent = `${joinNames(names)}. ${people(sum(list, (i) => i.seats))} ao todo.`;
+    mergeForm.elements.name.value = list.length === 2 ? joinNames(list.map((i) => i.name)) : list[0].name;
     const sent = list.slice(1).filter((i) => i.opened_at);
-    $('[data-merge-note]').textContent = `Fica valendo o link de “${list[0].name}”.`
-      + (sent.length ? ` Atenção: ${joinNames(sent.map((i) => i.name))} já ${sent.length === 1 ? 'abriu o link' : 'abriram os links'}; ${sent.length === 1 ? 'esse link deixa' : 'esses links deixam'} de funcionar.` : ' Os outros links deixam de funcionar.');
+    $('[data-merge-note]').textContent = `Fica valendo o link de ${list[0].name}.`
+      + (sent.length ? ` ${joinNames(sent.map((i) => i.name))} já ${sent.length === 1 ? 'abriu o link antigo, que deixa' : 'abriram os links antigos, que deixam'} de funcionar.` : ' Os outros deixam de funcionar.');
     $('[data-merge-error]').textContent = '';
-    mergeDialog.showModal();
+    openSheet(mergeDialog);
   });
-  mergeForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  mergeForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    try {
-      const out = await api('/api/admin/invites/merge', { method: 'POST', body: { ids: picked().map((i) => i.id), name: mergeForm.name.value } });
-      mergeDialog.close();
-      toast(`Convite único: ${out.name} (${people(out.seats)})`);
-      selected.clear();
-      await refresh();
-      setSelecting(false);
-    } catch (err) { $('[data-merge-error]').textContent = err.message; }
+    busy(e.submitter, async () => {
+      try {
+        const out = await api('/api/admin/invites/merge', { method: 'POST', body: { ids: picked().map((i) => i.id), name: mergeForm.elements.name.value } });
+        mergeDialog.close();
+        toast(`${out.name}: um convite para ${people(out.seats)}`);
+        await refresh();
+        setSelecting(false);
+      } catch (err) { $('[data-merge-error]').textContent = err.message; }
+    });
   });
 
   /* ---------------- received gifts ---------------- */
-  const METHOD = { pix: { label: 'Pix', icon: 'pix' }, card: { label: 'Cartão', icon: 'card' }, manual: { label: 'Fora do site', icon: 'cash' } };
+  const METHOD = { pix: { label: 'Pix', icon: 'pix', tone: 'pix' }, card: { label: 'Cartão', icon: 'credit-card', tone: '' }, manual: { label: 'Fora do site', icon: 'banknote', tone: 'yes' } };
+  const dayFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   async function loadGifts() {
-    const gifts = await api('/api/admin/gifts');
-    const list = $('[data-gift-rows]');
-    const items = gifts.map((g) => {
-      const m = METHOD[g.method] || { label: g.method, icon: 'gift' };
+    gifts = await api('/api/admin/gifts');
+    // What still needs a look comes first.
+    const rows = [...gifts].sort((a, b) => (a.status === 'paid') - (b.status === 'paid') || new Date(b.created_at) - new Date(a.created_at));
+    $('[data-gift-rows]').replaceChildren(...rows.map((g) => {
+      const m = METHOD[g.method] || { label: g.method, icon: 'gift', tone: '' };
       const paid = g.status === 'paid';
-      return h('li', { className: 'row' },
-        h('span', { className: `gift-row__icon gift-row__icon--${g.method} row__av` }, icon(m.icon)),
-        h('div', { className: 'row__main' },
-          h('div', { className: 'row__top' },
-            h('div', { className: 'name', textContent: g.guest_name || '—' }),
-            h('span', { className: 'amount', textContent: brl(Number(g.amount_cents)) })),
-          g.items ? h('div', { className: 'row__guests', textContent: g.items }) : null,
-          h('div', { className: 'meta' },
-            paid ? h('span', { className: 'pill pill--yes' }, icon('check'), 'Recebido')
-              : h('span', { className: 'pill pill--pending' }, g.method === 'pix' ? 'Conferir no banco' : 'Pendente'),
-            h('span', {}, icon(m.icon), m.label),
-            h('span', {}, icon('calendar'), dateFmt.format(new Date(g.created_at))),
-            g.invite_name && g.invite_name !== g.guest_name ? h('span', {}, icon('mail'), g.invite_name) : null),
-          g.message ? h('div', { className: 'row__msg', textContent: `“${g.message}”` }) : null),
-        h('div', { className: 'row__act' },
-          !paid ? h('button', { className: 'act act--ok', type: 'button', onclick: () => setGift(g, 'paid') }, icon('check'), 'Confirmar recebimento')
-            : g.method !== 'card' ? h('button', { className: 'act', type: 'button', onclick: () => setGift(g, 'pending') }, icon('undo'), 'Desfazer') : null,
-          h('button', {
-            className: 'act act--icon act--danger', type: 'button', title: 'Excluir', 'aria-label': 'Excluir este registro',
-            onclick: async () => {
-              if (!confirm('Excluir este registro de presente?')) return;
-              await api(`/api/admin/gifts/${g.id}`, { method: 'DELETE' });
-              toast('Registro excluído');
-              refresh();
-            },
-          }, icon('trash'))));
-    });
-    stagger(items);
-    list.replaceChildren(...items);
+      const who = g.guest_name || 'Sem nome';
+      return h('li', { className: paid ? '' : 'is-pending' },
+        h('span', { className: `ico ${m.tone ? `ico--${m.tone}` : ''}` }, icon(m.icon)),
+        h('div', { className: 'gifts__main' },
+          h('b', { textContent: who }),
+          g.items ? h('p', { textContent: g.items }) : null,
+          g.message ? h('p', { className: 'gifts__msg', textContent: g.message }) : null,
+          h('div', { className: 'gifts__meta' }, h('span', { textContent: `${m.label}, ${dayFmt.format(new Date(g.created_at))}` }),
+            g.invite_name && g.invite_name !== g.guest_name ? h('span', { textContent: `Convite: ${g.invite_name}` }) : null)),
+        h('span', { className: 'gifts__amount', textContent: brl(Number(g.amount_cents)) }),
+        h('div', { className: 'gifts__act' },
+          paid ? h('span', { className: 'pill pill--yes' }, icon('check'), 'Recebido')
+            : h('button', { className: 'btn btn--sm btn--primary', type: 'button', onclick: (e) => busy(e.currentTarget, () => setGift(g, 'paid')) }, icon('check'), 'Confirmar que chegou'),
+          paid && g.method !== 'card' ? h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Voltar para pendente', 'aria-label': `Voltar o presente de ${who} para pendente`, onclick: () => setGift(g, 'pending') }, icon('undo-2')) : null,
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Excluir', 'aria-label': `Excluir o presente de ${who}`, onclick: () => deleteGift(g, who) }, icon('trash-2'))));
+    }));
     $('[data-gift-empty]').hidden = gifts.length > 0;
   }
-
-  async function setGift(g, status) {
-    await api(`/api/admin/gifts/${g.id}`, { method: 'PATCH', body: { status } });
-    toast(status === 'paid' ? 'Presente confirmado' : 'Marcado como pendente');
-    refresh();
+  async function deleteGift(g, who) {
+    if (!(await ask({ title: `Excluir o presente de ${who}?`, text: `${brl(Number(g.amount_cents))} saem do total. Não dá para desfazer.`, yes: 'Excluir presente', no: 'Manter', danger: true }))) return;
+    try { await api(`/api/admin/gifts/${g.id}`, { method: 'DELETE' }); toast('Presente excluído'); await refresh(); } catch (err) { toast(err.message); }
+  }
+  async function setGift(g, status, undo = true) {
+    try {
+      await api(`/api/admin/gifts/${g.id}`, { method: 'PATCH', body: { status } });
+      toast(status === 'paid' ? `${brl(Number(g.amount_cents))} confirmados` : 'De volta para pendente', undo ? { label: 'Desfazer', run: () => setGift(g, status === 'paid' ? 'pending' : 'paid', false) } : null);
+      await refresh();
+    } catch (err) { toast(err.message); }
   }
 
   const giftDialog = $('[data-gift-dialog]');
   const giftForm = $('[data-add-gift]');
-  $('[data-open-gift]').addEventListener('click', () => { giftForm.reset(); giftDialog.showModal(); setTimeout(() => giftForm.guest_name.focus(), 60); });
-  giftForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  $$('[data-open-gift]').forEach((b) => b.addEventListener('click', () => { giftForm.reset(); $('[data-gift-error]').textContent = ''; openSheet(giftDialog, giftForm.elements.guest_name); }));
+  giftForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    try {
-      await api('/api/admin/gifts', {
-        method: 'POST',
-        body: { guest_name: giftForm.guest_name.value, amount: giftForm.amount.value, message: giftForm.message.value },
-      });
-      giftDialog.close();
-      toast('Presente registrado');
-      await refresh();
-      animateList($('[data-gift-rows]'));
-    } catch (err) { toast(err.message); }
+    const f = giftForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        await api('/api/admin/gifts', { method: 'POST', body: { guest_name: f.guest_name.value, amount: f.amount.value, message: f.message.value } });
+        giftDialog.close();
+        toast('Presente registrado');
+        await refresh();
+      } catch (err) { $('[data-gift-error]').textContent = err.message; }
+    });
   });
 
   /* ---------------- gift list (catalog) ---------------- */
@@ -676,82 +790,110 @@
     catalog = await api('/api/admin/catalog');
     renderCatalog();
   }
-
   function renderCatalog() {
-    const list = $('[data-catalog]');
-    const items = catalog.map((item, idx) => h('li', { className: 'gift' },
-      h('div', { className: 'gift__photo' },
-        item.image ? h('img', { src: item.image, alt: '', loading: 'lazy' }) : icon('gift'),
-        h('span', { className: 'gift__pos', textContent: idx + 1 }),
-        h('div', { className: 'gift__tags' },
-          item.tag ? h('span', { className: 'pill pill--gold' }, icon('spark'), TAG_LABEL[item.tag] || item.tag) : null)),
-      h('div', { className: 'gift__body' },
-        h('div', { className: 'gift__title', textContent: item.title }),
-        h('div', { className: 'gift__price', textContent: brl(Math.round(item.price * 100)) }),
-        h('div', { className: 'gift__meta' },
-          item.repeatable ? h('span', {}, icon('layers'), 'em cotas') : null,
-          item.special_prices ? h('span', { style: 'color:var(--accent)' }, icon('tag'), plural(item.special_prices, 'preço especial', 'preços especiais')) : null)),
-      h('div', { className: 'gift__actions' },
-        h('button', { className: 'act act--icon', type: 'button', title: 'Subir', 'aria-label': `Subir ${item.title}`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('up')),
-        h('button', { className: 'act act--icon', type: 'button', title: 'Descer', 'aria-label': `Descer ${item.title}`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }, icon('down')),
-        h('button', { className: 'act act--icon', type: 'button', title: 'Editar', 'aria-label': `Editar ${item.title}`, onclick: () => editItem(item) }, icon('pencil')),
-        h('button', {
-          className: 'act act--icon act--danger', type: 'button', title: 'Excluir', 'aria-label': `Excluir ${item.title}`,
-          onclick: async () => {
-            if (!confirm(`Tirar “${item.title}” da lista?${item.special_prices ? ' Os preços especiais dele também saem.' : ''}`)) return;
-            await api(`/api/admin/catalog/${item.id}`, { method: 'DELETE' });
-            toast('Presente removido da lista');
-            loadCatalog();
-          },
-        }, icon('trash')))));
-    stagger(items);
-    list.replaceChildren(...items);
+    $('[data-catalog]').replaceChildren(...catalog.map((item, idx) => h('li', { className: 'card good', dataset: { id: item.id } },
+      h('button', { className: 'good__open', type: 'button', 'aria-label': `Editar ${item.title}`, onclick: () => editItem(item) },
+        h('span', { className: 'good__photo' }, item.image ? h('img', { src: item.image, alt: '', loading: 'lazy' }) : icon('gift')),
+        item.tag ? h('span', { className: 'pill' }, TAG_LABEL[item.tag] || item.tag) : null,
+        h('span', { className: 'good__text' },
+          h('b', { textContent: item.title }),
+          h('span', { className: 'good__price', textContent: brl(Math.round(item.price * 100)) }),
+          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço especial', 'preços especiais') : ''].filter(Boolean).join(' · ') }))),
+      h('div', { className: 'good__foot' }, h('span', { textContent: `${idx + 1}º da lista` }),
+        h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar ${item.title} antes`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('chevron-left')),
+        h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar depois', 'aria-label': `Mostrar ${item.title} depois`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }, icon('chevron-right'))))));
     $('[data-catalog-empty]').hidden = catalog.length > 0;
-    $('[data-catalog-sub]').textContent = plural(catalog.length, 'presente', 'presentes');
+    $('[data-catalog-sub]').textContent = `${plural(catalog.length, 'presente', 'presentes')}. Toque em um para editar.`;
     $('[data-count="catalog"]').textContent = catalog.length || '';
   }
-
   async function move(idx, delta) {
+    const { id } = catalog[idx];
     const ids = catalog.map((i) => i.id);
     [ids[idx], ids[idx + delta]] = [ids[idx + delta], ids[idx]];
-    catalog = await api('/api/admin/catalog/order', { method: 'PUT', body: { ids } });
-    renderCatalog();
+    try {
+      catalog = await api('/api/admin/catalog/order', { method: 'PUT', body: { ids } });
+      renderCatalog();
+      const btns = $$(`[data-catalog] [data-id="${id}"] .icon-btn`);
+      const next = btns[delta < 0 ? 0 : 1];
+      (next?.disabled ? btns[delta < 0 ? 1 : 0] : next)?.focus({ preventScroll: true });
+    } catch (err) { toast(err.message); }
   }
 
   const itemDialog = $('[data-item-dialog]');
   const itemForm = $('[data-item-form]');
-  const preview = $('[data-item-preview]');
   let editingItem = null;
   let photo = { data: null, remove: false };
-
   function showPhoto(src) {
-    preview.hidden = !src;
-    if (src) preview.src = src; else preview.removeAttribute('src');
+    const img = $('[data-item-preview]');
+    img.hidden = !src;
+    if (src) img.src = src; else img.removeAttribute('src');
     $('[data-item-nophoto]').hidden = Boolean(src);
+    $('[data-item-change]').hidden = !src;
     $('[data-item-remove-photo]').hidden = !src;
   }
-
   function editItem(item) {
     editingItem = item;
     photo = { data: null, remove: false };
     itemForm.reset();
+    const f = itemForm.elements;
     $('[data-item-heading]').textContent = item ? 'Editar presente' : 'Novo presente';
+    $('[data-item-delete]').hidden = !item;
     $('[data-item-error]').textContent = '';
     if (item) {
-      itemForm.title_pt.value = item.titles.pt || '';
-      itemForm.desc_pt.value = item.descriptions.pt || '';
-      for (const lang of ['en', 'es']) {
-        itemForm[`title_${lang}`].value = item.titles[lang] || '';
-        itemForm[`desc_${lang}`].value = item.descriptions[lang] || '';
+      for (const lang of ['pt', 'en', 'es']) {
+        f[`title_${lang}`].value = item.titles[lang] || '';
+        f[`desc_${lang}`].value = item.descriptions[lang] || '';
       }
-      itemForm.price.value = item.price;
-      itemForm.tag.value = item.tag || '';
-      itemForm.repeatable.checked = item.repeatable;
+      f.price.value = item.price;
+      f.tag.value = item.tag || '';
+      f.repeatable.checked = item.repeatable;
     }
     showPhoto(item?.image || null);
-    itemDialog.showModal();
+    openSheet(itemDialog, item ? null : f.title_pt);
   }
   $$('[data-add-item]').forEach((b) => b.addEventListener('click', () => editItem(null)));
+  $('[data-item-file]').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      photo = { data: await shrink(file), remove: false };
+      itemDialog._touched = true;
+      showPhoto(photo.data);
+    } catch { $('[data-item-error]').textContent = 'Não consegui abrir essa foto. Tente JPG ou PNG.'; }
+    e.target.value = '';
+  });
+  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; itemDialog._touched = true; showPhoto(null); });
+  $('[data-item-delete]').addEventListener('click', async () => {
+    const item = editingItem;
+    if (!(await ask({ title: `Tirar “${item.title}” da lista?`, text: `${item.special_prices ? 'Os preços especiais dele também saem. ' : ''}Não dá para desfazer.`, yes: 'Tirar da lista', no: 'Manter', danger: true }))) return;
+    try {
+      await api(`/api/admin/catalog/${item.id}`, { method: 'DELETE' });
+      itemDialog.close();
+      toast('Presente fora da lista');
+      await loadCatalog();
+    } catch (err) { $('[data-item-error]').textContent = err.message; }
+  });
+  itemForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = itemForm.elements;
+    const body = {
+      title: { pt: f.title_pt.value, en: f.title_en.value, es: f.title_es.value },
+      description: { pt: f.desc_pt.value, en: f.desc_en.value, es: f.desc_es.value },
+      price: f.price.value,
+      tag: f.tag.value,
+      repeatable: f.repeatable.checked,
+      ...(photo.data && { image_data: photo.data }),
+      ...(photo.remove && { remove_image: true }),
+    };
+    busy($('[data-item-save]'), async () => {
+      try {
+        await api(editingItem ? `/api/admin/catalog/${editingItem.id}` : '/api/admin/catalog', { method: editingItem ? 'PATCH' : 'POST', body });
+        itemDialog.close();
+        toast(editingItem ? 'Presente salvo' : 'Presente na lista');
+        await loadCatalog();
+      } catch (err) { $('[data-item-error]').textContent = err.message; }
+    });
+  });
 
   // Shrink the photo in the browser (JPEG) so it uploads fast from a phone.
   async function shrink(file, max = 1000, maxChars = 1_400_000) {
@@ -765,70 +907,37 @@
     for (const q of [0.84, 0.74, 0.62, 0.5]) { out = canvas.toDataURL('image/jpeg', q); if (out.length * 0.75 <= maxChars) break; }
     return out;
   }
-  $$('[data-item-file]').forEach((input) => input.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      photo = { data: await shrink(file), remove: false };
-      showPhoto(photo.data);
-    } catch { toast('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
-    e.target.value = '';
-  }));
-  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; showPhoto(null); });
-
-  itemForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
-    e.preventDefault();
-    const body = {
-      title: { pt: itemForm.title_pt.value, en: itemForm.title_en.value, es: itemForm.title_es.value },
-      description: { pt: itemForm.desc_pt.value, en: itemForm.desc_en.value, es: itemForm.desc_es.value },
-      price: itemForm.price.value,
-      tag: itemForm.tag.value,
-      repeatable: itemForm.repeatable.checked,
-      ...(photo.data && { image_data: photo.data }),
-      ...(photo.remove && { remove_image: true }),
-    };
-    const btn = $('[data-item-save]');
-    btn.disabled = true;
-    try {
-      await api(editingItem ? `/api/admin/catalog/${editingItem.id}` : '/api/admin/catalog', { method: editingItem ? 'PATCH' : 'POST', body });
-      itemDialog.close();
-      toast(editingItem ? 'Presente atualizado' : 'Presente adicionado à lista');
-      await loadCatalog();
-      if (!editingItem) animateList($('[data-catalog]'));
-    } catch (err) {
-      $('[data-item-error]').textContent = err.message;
-    } finally { btn.disabled = false; }
-  });
 
   /* ---------------- the site: texts, photos, order, music, details ---------------- */
+  /* icons: reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
   const TEXT_GROUPS = [
-    ['Abertura do convite', 'mail', [
+    ['Abertura do convite', 'mail-open', [
       ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita'],
       ['open.question', 'Pergunta'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'],
       ['open.doneNoText', 'Depois que alguém diz que não vai'], ['open.pixText', 'Texto do presente em Pix']]],
-    ['Capa', 'home', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
-    ['Carta', 'note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p3', 'Terceiro parágrafo']]],
+    ['Capa', 'house', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
+    ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p3', 'Terceiro parágrafo']]],
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
-    ['O grande dia', 'calendar', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
+    ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
     ['Resposta e fim da página', 'heart', [['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
   ];
-  const PHOTOS = [
-    ['hero1', 'Capa 1', '/img/site/hero.jpg'], ['hero2', 'Capa 2', '/img/site/story-2.jpg'], ['hero3', 'Capa 3', '/img/site/rings.jpg'], ['hero4', 'Capa 4', '/img/site/story-3.jpg'],
-    ['story1', 'Carta · esquerda', '/img/site/story-1.jpg', 'photo.cap1'], ['story2', 'Carta · direita', '/img/site/story-2.jpg', 'photo.cap2'],
-    ['ceremony', 'Cerimônia', '/img/site/ceremony.jpg'], ['reception', 'Recepção', '/img/site/reception.jpg'], ['dress', 'Traje', '/img/site/toast.jpg'], ['travel', 'Como chegar', '/img/gifts/passagens.jpg'],
-    ['mexico', 'Presentes · México', '/img/site/mexico.jpg'], ['postal', 'Abertura · postal', '/img/site/hero.jpg'], ['thanks', 'Página de obrigado', '/img/site/thanks.jpg'],
+  const PHOTO_GROUPS = [
+    ['Capa', [['hero1', 'Primeira foto', '/img/site/hero.jpg'], ['hero2', 'Segunda foto', '/img/site/story-2.jpg'], ['hero3', 'Terceira foto', '/img/site/rings.jpg'], ['hero4', 'Quarta foto', '/img/site/story-3.jpg']]],
+    ['Carta', [['story1', 'Foto da esquerda', '/img/site/story-1.jpg', 'photo.cap1'], ['story2', 'Foto da direita', '/img/site/story-2.jpg', 'photo.cap2']]],
+    ['O grande dia', [['ceremony', 'Cerimônia', '/img/site/ceremony.jpg'], ['reception', 'Recepção', '/img/site/reception.jpg'], ['dress', 'Traje', '/img/site/toast.jpg'], ['travel', 'Como chegar', '/img/gifts/passagens.jpg']]],
+    ['Outras', [['mexico', 'Presentes, México', '/img/site/mexico.jpg'], ['postal', 'Abertura postal', '/img/site/hero.jpg'], ['thanks', 'Página de obrigado', '/img/site/thanks.jpg']]],
   ];
   const SECTION_INFO = {
-    letter: ['Carta', 'note', 'A carta com as duas fotos'],
-    day: ['O grande dia', 'calendar', 'Cerimônia, recepção, traje e como chegar'],
-    gifts: ['Presentes', 'gift', 'A lista ou a contribuição'],
-    rsvp: ['Confirmar presença', 'check-circle', 'Só para quem tem convite'],
+    letter: { name: 'Carta', ico: 'sticky-note', text: 'A carta com as duas fotos' },
+    day: { name: 'O grande dia', ico: 'calendar-days', text: 'Cerimônia, recepção, traje e como chegar' },
+    gifts: { name: 'Presentes', ico: 'gift', text: 'A lista ou a contribuição' },
+    rsvp: { name: 'Confirmar presença', ico: 'circle-check', text: 'Só aparece para quem tem convite' },
   };
   let site = null; // saved on the server
   let draft = null; // what the couple is typing (texts, order, hidden, info)
   let textLang = 'pt';
+  let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], info: infoValues(s) });
@@ -841,9 +950,9 @@
       ceremony: base.ceremony, party: base.party, dressCode: base.dressCode, whatsapp: base.whatsapp,
     };
   }
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const isDirty = () => site && draft && !same(draft, editable(site));
-  function checkDirty() { $('[data-save-bar]').hidden = !isDirty(); }
+  const isDirty = () => Boolean(site && draft) && JSON.stringify(draft) !== JSON.stringify(editable(site));
+  // Edits stay while you look at other sections; the bar shows only where they are.
+  function checkDirty() { $('[data-save-bar]').hidden = currentTab !== 'site' || !isDirty(); }
   addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
 
   async function loadSite() {
@@ -851,19 +960,45 @@
     draft = editable(site);
     renderSite();
   }
-  function renderSite() { renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); checkDirty(); }
+  function renderSite() {
+    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero();
+    checkDirty();
+  }
+  function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
 
   function openSiteTab(key) {
-    $$('[data-site-tab]').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.siteTab === key)));
-    $$('[data-site-panel]').forEach((p) => {
-      const on = p.dataset.sitePanel === key;
-      p.hidden = !on;
-      if (on && !reduced) { p.classList.remove('is-entering'); void p.offsetWidth; p.classList.add('is-entering'); }
+    const changed = key !== siteTab;
+    siteTab = key;
+    $$('[data-site-tab]').forEach((t) => {
+      const on = t.dataset.siteTab === key;
+      if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+      if (on) t.parentElement.scrollTo({ left: t.offsetLeft - 80, behavior: reduced ? 'auto' : 'smooth' });
     });
-    const list = { photos: '[data-photos]', order: '[data-order]', opening: '[data-openings]' }[key];
-    if (list) animateList($(list));
+    $$('[data-site-panel]').forEach((p) => {
+      p.hidden = p.dataset.sitePanel !== key;
+      p.classList.toggle('is-entering', !p.hidden && !reduced);
+    });
+    if (changed) window.scrollTo(0, Math.min(scrollY, $('.studio').offsetTop - 80));
+    if (key === 'texts') fitAll();
+    updatePreview();
   }
-  $$('[data-site-tab]').forEach((t) => t.addEventListener('click', () => { openSiteTab(t.dataset.siteTab); t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduced ? 'auto' : 'smooth' }); }));
+
+  /* live preview (wide screens): the real site as a guest sees it */
+  const roomForPreview = matchMedia('(min-width: 1360px)');
+  function updatePreview(force = false) {
+    if (currentTab !== 'site' || !roomForPreview.matches) return;
+    const frame = $('[data-preview-frame]');
+    const url = siteTab === 'opening' || siteTab === 'music' ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
+    if (force && frame.dataset.url === url) { frame.contentWindow.location.reload(); return; }
+    if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
+  }
+  roomForPreview.addEventListener('change', () => updatePreview());
+  $('[data-preview-reload]').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.classList.add('is-spinning');
+    setTimeout(() => b.classList.remove('is-spinning'), 700);
+    updatePreview(true);
+  });
 
   /* texts: each field shows the text as it is now; typing keeps it as the couple's own version */
   const setText = (key, value) => {
@@ -872,145 +1007,177 @@
     checkDirty();
   };
   function fit(area) { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; }
+  function fitAll() { requestAnimationFrame(() => $$('[data-text-groups] details[open] textarea').forEach(fit)); }
   function textField(key, label) {
-    const field = h('label', { className: 'field text-field' });
-    const undo = h('button', { className: 'text-field__undo', type: 'button', title: 'Voltar ao texto original', 'aria-label': `Voltar “${label}” ao texto original` }, icon('undo'), 'original');
-    const area = h('textarea', { rows: 1, maxLength: 1500, value: draft.texts[textLang][key] ?? defaultText(textLang, key) });
-    const mark = () => { field.classList.toggle('is-own', key in draft.texts[textLang]); };
+    const id = `t-${key}`;
+    const area = h('textarea', { id, rows: 1, maxLength: 1500, value: draft.texts[textLang][key] ?? defaultText(textLang, key) });
+    const mark = () => field.classList.toggle('is-own', key in draft.texts[textLang]);
+    const undo = h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar “${label}” ao texto original`, onclick: () => { area.value = defaultText(textLang, key); setText(key, ''); fit(area); mark(); area.focus(); } }, icon('undo-2'), 'Texto original');
+    const field = h('div', { className: 'field text-field' }, h('div', { className: 'text-field__label' }, h('label', { htmlFor: id, style: 'font-weight:500;font-size:14px', textContent: label }), undo), area);
     area.addEventListener('input', () => { setText(key, area.value); fit(area); mark(); });
-    undo.addEventListener('click', (e) => { e.preventDefault(); area.value = defaultText(textLang, key); setText(key, ''); fit(area); mark(); });
-    field.append(h('span', {}, label, undo), area);
     mark();
     return field;
   }
   function renderTexts() {
-    const open = new Set($$('[data-text-groups] details[open]').map((d) => d.dataset.group));
-    const first = !$('[data-text-groups] details');
-    $('[data-text-groups]').replaceChildren(...TEXT_GROUPS.map(([title, ico, keys], i) => {
-      const d = h('details', { className: 'card text-group', dataset: { group: title }, open: first ? i === 0 : open.has(title) },
-        h('summary', {}, icon(ico), h('span', { textContent: title }), icon('down', 'fold__chev')),
-        h('div', { className: 'text-group__body' }, keys.map(([key, label]) => textField(key, label))));
+    const box = $('[data-text-groups]');
+    const first = !box.children.length;
+    const open = new Set($$('details[open]', box).map((d) => d.dataset.group));
+    box.replaceChildren(...TEXT_GROUPS.map(([title, ico, keys], i) => {
+      const own = keys.filter(([key]) => key in draft.texts[textLang]).length;
+      const d = h('details', { className: 'fold', dataset: { group: title }, open: first ? i === 0 : open.has(title) },
+        h('summary', {}, icon(ico), h('span', { textContent: title }), h('small', { textContent: own ? plural(own, 'mudado', 'mudados') : '' }), icon('chevron-down', 'chev')),
+        h('div', { className: 'fold__body' }, keys.map(([key, label]) => textField(key, label))));
       d.addEventListener('toggle', () => { if (d.open) $$('textarea', d).forEach(fit); });
       return d;
     }));
-    requestAnimationFrame(() => $$('[data-text-groups] details[open] textarea').forEach(fit));
+    fitAll();
   }
   $$('[data-text-lang]').forEach((b) => b.addEventListener('click', () => {
     textLang = b.dataset.textLang;
     $$('[data-text-lang]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     renderTexts();
+    updatePreview();
   }));
 
   /* photos: saved as soon as they are picked */
+  function photoCard([slot, label, original, caption]) {
+    const own = site.photos[slot];
+    const input = h('input', { type: 'file', accept: 'image/*', className: 'sr-only', 'aria-label': `Trocar a foto: ${label}` });
+    const card = h('li', { className: 'card shot' },
+      h('label', { className: 'shot__frame' }, input, h('img', { src: own || original, alt: '', loading: 'lazy' }), h('span', { className: 'shot__change' }, icon('upload'), 'Trocar')),
+      h('div', { className: 'shot__foot' }, h('span', { textContent: label }),
+        own ? h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar ${label} à foto de exemplo`, onclick: () => changePhoto(slot, null, card) }, icon('undo-2'), 'Desfazer') : null));
+    if (caption) {
+      card.append(h('label', { className: 'field shot__caption' }, h('span', { textContent: 'Legenda' }),
+        h('input', { value: draft.texts.pt[caption] ?? defaultText('pt', caption), maxLength: 80, oninput: (e) => {
+          const v = e.target.value;
+          for (const l of ['pt', 'en', 'es']) { if (!v.trim() || v.trim() === defaultText(l, caption)) delete draft.texts[l][caption]; else draft.texts[l][caption] = v; }
+          renderTexts();
+          checkDirty();
+        } })));
+    }
+    input.addEventListener('change', () => { if (input.files[0]) changePhoto(slot, input.files[0], card); });
+    return card;
+  }
   function renderPhotos() {
-    const list = $('[data-photos]');
-    const items = PHOTOS.map(([slot, label, original, caption]) => {
-      const own = site.photos[slot];
-      const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
-      const card = h('li', { className: `photo${own ? ' is-own' : ''}` },
-        h('label', { className: 'photo__frame', title: `Trocar ${label}` }, input,
-          h('img', { src: own || original, alt: '', loading: 'lazy' }),
-          h('span', { className: 'photo__change' }, icon('upload'), 'Trocar')),
-        h('div', { className: 'photo__foot' }, h('b', { textContent: label }),
-          own ? h('button', { className: 'text-field__undo', type: 'button', style: 'display:inline-flex', onclick: () => changePhoto(slot, null, card) }, icon('undo'), 'original') : h('small', { textContent: 'original' })));
-      if (caption) {
-        card.append(h('label', { className: 'field photo__caption' }, h('span', { className: 'sr-only', textContent: `Legenda de ${label}` }),
-          h('input', { value: draft.texts.pt[caption] ?? defaultText('pt', caption), maxLength: 80, placeholder: 'Legenda', oninput: (e) => {
-            const v = e.target.value;
-            for (const l of ['pt', 'en', 'es']) { if (!v.trim() || v.trim() === defaultText(l, caption)) delete draft.texts[l][caption]; else draft.texts[l][caption] = v; }
-            checkDirty();
-          } })));
-      }
-      input.addEventListener('change', () => { if (input.files[0]) changePhoto(slot, input.files[0], card); });
-      return card;
-    });
-    stagger(items);
-    list.replaceChildren(...items);
+    $('[data-photos]').replaceChildren(...PHOTO_GROUPS.flatMap(([title, slots]) => [h('h3', { className: 'shots-title', textContent: title }), h('ul', { className: 'shots' }, slots.map(photoCard))]));
   }
   async function changePhoto(slot, file, card) {
     card.classList.add('is-busy');
     try {
+      let image_data;
+      if (file) { try { image_data = await shrink(file, 1800, 1_400_000); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); } }
       const saved = file
-        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data: await shrink(file, 1800, 1_400_000) } })
+        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data } })
         : await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
       site = { ...site, photos: saved.photos };
       renderPhotos();
-      toast(file ? 'Foto trocada no site' : 'Foto original de volta');
+      renderHero();
+      renderTodo();
+      updatePreview(true);
+      toast(file ? 'Foto trocada no site' : 'Voltou a foto de exemplo');
     } catch (err) {
       card.classList.remove('is-busy');
-      toast(err.message === 'Failed to fetch' ? 'Sem conexão. Tente de novo.' : err.message || 'Não consegui abrir essa foto. Tente JPG ou PNG.');
+      toast(err.message);
     }
   }
 
   /* order: up/down, and a switch that hides a part of the site */
   function renderOrder() {
-    const fixed = (name, ico, text) => h('li', { className: 'order__row is-fixed' }, h('span', { className: 'order__icon' }, icon(ico)), h('div', {}, h('b', { textContent: name }), h('small', { textContent: text })), icon('lock'));
+    const fixed = (name, ico, text) => h('li', { className: 'is-fixed' }, h('span', { className: 'ico' }, icon(ico)), h('div', { className: 'order__text' }, h('b', { textContent: name }), h('small', { textContent: text })), icon('lock'));
     const rows = draft.order.map((key, i) => {
-      const [name, ico, text] = SECTION_INFO[key];
+      const { name, ico, text } = SECTION_INFO[key];
       const off = draft.hidden.includes(key);
-      const shift = (d) => { const o = draft.order; [o[i], o[i + d]] = [o[i + d], o[i]]; renderOrder(); checkDirty(); $(`[data-order] [data-key="${key}"] .act:not(:disabled)`)?.focus(); };
-      return h('li', { className: `order__row${off ? ' is-off' : ''}`, dataset: { key } },
-        h('span', { className: 'order__icon' }, icon(ico)),
-        h('div', {}, h('b', { textContent: name }), h('small', { textContent: text })),
-        key === 'rsvp' ? null : h('label', { className: 'switch', title: off ? 'Mostrar' : 'Esconder' },
-          h('input', { type: 'checkbox', checked: !off, 'aria-label': `Mostrar ${name}`, onchange: (e) => {
+      const shift = (d) => {
+        const o = draft.order;
+        [o[i], o[i + d]] = [o[i + d], o[i]];
+        renderOrder(); checkDirty();
+        const btns = $$(`[data-order] [data-key="${key}"] .icon-btn`);
+        const next = btns[d < 0 ? 0 : 1];
+        (next.disabled ? btns[d < 0 ? 1 : 0] : next).focus({ preventScroll: true });
+      };
+      return h('li', { className: off ? 'is-off' : '', dataset: { key } },
+        h('span', { className: 'ico' }, icon(ico)),
+        h('div', { className: 'order__text' }, h('b', { textContent: name }), h('small', { textContent: off ? 'Escondida' : text })),
+        key === 'rsvp' ? null : h('label', { className: 'switch' },
+          h('input', { type: 'checkbox', checked: !off, role: 'switch', 'aria-label': `Mostrar ${name} no site`, onchange: (e) => {
             draft.hidden = e.target.checked ? draft.hidden.filter((k) => k !== key) : [...draft.hidden, key];
             renderOrder(); checkDirty();
-          } }), h('span', { className: 'switch__ui', 'aria-hidden': 'true' })),
+            $(`[data-order] [data-key="${key}"] input`).focus({ preventScroll: true });
+          } }), h('i', { 'aria-hidden': 'true' })),
         h('span', { className: 'order__move' },
-          h('button', { className: 'act act--icon', type: 'button', disabled: i === 0, 'aria-label': `Subir ${name}`, onclick: () => shift(-1) }, icon('up')),
-          h('button', { className: 'act act--icon', type: 'button', disabled: i === draft.order.length - 1, 'aria-label': `Descer ${name}`, onclick: () => shift(1) }, icon('down'))));
+          h('button', { className: 'icon-btn', type: 'button', disabled: i === 0, 'aria-label': `Subir ${name}`, onclick: () => shift(-1) }, icon('chevron-up')),
+          h('button', { className: 'icon-btn', type: 'button', disabled: i === draft.order.length - 1, 'aria-label': `Descer ${name}`, onclick: () => shift(1) }, icon('chevron-down'))));
     });
-    $('[data-order]').replaceChildren(fixed('Capa', 'home', 'Nomes, data e as fotos que se alternam'), ...rows, fixed('Despedida', 'heart', 'O fim da página'));
+    $('[data-order]').replaceChildren(fixed('Capa', 'house', 'Nomes, data e as fotos que se alternam'), ...rows, fixed('Despedida', 'heart', 'O fim da página'));
   }
 
   /* music */
-  let preview2 = null;
-  function renderMusic(busy = '') {
-    preview2?.pause();
-    preview2 = null;
+  let player = null;
+  const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
+  function renderMusic(status = '') {
+    player?.pause();
+    player = null;
     const m = site.music;
-    const input = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.ogg,.wav', hidden: true });
-    input.addEventListener('change', () => { if (input.files[0]) sendMusic(input.files[0]); });
+    const pick = () => {
+      const input = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.ogg,.wav', className: 'sr-only', 'aria-label': 'Escolher uma música' });
+      input.addEventListener('change', () => { if (input.files[0]) sendMusic(input.files[0]); });
+      return input;
+    };
     const box = $('[data-music]');
     if (!m) {
-      box.replaceChildren(h('label', { className: 'drop' }, input,
-        h('span', { className: 'drop__icon' }, icon('music')),
-        h('strong', { textContent: busy || 'Escolher uma música' }),
-        h('span', { textContent: 'MP3 ou M4A do celular ou do computador · até 12 MB' })));
+      box.replaceChildren(h('label', { className: 'drop' }, pick(), h('span', { className: 'drop__icon' }, icon('music')),
+        h('strong', { textContent: status || 'Escolher uma música' }), h('span', { textContent: 'MP3 ou M4A, até 12 MB' })));
       return;
     }
-    const playBtn = h('button', { className: 'music-card__play', type: 'button', 'aria-label': 'Ouvir' }, icon('play'));
-    playBtn.addEventListener('click', () => {
-      preview2 ||= Object.assign(new Audio(m.src), { onended: () => playBtn.replaceChildren(icon('play')) });
-      if (preview2.paused) { preview2.play(); playBtn.replaceChildren(icon('pause')); } else { preview2.pause(); playBtn.replaceChildren(icon('play')); }
+    const bar = h('i');
+    const time = h('small', { textContent: status || 'Tocando no convite e no site' });
+    const btn = h('button', { className: 'track__play', type: 'button', 'aria-label': 'Ouvir' }, icon('play'));
+    const paint = () => { btn.replaceChildren(icon(player.paused ? 'play' : 'pause')); btn.setAttribute('aria-label', player.paused ? 'Ouvir' : 'Pausar'); };
+    btn.addEventListener('click', () => {
+      if (!player) {
+        player = new Audio(m.src);
+        ['play', 'pause', 'ended'].forEach((t) => player.addEventListener(t, paint));
+        player.addEventListener('timeupdate', () => {
+          bar.style.transform = `translateX(${-100 + (player.currentTime / player.duration || 0) * 100}%)`;
+          time.textContent = `${clock(player.currentTime)} de ${clock(player.duration)}`;
+        });
+        player.addEventListener('error', () => toast('Este navegador não conseguiu tocar a música.'));
+      }
+      if (player.paused) player.play().catch(() => {}); else player.pause();
     });
-    box.replaceChildren(h('div', { className: 'music-card__row' }, playBtn,
-      h('div', { className: 'music-card__name' }, h('b', { textContent: busy || m.name }), h('small', { textContent: 'Tocando no convite e no site' })),
-      h('div', { className: 'music-card__actions' },
-        h('label', { className: 'btn btn--ghost btn--sm' }, input, icon('upload'), 'Trocar'),
-        h('button', { className: 'btn btn--danger-quiet btn--sm', type: 'button', onclick: removeMusic }, icon('trash'), 'Tirar'))));
+    box.replaceChildren(h('div', { className: 'card track' }, btn,
+      h('div', { className: 'track__main' }, h('b', { textContent: m.name }), time, h('span', { className: 'meter' }, bar)),
+      h('div', { className: 'track__act' },
+        h('label', { className: 'btn btn--sm' }, pick(), icon('upload'), 'Trocar'),
+        h('button', { className: 'btn btn--sm btn--danger', type: 'button', onclick: removeMusic }, icon('trash-2'), 'Tirar'))));
   }
   const AUDIO_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' };
   async function sendMusic(file) {
-    if (file.size > 12 * 1024 * 1024) { toast('Música grande demais (até 12 MB).'); return; }
+    if (file.size > 12 * 1024 * 1024) { toast('Essa música passa de 12 MB. Escolha uma menor.'); return; }
     renderMusic('Enviando a música…');
     try {
       const type = file.type.startsWith('audio/') ? file.type : AUDIO_EXT[file.name.split('.').pop().toLowerCase()] || file.type || 'application/octet-stream';
       const res = await fetch('/api/admin/site/music', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Não consegui enviar a música.');
+      if (!res.ok) throw new Error(data.error || 'Não consegui enviar a música. Tente de novo.');
       site = { ...site, music: data.music };
       toast('Música no convite');
-    } catch (err) { toast(err.message); }
+    } catch (err) { toast(err.message === 'Failed to fetch' ? 'Sem conexão. Confira a internet e tente de novo.' : err.message); }
     renderMusic();
+    renderTodo();
+    updatePreview(true);
   }
   async function removeMusic() {
-    if (!confirm('Tirar a música do convite e do site?')) return;
-    const data = await api('/api/admin/site/music', { method: 'DELETE' });
-    site = { ...site, music: data.music };
-    renderMusic();
-    toast('Música removida');
+    if (!(await ask({ title: 'Tirar a música?', text: 'O convite e o site ficam em silêncio. Para voltar, é só enviar de novo.', yes: 'Tirar música', no: 'Manter', danger: true }))) return;
+    try {
+      const data = await api('/api/admin/site/music', { method: 'DELETE' });
+      site = { ...site, music: data.music };
+      renderMusic();
+      renderTodo();
+      updatePreview(true);
+      toast('Música removida');
+    } catch (err) { toast(err.message); }
   }
 
   /* date, places, dress code */
@@ -1035,18 +1202,24 @@
   });
   infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveSite(); });
 
-  $('[data-site-discard]').addEventListener('click', () => { draft = editable(site); renderSite(); toast('Alterações descartadas'); });
+  $('[data-site-discard]').addEventListener('click', async () => {
+    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    draft = editable(site);
+    renderSite();
+  });
   $('[data-site-save]').addEventListener('click', saveSite);
-  async function saveSite() {
-    const btn = $('[data-site-save]');
-    if (!infoForm.checkValidity()) { openSiteTab('info'); infoForm.reportValidity(); return; }
-    btn.disabled = true;
-    try {
-      site = await api('/api/admin/site', { method: 'PUT', body: draft });
-      draft = editable(site);
-      renderSite();
-      toast('Salvo. O site já está assim.');
-    } catch (err) { toast(err.message); } finally { btn.disabled = false; }
+  function saveSite() {
+    if (!infoForm.checkValidity()) { location.hash = 'site/data'; setTimeout(() => infoForm.reportValidity(), 60); return; }
+    busy($('[data-site-save]'), async () => {
+      try {
+        site = await api('/api/admin/site', { method: 'PUT', body: draft });
+        draft = editable(site);
+        renderSite();
+        renderTodo();
+        updatePreview(true);
+        toast('Salvo. O site já está assim.');
+      } catch (err) { toast(err.message); }
+    });
   }
 
   /* ---------------- boot ---------------- */
@@ -1055,6 +1228,8 @@
     invites = list;
     renderInvites();
     renderBoard();
+    renderTodo();
+    renderFeed();
     renderOverrides();
   }
 
@@ -1066,9 +1241,14 @@
       return;
     }
     show('dashboard');
-    stagger($$('.kpis > .kpi'));
-    await Promise.all([loadOpening(), loadCatalog(), refresh(), loadSite()]);
-    openTab(fromHash(), { push: false });
+    currentTab = null;
+    route();
+    try {
+      await Promise.all([loadOpening(), loadCatalog(), refresh(), loadSite()]);
+      renderTodo();
+      ENTER[currentTab].forEach((sel) => animateList($(sel)));
+      updatePreview();
+    } catch (err) { toast(err.message); }
   }
 
   boot();
