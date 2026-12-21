@@ -23,13 +23,24 @@
     return a.finished.then(() => { try { a.commitStyles(); a.cancel(); } catch { /* element left the DOM */ } });
   }
 
+  // Language: the one the couple chose for this guest (or ?lang=), with the couple's own wording first.
+  const LANGS = ['pt', 'en', 'es'];
+  const SITE = window.SITE || {};
+  let lang = LANGS.includes(params.get('lang')) ? params.get('lang') : 'pt';
+  const own = (l, key) => SITE.texts?.[l]?.[key];
+  const I18N = window.I18N || { pt: {} };
+  const t = (key, vars = {}) => String(own(lang, key) ?? I18N[lang]?.[key] ?? own('pt', key) ?? I18N.pt?.[key] ?? key)
+    .replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const locale = () => I18N[lang]?.locale || 'pt-BR';
+
   const tz = 'America/Sao_Paulo';
   const date = new Date(W.date);
-  const fmt = (o) => new Intl.DateTimeFormat('pt-BR', { timeZone: tz, ...o }).format(date);
-  const weekday = fmt({ weekday: 'long' });
-  const dateLong = `${weekday[0].toUpperCase()}${weekday.slice(1)}, ${fmt({ day: 'numeric', month: 'long', year: 'numeric' })}`;
-  const deadline = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(W.rsvpDeadline));
-  const seatsText = (n) => (n === 1 ? '1 lugar reservado' : `${n} lugares reservados`);
+  const fmt = (o) => new Intl.DateTimeFormat(locale(), { timeZone: tz, ...o }).format(date);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const dateLong = () => cap(fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  const deadline = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(W.rsvpDeadline));
+  const seatsText = (n) => (n === 1 ? t('open.seats1') : t('open.seatsN', { n }));
+  const seatsShort = (n) => `${n} ${t(n === 1 ? 'seat' : 'seats')}`;
 
   const DEMO = { name: 'Joana e família', seats: 4, status: 'pending', demo: true };
   let invite = DEMO;
@@ -39,33 +50,43 @@
     try {
       const r = await fetch(`/api/invite/${encodeURIComponent(token)}`);
       if (r.ok) invite = { ...(await r.json()), demo: false };
+      if (!params.get('lang') && LANGS.includes(invite.lang)) lang = invite.lang;
       // A guest link that doesn't exist (typo, deleted invite) must not show the demo guest.
       else if (fromPath && r.status === 404) location.replace('/');
     } catch { /* offline: keep the demo so the concept still plays */ }
     return invite;
   }
 
-  // Fill every [data-bind] in the page from the wedding config and the invite.
+  // Fill every [data-bind] in the page from the wedding config and the invite,
+  // every [data-i18n] with the text in the guest's language, and the couple's photos.
   function bind() {
+    document.documentElement.lang = locale();
+    $$('[data-i18n]').forEach((el) => { el.innerText = t(el.dataset.i18n); });
+    $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
+    $$('[data-deadline]').forEach((el) => { el.textContent = t('open.deadline', { deadline: deadline() }); });
+    for (const [slot, src] of Object.entries(SITE.photos || {})) {
+      $$(`img[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
+      $$(`[data-photo-bg="${slot}"]`).forEach((el) => { el.style.backgroundImage = `url("${src}")`; });
+    }
     const values = {
       first: W.couple.first,
       second: W.couple.second,
       to: invite.name,
       seats: seatsText(invite.seats),
       seatsN: String(invite.seats),
-      date: dateLong,
+      date: dateLong(),
       shortDate: fmt({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.'),
       day: fmt({ day: '2-digit' }),
       month: fmt({ month: 'long' }),
       year: fmt({ year: 'numeric' }),
-      weekday,
+      weekday: fmt({ weekday: 'long' }),
       ceremonyTime: W.ceremony.time,
       ceremonyPlace: W.ceremony.place,
       ceremonyAddress: W.ceremony.address,
       partyTime: W.party.time,
       partyPlace: W.party.place,
       city: W.cityShort,
-      deadline,
+      deadline: deadline(),
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
     $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
@@ -79,7 +100,7 @@
     const z = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
     const q = new URLSearchParams({
       action: 'TEMPLATE',
-      text: `Casamento ${W.couple.first} & ${W.couple.second}`,
+      text: t('calendar.title', { couple: `${W.couple.first} & ${W.couple.second}` }),
       dates: `${z(start)}/${z(end)}`,
       location: `${W.ceremony.place}, ${W.ceremony.address}`,
     });
@@ -93,10 +114,10 @@
     const show = (answer) => {
       ask.hidden = true;
       done.hidden = false;
-      $('[data-done-title]', done).textContent = answer === 'yes' ? 'Presença confirmada!' : 'Que pena…';
+      $('[data-done-title]', done).textContent = t(answer === 'yes' ? 'open.doneYes' : 'open.doneNo');
       $('[data-done-text]', done).textContent = answer === 'yes'
-        ? `Guardamos ${seatsText(invite.seats).replace(' reservados', '').replace(' reservado', '')} para vocês. Até ${fmt({ day: 'numeric', month: 'long' })}!`
-        : 'Obrigado por avisar. Vamos sentir a sua falta.';
+        ? t('open.doneYesText', { seats: seatsShort(invite.seats), day: fmt({ day: 'numeric', month: 'long' }) })
+        : t('open.doneNoText');
       if (!reduced) done.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
     };
     if (invite.status === 'yes' || invite.status === 'no') show(invite.status);
@@ -115,7 +136,7 @@
         navigator.vibrate?.(answer === 'yes' ? [12, 40, 12] : 10);
         show(answer);
       } catch (err) {
-        toast('Não deu certo agora. Tente de novo em instantes.');
+        toast(t('rsvp.error'));
       } finally {
         $$('[data-rsvp]', root).forEach((b) => { b.disabled = false; });
       }
@@ -124,6 +145,7 @@
   }
 
   /* ---------- Pix sheet ---------- */
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ICON_PIX = '<svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg>';
   function buildSheet() {
     const el = document.createElement('div');
@@ -133,37 +155,37 @@
     el.setAttribute('aria-labelledby', 'pix-title');
     el.innerHTML = `
       <div class="sheet__card paper">
-        <button class="sheet__close" type="button" aria-label="Fechar" data-pix-close>×</button>
+        <button class="sheet__close" type="button" aria-label="${t('open.close')}" data-pix-close>×</button>
         <div data-pix-step="choose">
-          <h2 id="pix-title">Presentear com Pix</h2>
-          <p>Logo depois do casamento a gente se muda para o México, então presente em dinheiro ajuda muito a começar a vida lá. Qualquer valor é bem-vindo, e sem nenhuma obrigação.</p>
-          <div class="amounts" role="group" aria-label="Valor">
+          <h2 id="pix-title">${esc(t('open.pix'))}</h2>
+          <p>${esc(t('open.pixText'))}</p>
+          <div class="amounts" role="group" aria-label="${esc(t('donate.amount'))}">
             ${[100, 200, 300, 500, 800, 1000].map((v) => `<button class="amount" type="button" data-amount="${v}" aria-pressed="false">R$ ${v.toLocaleString('pt-BR')}</button>`).join('')}
           </div>
           <div class="amount-other">
-            <label for="pix-other">Outro valor</label>
+            <label for="pix-other">${esc(t('donate.other'))}</label>
             <input id="pix-other" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
           </div>
-          <button class="btn btn--yes" type="button" data-pix-make>${ICON_PIX} Gerar Pix</button>
+          <button class="btn btn--yes" type="button" data-pix-make>${ICON_PIX} ${esc(t('open.pixMake'))}</button>
         </div>
         <div data-pix-step="pay" hidden>
-          <h2>Pix de <span data-pix-total></span></h2>
-          <p>Abra o app do banco e escaneie, ou copie o código.</p>
+          <h2 data-pix-total></h2>
+          <p>${esc(t('pix.hint'))}</p>
           <div class="pix-qr" data-pix-qr></div>
           <div class="pix-code">
             <input readonly data-pix-payload aria-label="Pix copia e cola">
-            <button class="btn btn--ghost" type="button" data-pix-copy>Copiar</button>
+            <button class="btn btn--ghost" type="button" data-pix-copy>${esc(t('pix.copy'))}</button>
           </div>
-          <p class="pix-key">Chave Pix: <strong data-pix-key></strong></p>
+          <p class="pix-key">${esc(t('open.pixKey'))} <strong data-pix-key></strong></p>
           <div class="stack">
-            <button class="btn btn--yes" type="button" data-pix-sent>Já fiz o Pix</button>
-            <button class="btn btn--no" type="button" data-pix-back>Mudar o valor</button>
+            <button class="btn btn--yes" type="button" data-pix-sent>${esc(t('pix.done'))}</button>
+            <button class="btn btn--no" type="button" data-pix-back>${esc(t('pix.back'))}</button>
           </div>
         </div>
         <div data-pix-step="thanks" hidden>
-          <h2>Obrigado!</h2>
-          <p>Assim que o Pix aparecer no banco a gente confere. Muito obrigado pelo carinho.</p>
-          <button class="btn btn--yes" type="button" data-pix-close>Fechar</button>
+          <h2>${esc(t('thanks.title'))}</h2>
+          <p>${esc(t('thanks.pixText'))}</p>
+          <button class="btn btn--yes" type="button" data-pix-close>${esc(t('open.close'))}</button>
         </div>
       </div>`;
     document.body.append(el);
@@ -196,28 +218,29 @@
         amount = Number(other.value.replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.')) || null;
       });
       $('[data-pix-make]', s).addEventListener('click', async (e) => {
-        if (!amount) return toast('Escolha um valor.');
-        e.currentTarget.disabled = true;
+        if (!amount) return toast(t('open.pickAmount'));
+        const btn = e.currentTarget; // currentTarget is gone after the first await
+        btn.disabled = true;
         try {
           const r = await fetch('/api/pix', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ customAmount: amount }) });
           const data = await r.json();
           if (!r.ok) throw new Error(data.error);
           txid = data.txid;
-          $('[data-pix-total]', s).textContent = data.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          $('[data-pix-total]', s).textContent = t('open.pixOf', { total: data.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) });
           $('[data-pix-qr]', s).innerHTML = data.qrSvg;
           $('[data-pix-payload]', s).value = data.payload;
           $('[data-pix-key]', s).textContent = data.key;
           step('pay');
         } catch (err) {
-          toast(err.message || 'Pix indisponível agora.');
+          toast(err.message || t('donate.unavailable'));
         } finally {
-          e.currentTarget.disabled = false;
+          btn.disabled = false;
         }
       });
       $('[data-pix-copy]', s).addEventListener('click', async () => {
         const input = $('[data-pix-payload]', s);
         try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
-        toast('Código Pix copiado');
+        toast(t('pix.copied'));
       });
       $('[data-pix-back]', s).addEventListener('click', () => step('choose'));
       $('[data-pix-sent]', s).addEventListener('click', async () => {
@@ -259,5 +282,5 @@
     return invite;
   }
 
-  window.Convite = { ready, anim, wait, reduced, $, $$, toast, get invite() { return invite; } };
+  window.Convite = { ready, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
 })();

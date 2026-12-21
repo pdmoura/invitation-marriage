@@ -30,7 +30,7 @@
 </head>
 <body>
   <main class="thanks">
-    <figure class="thanks__photo"><img src="/img/site/thanks.jpg" alt=""></figure>
+    <figure class="thanks__photo"><img data-photo="thanks" src="/img/site/thanks.jpg" alt=""></figure>
     <div class="thanks__card">
       <div class="ribbon" aria-hidden="true"></div>
       <div class="thanks__body">
@@ -63,6 +63,8 @@
       const sessionId = params.get('session_id');
       if (method === 'cartao' && sessionId) fetch(`/api/checkout/confirm?session_id=${encodeURIComponent(sessionId)}`).catch(() => {});
 
+      const ownPhoto = window.SITE?.photos?.thanks;
+      if (ownPhoto) document.querySelector('[data-photo="thanks"]').src = ownPhoto;
       document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
       const title = document.querySelector('[data-title]');
       const first = (guest.name || '').trim().split(/\s+/)[0];

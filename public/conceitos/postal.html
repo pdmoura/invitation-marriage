@@ -165,7 +165,7 @@
 
   <div class="bar">
     <a class="bar__btn" href="/conceitos/">← Conceitos</a>
-    <button class="bar__btn" type="button" data-skip>Pular</button>
+    <button class="bar__btn" type="button" data-skip data-i18n="open.skip">Pular</button>
   </div>
 
   <main class="stage">
@@ -174,7 +174,7 @@
         <span class="postcard__shadow" data-shadow></span>
         <div class="postcard__inner" data-inner>
           <div class="face front">
-            <div class="front__photo">
+            <div class="front__photo" data-photo-bg="postal">
               <div class="front__title">
                 <h1><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h1>
                 <p><span data-bind="shortDate">17.07.2027</span> · Formosa</p>
@@ -187,52 +187,54 @@
           <div class="face back paper">
             <div class="back__head">
               <div style="flex:1">
-                <p class="back__kicker">Postal · convite</p>
-                <p class="back__to">Para <span data-bind="to">você</span></p>
+                <p class="back__kicker" data-i18n="open.postalKicker">Postal · convite</p>
+                <p class="back__to"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
               </div>
-              <div class="back__stamp">cole<br>um<br>abraço</div>
+              <div class="back__stamp" data-i18n="open.stamp">cole<br>um<br>abraço</div>
             </div>
             <div class="back__body">
               <h2 class="back__names"><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h2>
-              <p class="back__line">vão se casar e querem você lá</p>
+              <p class="back__line" data-i18n="open.line">vão se casar e querem você lá</p>
               <p class="back__date" data-bind="shortDate">17.07.2027</p>
               <p class="back__date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
               <div class="back__where">
-                <div><b>Cerimônia · <span style="display:inline;color:inherit" data-bind="ceremonyTime">16h</span></b><span data-bind="ceremonyPlace">Local da cerimônia</span><a data-maps="ceremony" target="_blank" rel="noopener">Como chegar</a></div>
-                <div><b>Recepção · <span style="display:inline;color:inherit" data-bind="partyTime">18h</span></b><span data-bind="partyPlace">Local da recepção</span><a data-maps="party" target="_blank" rel="noopener">Como chegar</a></div>
+                <div><b><span style="display:inline;color:inherit" data-i18n="open.ceremony">Cerimônia</span> · <span style="display:inline;color:inherit" data-bind="ceremonyTime">16h</span></b><span data-bind="ceremonyPlace">Local da cerimônia</span><a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
+                <div><b><span style="display:inline;color:inherit" data-i18n="open.reception">Recepção</span> · <span style="display:inline;color:inherit" data-bind="partyTime">18h</span></b><span data-bind="partyPlace">Local da recepção</span><a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
               </div>
             </div>
             <div class="rsvp">
               <div data-rsvp-ask class="rsvp">
-                <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> para vocês</p>
+                <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> <span data-i18n="open.forYou">para vocês</span></p>
                 <div class="rsvp__buttons">
-                  <button class="btn btn--yes" type="button" data-rsvp="yes">Vou, sim!</button>
-                  <button class="btn btn--no" type="button" data-rsvp="no">Não poderei ir</button>
+                  <button class="btn btn--yes" type="button" data-rsvp="yes" data-i18n="open.yes">Vou, sim!</button>
+                  <button class="btn btn--no" type="button" data-rsvp="no" data-i18n="open.no">Não poderei ir</button>
                 </div>
-                <p class="rsvp__deadline">Responda até <span data-bind="deadline">17 de junho</span> · <button class="flip-again" type="button" data-flip-back>ver a foto</button></p>
+                <p class="rsvp__deadline"><span data-deadline>Responda até 17 de junho</span> · <button class="flip-again" type="button" data-flip-back data-i18n="open.flipBack">ver a foto</button></p>
               </div>
               <div data-rsvp-done class="rsvp__done" hidden>
                 <h3 data-done-title>Presença confirmada!</h3>
                 <p data-done-text></p>
-                <button class="rsvp__change" type="button" data-rsvp-change>Mudar resposta</button>
+                <button class="rsvp__change" type="button" data-rsvp-change data-i18n="rsvp.change">Mudar resposta</button>
               </div>
             </div>
           </div>
         </div>
-        <button class="hit" type="button" data-open aria-label="Virar o postal"></button>
+        <button class="hit" type="button" data-open aria-label="Virar o postal" data-i18n-label="open.hintPostal"></button>
       </div>
 
-      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg>Toque para virar o postal</p>
+      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
       <div class="after">
-        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg>Presentear com Pix</button>
-        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener">Salvar na agenda</a>
-        <a class="btn btn--ghost" data-site>Ver o site completo →</a>
+        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
+        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
+        <a class="btn btn--ghost" data-site data-i18n="open.site">Ver o site completo →</a>
       </div>
     </div>
   </main>
 
   <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/conceitos/base.js"></script>
+  <script src="/music.js" defer></script>
   <script>
     (async () => {
       const { $, anim, wait } = Convite;

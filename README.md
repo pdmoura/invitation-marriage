@@ -24,7 +24,7 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 - **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
 - **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
 
-**Choosing one.** In the admin, the **Abertura** tab sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → Editar → Abertura do convite**; "Padrão" follows the tab. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
+**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Padrão" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
 
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 
@@ -59,11 +59,11 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 ## How the couple uses it
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`.
-2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (🇧🇷 / 🇺🇸 / 🇪🇸) and **gifts** (🎁 list or 💛 contribution only).
-   Or **Importar lista de convidados**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
-   Already imported people one by one? Tick them in **Convidados** and use **Juntar num convite só**: the first one's link stays, the others stop working. **Editar** shows who is in each invite.
-3. Click **Enviar no WhatsApp** for each invite. It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
-4. Follow along in **Respostas**: three columns (Vão / Aguardando / Não vão) with people counts. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
+2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (PT / EN / ES) and **gifts** (list or contribution only).
+   Or **Importar lista**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
+   Already imported people one by one? In **Convidados** tap **Juntar**, then the invites of the same family: the first one's link stays, the others stop working. Tapping an invite opens everything about it for editing.
+3. Tap **WhatsApp** on the invite (or **Link** to copy it). It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
+4. Follow along in **Início**: three columns (Vão / Aguardando / Não vão) with people counts. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
 5. Details:
    - **Presença confirmada**: confirmed people vs. invited people.
    - **Convites**: who opened their link, who hasn't answered (filters: *Confirmados / Aguardando / Não vão / Não abriram*).
@@ -73,7 +73,18 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 7. **Recebidos** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
 8. **Exportar CSV** for the venue, buffet or seating.
 
+9. **Site** tab, everything the guests see:
+   - **Textos**: every text of the invitation and the site, in the three languages; *original* puts one back.
+   - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos.
+   - **Ordem**: move the parts of the site up or down, or switch one off.
+   - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
+   - **Data e locais**, and **Abertura**.
+
+A visitor without a personal link sees the site with no mention of invitations or RSVP.
+
 ## Personalize
+
+Most of this is in the admin's **Site** tab. The files below hold the defaults it starts from:
 
 | What | Where |
 |---|---|

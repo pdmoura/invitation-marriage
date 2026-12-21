@@ -202,8 +202,9 @@
       width: var(--cw);
       margin: 0 auto;
       opacity: 0;
+      pointer-events: none; /* invisible until the letter lands: never steal the tap meant for the seal */
     }
-    .is-open .slot-col { opacity: 1; }
+    .is-open .slot-col { opacity: 1; pointer-events: auto; }
     .slot { position: relative; width: var(--cw); height: calc(var(--ph) * 3); }
     .slot .letter { left: 0; top: 0; bottom: auto; }
     .stage { place-items: start center; align-content: center; }
@@ -238,7 +239,7 @@
 
   <div class="bar">
     <a class="bar__btn" href="/conceitos/">← Conceitos</a>
-    <button class="bar__btn" type="button" data-skip>Pular</button>
+    <button class="bar__btn" type="button" data-skip data-i18n="open.skip">Pular</button>
   </div>
 
   <main class="stage">
@@ -255,10 +256,10 @@
           <!-- the letter lives here while it is inside the envelope -->
           <div class="letter" data-letter>
             <section class="panel panel--1 paper">
-              <p class="kicker">Para <span data-bind="to">você</span></p>
+              <p class="kicker"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
               <h1 class="names"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
               <div class="rule"></div>
-              <p class="line">vão se casar e querem você lá.</p>
+              <p class="line" data-i18n="open.line">vão se casar e querem você lá.</p>
             </section>
             <div class="fold fold--2" data-fold>
               <section class="panel panel--2 paper">
@@ -267,15 +268,15 @@
                 <p class="date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
                 <div class="places">
                   <div class="place">
-                    <b>Cerimônia · <span data-bind="ceremonyTime" style="display:inline;font:inherit;color:inherit">16h</span></b>
+                    <b><span data-i18n="open.ceremony" style="display:inline;font:inherit;color:inherit">Cerimônia</span> · <span data-bind="ceremonyTime" style="display:inline;font:inherit;color:inherit">16h</span></b>
                     <span data-bind="ceremonyPlace">Local da cerimônia</span>
-                    <a data-maps="ceremony" target="_blank" rel="noopener">Como chegar</a>
+                    <a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
                   </div>
                   <i></i>
                   <div class="place">
-                    <b>Recepção · <span data-bind="partyTime" style="display:inline;font:inherit;color:inherit">18h</span></b>
+                    <b><span data-i18n="open.reception" style="display:inline;font:inherit;color:inherit">Recepção</span> · <span data-bind="partyTime" style="display:inline;font:inherit;color:inherit">18h</span></b>
                     <span data-bind="partyPlace">Local da recepção</span>
-                    <a data-maps="party" target="_blank" rel="noopener">Como chegar</a>
+                    <a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
                   </div>
                 </div>
               </section>
@@ -285,18 +286,18 @@
                   <span class="crease"></span>
                   <div class="rsvp">
                     <div data-rsvp-ask class="rsvp">
-                      <p class="rsvp__q">Vocês vêm?</p>
-                      <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> para vocês</p>
+                      <p class="rsvp__q" data-i18n="open.question">Vocês vêm?</p>
+                      <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> <span data-i18n="open.forYou">para vocês</span></p>
                       <div class="rsvp__buttons">
-                        <button class="btn btn--yes" type="button" data-rsvp="yes"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l4.5 4.5L19.5 7"/></svg>Vou, sim!</button>
-                        <button class="btn btn--no" type="button" data-rsvp="no">Não poderei ir</button>
+                        <button class="btn btn--yes" type="button" data-rsvp="yes"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l4.5 4.5L19.5 7"/></svg><span data-i18n="open.yes">Vou, sim!</span></button>
+                        <button class="btn btn--no" type="button" data-rsvp="no" data-i18n="open.no">Não poderei ir</button>
                       </div>
-                      <p class="rsvp__deadline">Responda até <span data-bind="deadline">17 de junho</span></p>
+                      <p class="rsvp__deadline" data-deadline>Responda até 17 de junho</p>
                     </div>
                     <div data-rsvp-done class="rsvp__done" hidden>
                       <h3 data-done-title>Presença confirmada!</h3>
                       <p data-done-text></p>
-                      <button class="rsvp__change" type="button" data-rsvp-change>Mudar resposta</button>
+                      <button class="rsvp__change" type="button" data-rsvp-change data-i18n="rsvp.change">Mudar resposta</button>
                     </div>
                   </div>
                 </section>
@@ -316,7 +317,7 @@
           <path d="M0,68 L43.6,33.6 Q50,28.8 56.4,33.6 L100,68 Z" fill="url(#g-bottom)" filter="url(#grain)"/>
           <path d="M0,68 L43.6,33.6 Q50,28.8 56.4,33.6 L100,68" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".25"/>
         </svg>
-        <p class="env__to"><small>Para</small><span data-bind="to">você</span></p>
+        <p class="env__to"><small data-i18n="open.to">Para</small><span data-bind="to">você</span></p>
 
         <span class="env__flap" data-flap>
           <svg class="outer" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
@@ -335,23 +336,25 @@
           <span class="seal__half seal__half--l" data-seal-half></span>
           <span class="seal__half seal__half--r" data-seal-half></span>
         </span>
-        <button class="env__hit" type="button" data-open aria-label="Abrir o convite"></button>
+        <button class="env__hit" type="button" data-open aria-label="Abrir o convite" data-i18n-label="open.hintSeal"></button>
       </div>
-      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg>Toque no lacre para abrir</p>
+      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintSeal">Toque no lacre para abrir</span></p>
     </div>
 
     <div class="slot-col">
       <div class="slot" data-slot></div>
       <div class="after">
-        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg>Presentear com Pix</button>
-        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener">Salvar na agenda</a>
-        <a class="btn btn--ghost" data-site>Ver o site completo →</a>
+        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
+        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
+        <a class="btn btn--ghost" data-site data-i18n="open.site">Ver o site completo →</a>
       </div>
     </div>
   </main>
 
   <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/conceitos/base.js"></script>
+  <script src="/music.js" defer></script>
   <script src="/conceitos/seal.js"></script>
   <script>
     (async () => {

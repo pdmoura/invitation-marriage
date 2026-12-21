@@ -332,3 +332,92 @@ test('the gift list has its own public page', async () => {
   assert.match(page.data, /<title>Lista de presentes · Pedro &amp; Sara<\/title>/);
   assert.match(page.data, /data-gift-grid/);
 });
+
+/* ---------------- the couple edits the site ---------------- */
+
+const siteConfig = async () => {
+  const js = (await call('/config.js')).data;
+  const window = {};
+  new Function('window', js)(window); // same thing the browser does
+  return window;
+};
+const login = async () => {
+  const res = await fetch(`${base}/api/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'segredo' }) });
+  assert.equal(res.status, 200);
+  cookie = res.headers.get('set-cookie').split(';')[0];
+};
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+test('site editing needs the admin password', async () => {
+  assert.equal((await call('/api/admin/site')).status, 401);
+  assert.equal((await call('/api/admin/site', { method: 'PUT', body: { hidden: ['gifts'] } })).status, 401);
+  assert.equal((await call('/api/admin/site/photo', { method: 'POST', body: { slot: 'hero1', image_data: PNG } })).status, 401);
+  assert.equal((await fetch(`${base}/api/admin/site/music`, { method: 'PUT', headers: { 'Content-Type': 'audio/mpeg' }, body: Buffer.alloc(64) })).status, 401);
+});
+
+test('texts, order, hidden parts and details reach the public site', async () => {
+  await login();
+  const saved = await call('/api/admin/site', {
+    method: 'PUT',
+    auth: true,
+    body: {
+      texts: { pt: { 'photo.cap1': 'Nosso começo', 'not.a.key': 'x' }, en: { 'photo.cap1': 'Our start' } },
+      order: ['gifts', 'letter', 'day', 'rsvp'],
+      hidden: ['day', 'rsvp'],
+      info: { ceremony: { place: 'Igreja </script> Matriz' } },
+    },
+  });
+  assert.equal(saved.status, 200);
+  const { SITE, WEDDING } = await siteConfig();
+  assert.equal(SITE.texts.pt['photo.cap1'], 'Nosso começo');
+  assert.equal(SITE.texts.en['photo.cap1'], 'Our start');
+  assert.equal(SITE.texts.pt['not.a.key'], undefined);
+  assert.deepEqual(SITE.order, ['gifts', 'letter', 'day', 'rsvp']);
+  assert.deepEqual(SITE.hidden, ['day']); // the reply can never be hidden
+  assert.equal(WEDDING.ceremony.place, 'Igreja </script> Matriz');
+  assert.ok(WEDDING.ceremony.time, 'details not sent keep their value');
+  assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
+});
+
+test('a site photo can be changed and put back', async () => {
+  await login();
+  assert.equal((await call('/api/admin/site/photo', { method: 'POST', auth: true, body: { slot: 'nope', image_data: PNG } })).status, 400);
+  const saved = await call('/api/admin/site/photo', { method: 'POST', auth: true, body: { slot: 'story1', image_data: PNG } });
+  assert.equal(saved.status, 200);
+  const url = (await siteConfig()).SITE.photos.story1;
+  const img = await fetch(base + url);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  await call('/api/admin/site/photo/story1', { method: 'DELETE', auth: true });
+  assert.equal((await siteConfig()).SITE.photos.story1, undefined);
+  assert.equal((await fetch(base + url)).status, 404);
+});
+
+test('background music uploads, streams by range (Safari needs it) and can be removed', async () => {
+  await login();
+  const song = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(5000, 7)]);
+  const put = (type, body) => fetch(`${base}/api/admin/site/music`, { method: 'PUT', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent('Nossa canção.mp3'), Cookie: cookie }, body });
+  assert.equal((await put('text/html', Buffer.from('<h1>'))).status, 400);
+  assert.equal((await put('audio/mpeg', song)).status, 200);
+  const { music } = (await siteConfig()).SITE;
+  assert.equal(music.name, 'Nossa canção');
+  const part = await fetch(base + music.src, { headers: { Range: 'bytes=0-1' } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), `bytes 0-1/${song.length}`);
+  assert.equal((await part.arrayBuffer()).byteLength, 2);
+  assert.equal((await fetch(base + music.src, { headers: { Range: 'bytes=999999-' } })).status, 416);
+  await call('/api/admin/site/music', { method: 'DELETE', auth: true });
+  assert.equal((await siteConfig()).SITE.music, null);
+});
+
+test('no page tells visitors to ask for an invite, and every editable text exists in the three languages', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { TEXT_KEYS } = await import('../lib/site.js');
+  const read = (f) => readFile(new URL(`../public/${f}`, import.meta.url), 'utf8');
+  for (const f of ['index.html', 'app.js', 'i18n.js', 'conceitos/envelope.html', 'conceitos/fita.html', 'conceitos/postal.html']) {
+    assert.doesNotMatch(await read(f), /nolink|pe[cç]a o seu link|não encontrou o seu convite|ask us for your/i, f);
+  }
+  const window = {};
+  new Function('window', await read('i18n.js'))(window);
+  for (const l of ['pt', 'en', 'es']) for (const k of TEXT_KEYS) assert.ok(window.I18N[l][k], `${l} ${k}`);
+});

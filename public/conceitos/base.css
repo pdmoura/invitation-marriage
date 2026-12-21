@@ -42,6 +42,7 @@ a { color: inherit; }
 
 /* A soft table-top light so the paper has somewhere to sit. */
 .stage {
+  overflow: clip; /* ribbon ends fly off the table: they must not widen the page on phones */
   position: relative;
   min-height: 100svh;
   display: grid;

@@ -22,7 +22,10 @@
   const browserLang = (navigator.language || 'pt').slice(0, 2);
   let lang = [params.get('lang'), storage.get('wedding-lang', null)].find((l) => LANGS.includes(l)) || 'pt';
   if (!params.get('lang') && !storage.get('wedding-lang', null) && !location.pathname.startsWith('/c/') && LANGS.includes(browserLang)) lang = browserLang;
-  const t = (key, vars = {}) => String(window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  // The couple's own wording (edited in the admin) wins over the built-in texts.
+  const SITE = window.SITE || { texts: {}, photos: {}, order: [], hidden: [] };
+  const own = (l, key) => SITE.texts?.[l]?.[key];
+  const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const locale = () => t('locale');
 
   const eventDate = new Date(cfg.date);
@@ -50,14 +53,27 @@
     $('[data-day-title]').textContent = t('day.title', { day: dayLabel() });
     $('[data-dresscode]').textContent = pick(cfg.dressCode);
     $('[data-rsvp-deadline-line]').textContent = t('letter.deadline', { deadline: deadlineLabel() });
-    $('[data-whatsapp-help]').href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t('rsvp.helpMsg', { couple }))}`;
     $('[data-whatsapp-couple]').href = `https://wa.me/${cfg.whatsapp}`;
     $$('[data-langs] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     updateCountdown();
     renderReplyAside();
     buildSpines();
     if (invite) renderInvite();
+    else if (!giftPage) {
+      // Someone without an invitation link: the site, without any of the reply parts.
+      $('.hero__lead').textContent = t('hero.leadPublic');
+      $('[data-i18n="footer.title"]').textContent = t('footer.titlePublic');
+    }
     if (catalog) renderGifts();
+  }
+
+  /* ---------------- the couple's photos, section order and hidden sections ---------------- */
+  for (const [slot, src] of Object.entries(SITE.photos || {})) $$(`[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
+  const mainEl = $('main');
+  for (const key of SITE.order || []) { const sec = $(`[data-section="${key}"]`); if (sec) mainEl.append(sec); }
+  for (const key of SITE.hidden || []) {
+    $$(`[data-section="${key}"]`).forEach((el) => { el.hidden = true; });
+    $$(`[data-nav="${key}"]`).forEach((el) => { el.hidden = true; });
   }
 
   /* ---------------- static bindings ---------------- */
@@ -204,9 +220,7 @@
     $$('[data-rsvp]').forEach((el) => { el.hidden = el.dataset.rsvp !== state; });
   }
   function renderReplyAside() {
-    $('[data-reply-aside]').textContent = invite
-      ? t('rsvp.aside', { seats: seatsLabel(invite.seats), deadline: deadlineLabel() })
-      : t('rsvp.asideNoLink');
+    $('[data-reply-aside]').textContent = invite ? t('rsvp.aside', { seats: seatsLabel(invite.seats), deadline: deadlineLabel() }) : '';
   }
   function renderInvite() {
     $('[data-invite-name]').textContent = invite.name;
@@ -225,6 +239,8 @@
   }
 
   async function loadInvite() {
+    // /?preview (from the admin): the site as a guest sees it, with a made-up invite and no saving.
+    if (params.has('preview') && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
     if (!inviteToken) return;
     const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`).catch(() => null);
     if (!res?.ok) {
@@ -241,6 +257,7 @@
     $$('[data-answer]').forEach((b) => (b.disabled = true));
     errorEl.textContent = '';
     try {
+      if (invite.preview) { invite.status = btn.dataset.answer; showRsvp(btn.dataset.answer); return; }
       const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attending: btn.dataset.answer }),
       });
@@ -310,7 +327,7 @@
         image: item.image, title: pick(item.title), price: brl(item.price),
         badge: item.tag ? t(`tag.${item.tag}`) : null, onClick: () => openDonate(item), idx,
       }));
-      tiles.push(tile({ image: '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
+      tiles.push(tile({ image: SITE.photos?.mexico || '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
       grid.replaceChildren(...tiles);
     }
     observeReveals();
@@ -354,7 +371,7 @@
     form.hidden = false;
     const thumb = $('[data-donate-thumb]');
     thumb.innerHTML = item ? '' : icon('gift');
-    const img = item?.image || (!item ? '/img/site/mexico.jpg' : null);
+    const img = item?.image || (!item ? SITE.photos?.mexico || '/img/site/mexico.jpg' : null);
     if (img) thumb.append(giftImage(img));
     $('[data-donate-title]').textContent = item ? pick(item.title) : coupleGift ? t('donate.couple') : t('donate.custom');
     $('[data-donate-desc]').textContent = item ? pick(item.description) : coupleGift ? t('donate.coupleText') : t('custom.text');
@@ -456,10 +473,11 @@
     await loadInvite();
     const data = await giftsReq;
     if (data) { catalog = data; payments = data.payments; }
+    // Without an invitation there is nothing to reply to: no mention of it anywhere.
+    if (!invite) root.classList.add('is-public');
     applyLanguage();
-    if (!invite) showRsvp('nolink');
     // The guest's chosen opening lives on their own link; offer it again from the footer.
-    if (invite && inviteToken) {
+    if (invite && inviteToken && !invite.preview) {
       const reopen = $('[data-reopen]');
       reopen.href = `/c/${inviteToken}`;
       reopen.hidden = false;
