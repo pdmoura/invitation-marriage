@@ -184,7 +184,7 @@
   /* ---------------- sections live in the URL (#convidados, #site/fotos): back, reload and links work ---------------- */
   const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site' };
   const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite' };
-  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', abertura: 'opening' };
+  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', abertura: 'opening', previa: 'share' };
   const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [] };
   let currentTab = null;
   function route() {
@@ -656,6 +656,12 @@
     $('[data-edit-link]').value = inv.link;
     $('[data-edit-open]').href = `/conceitos/${inv.opening || defaultOpening}?embed&lang=${inv.lang || 'pt'}`;
     $('[data-edit-gifts]').href = `/?preview=${inv.token}#presentes`;
+    f.share_title.value = inv.share_title || '';
+    f.share_text.value = inv.share_text || '';
+    f.share_photo.value = '';
+    ownPhoto = inv.share_image || null;
+    $('[data-own-share]').open = Boolean(inv.share_title || inv.share_text || inv.share_image);
+    renderOwnShare();
     renderShare();
     renderSpecial();
     openSheet(dialog);
@@ -667,7 +673,32 @@
       if (clean) dialog._snap = snapshot(dialog);
     }).catch(() => {});
   }
-  editForm.addEventListener('input', renderShare);
+  editForm.addEventListener('input', () => { renderShare(); paintOwnShare(); });
+
+  // This invite's own link preview. Empty fields follow the general one (Site › Prévia do link).
+  let ownPhoto = null; // the photo on the card: a saved path, a new data URL, or null for the general one
+  function paintOwnShare() {
+    if (!site) return;
+    const f = editForm.elements;
+    const general = shareNow('invite', f.lang.value);
+    const named = (s) => s.replace(/\{nome\}/gi, () => f.name.value || editing.name);
+    f.share_title.placeholder = named(general.title);
+    f.share_text.placeholder = named(general.text);
+    $('[data-own-share-card]').replaceChildren(linkCard({
+      title: named(f.share_title.value.trim() || general.title),
+      text: named(f.share_text.value.trim() || general.text),
+      image: ownPhoto || sharePhoto(),
+    }));
+    $('[data-own-share-state]').textContent = ownPhoto || f.share_title.value.trim() || f.share_text.value.trim() ? 'Própria' : 'Geral';
+  }
+  function renderOwnShare() {
+    paintOwnShare();
+    const set = (photo) => { ownPhoto = photo; editForm.elements.share_photo.value = photo === (editing.share_image || null) ? '' : photo ? 'new' : 'remove'; renderOwnShare(); };
+    $('[data-own-share-photo]').replaceChildren(photoButtons({
+      own: Boolean(ownPhoto), label: 'a foto deste convite', back: 'Usar a geral', pick: set, reset: () => set(null),
+    }));
+  }
+  editForm.addEventListener('change', (e) => { if (e.target.name === 'lang') paintOwnShare(); });
   editForm.addEventListener('click', (e) => { if (e.target.closest('[data-step]')) renderShare(); });
   $('[data-edit-copy]').addEventListener('click', () => copy(editing.link, 'Link copiado'));
   $('[data-edit-link]').addEventListener('focus', (e) => e.target.select());
@@ -714,10 +745,12 @@
       try {
         await api(`/api/admin/invites/${editing.id}`, {
           method: 'PATCH',
-          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests'].map((k) => [k, f[k].value])),
+          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests', 'share_title', 'share_text'].map((k) => [k, f[k].value])),
         });
         const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
         if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
+        if (f.share_photo.value === 'new') await api(`/api/admin/invites/${editing.id}/share-image`, { method: 'POST', body: { image_data: ownPhoto } });
+        if (f.share_photo.value === 'remove') await api(`/api/admin/invites/${editing.id}/share-image`, { method: 'DELETE' });
         dialog.close();
         toast('Convite salvo');
         await refresh();
@@ -998,7 +1031,7 @@
   let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, info: infoValues(s) });
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, share: shareValues(s.share), info: infoValues(s) });
 
   function infoValues(s) {
     const base = clone(cfg); // config.js already carries the saved details
@@ -1019,7 +1052,7 @@
     renderSite();
   }
   function renderSite() {
-    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderColors();
+    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderColors(); renderShareEditor();
     checkDirty();
   }
   function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
@@ -1047,7 +1080,7 @@
     if (currentTab === 'site' && siteTab === 'opening') showColorsPreview();
     if (currentTab !== 'site' || !roomForPreview.matches) return;
     const frame = $('[data-preview-frame]');
-    const url = siteTab === 'opening' || siteTab === 'music' ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
+    const url = ['opening', 'music', 'share'].includes(siteTab) ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
     if (force && frame.dataset.url === url) { frame.contentWindow.location.reload(); return; }
     if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
   }
@@ -1125,13 +1158,22 @@
     card.classList.add('is-busy');
     try {
       let image_data;
+      let cover; // the link's preview follows the cover photo
       if (file) { try { image_data = await shrink(file, 1800, 1_400_000); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); } }
       const saved = file
         ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data } })
         : await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
       site = { ...site, photos: saved.photos };
+      if (slot === 'hero1') {
+        if (file) cover = await cropPhoto(await createImageBitmap(file), .4);
+        const auto = cover
+          ? await api('/api/admin/site/photo', { method: 'POST', body: { slot: 'shareAuto', image_data: cover } })
+          : await api('/api/admin/site/photo/shareAuto', { method: 'DELETE' });
+        site = { ...site, photos: auto.photos };
+      }
       renderPhotos();
       renderHero();
+      renderShareEditor();
       renderTodo();
       updatePreview(true);
       toast(file ? 'Foto trocada no site' : 'Voltou a foto de exemplo');
@@ -1215,6 +1257,132 @@
     const url = `/conceitos/${defaultOpening}?embed&lang=pt`;
     if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
   }
+
+  /* the link's preview: the card WhatsApp shows. Same rules as lib/share.js. */
+  const shareValues = (s = {}) => {
+    const pair = (p) => ({ title: p?.title || '', text: p?.text || '' });
+    return { invite: { pt: pair(s.invite?.pt), en: pair(s.invite?.en), es: pair(s.invite?.es) }, site: pair(s.site), gifts: pair(s.gifts) };
+  };
+  let shareKind = 'invite';
+  let shareLang = 'pt';
+  const shareOwn = (kind, lang, from = draft.share) => (kind === 'invite' ? from.invite[lang] : from[kind]);
+  const shareBase = (kind, lang) => (kind === 'invite' ? site.shareDefaults.invite[lang] : site.shareDefaults[kind]);
+  function shareNow(kind, lang) {
+    const own = shareOwn(kind, lang);
+    const base = shareBase(kind, lang);
+    return { title: own.title.trim() || base.title, text: own.text.trim() || base.text };
+  }
+  const sharePhoto = () => site.photos.share || site.photos.shareAuto || site.photos.hero1 || '/img/site/share.jpg';
+  const linkCard = ({ title, text, image }) => h('div', { className: 'linkcard' },
+    h('img', { src: image, alt: '', width: 1200, height: 630 }),
+    h('div', { className: 'linkcard__text' }, h('b', { textContent: title }), h('span', { textContent: text }), h('small', { textContent: location.host })));
+
+  function photoButtons({ own, label, back, pick, reset }) {
+    const input = h('input', { type: 'file', accept: 'image/*', className: 'sr-only', 'aria-label': `Trocar ${label}` });
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      try { const photo = await askCrop(file); if (photo) await pick(photo); } catch (err) { toast(err.message); }
+    });
+    return h('div', { className: 'photo-buttons' }, h('label', { className: 'btn btn--sm' }, input, icon('image'), 'Trocar foto'),
+      own ? h('button', { className: 'btn btn--sm', type: 'button', onclick: reset }, icon('undo-2'), back) : null);
+  }
+
+  // 1200×630, the size every app asks for, and light enough for WhatsApp to show it large.
+  function cropPhoto(bitmap, at) {
+    const W = 1200, H = 630;
+    const scale = Math.max(W / bitmap.width, H / bitmap.height);
+    const w = W / scale, hh = H / scale;
+    const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, (bitmap.width - w) * at, (bitmap.height - hh) * at, w, hh, 0, 0, W, H);
+    let out = '';
+    for (const q of [0.86, 0.78, 0.68, 0.55]) { out = canvas.toDataURL('image/jpeg', q); if (out.length * 0.75 <= 290_000) break; }
+    return out;
+  }
+  async function askCrop(file) {
+    let bitmap;
+    try { bitmap = await createImageBitmap(file); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
+    const d = $('[data-crop]');
+    const img = $('[data-crop-img]');
+    const range = $('[data-crop-range]');
+    const frame = $('[data-crop-frame]');
+    const url = URL.createObjectURL(file);
+    const tall = bitmap.width / bitmap.height < 1200 / 630;
+    const fits = Math.abs(bitmap.width / bitmap.height - 1200 / 630) < 0.01;
+    const paint = () => { img.style.objectPosition = tall ? `50% ${range.value}%` : `${range.value}% 50%`; };
+    img.src = url;
+    range.value = tall ? 40 : 50;
+    $('.crop__move', d).hidden = fits;
+    paint();
+    range.oninput = paint;
+    frame.onpointerdown = (e) => {
+      if (fits) return;
+      frame.setPointerCapture(e.pointerId);
+      const box = frame.getBoundingClientRect();
+      const start = tall ? e.clientY : e.clientX;
+      const from = Number(range.value);
+      const scale = Math.max(box.width / bitmap.width, box.height / bitmap.height);
+      const spare = tall ? bitmap.height * scale - box.height : bitmap.width * scale - box.width;
+      frame.onpointermove = (m) => { range.value = from - (((tall ? m.clientY : m.clientX) - start) / spare) * 100; paint(); };
+      frame.onpointerup = frame.onpointercancel = () => { frame.onpointermove = null; };
+    };
+    d.showModal();
+    return new Promise((resolve) => {
+      let photo = null;
+      $('[data-crop-yes]').onclick = () => { photo = cropPhoto(bitmap, range.value / 100); d.close(); };
+      $('[data-crop-no]').onclick = () => d.close();
+      d.onclose = () => { URL.revokeObjectURL(url); img.removeAttribute('src'); resolve(photo); };
+    });
+  }
+
+  const paintShare = () => {
+    const now = shareNow(shareKind, shareLang);
+    const guest = { pt: 'Joana e família', en: 'John & Mary', es: 'Ana y familia' }[shareLang];
+    const named = (s) => s.replace(/\{nome\}/gi, shareKind === 'invite' ? guest : '');
+    $('[data-share-card]').replaceChildren(linkCard({ title: named(now.title), text: named(now.text), image: sharePhoto() }));
+  };
+  function renderShareEditor() {
+    if (!draft) return;
+    paintShare();
+    $('[data-share-langs]').hidden = shareKind !== 'invite';
+    const own = shareOwn(shareKind, shareLang);
+    const base = shareBase(shareKind, shareLang);
+    const field = (key, label, max, rows) => {
+      const id = `share-${key}`;
+      const input = h(rows ? 'textarea' : 'input', { id, maxLength: max, value: own[key] || base[key], autocomplete: 'off', ...(rows && { rows }) });
+      const mark = () => box.classList.toggle('is-own', Boolean(own[key]));
+      const undo = h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar “${label}” ao texto original`, onclick: () => { own[key] = ''; input.value = base[key]; mark(); paintShare(); checkDirty(); input.focus(); } }, icon('undo-2'), 'Texto original');
+      const box = h('div', { className: 'field text-field' }, h('div', { className: 'text-field__label' }, h('label', { htmlFor: id, style: 'font-weight:500;font-size:14px', textContent: label }), undo), input);
+      input.addEventListener('input', () => { const v = input.value.trim(); own[key] = v && v !== base[key] ? input.value : ''; mark(); paintShare(); checkDirty(); });
+      mark();
+      return box;
+    };
+    $('[data-share-fields]').replaceChildren(field('title', 'Título', 90), field('text', 'Texto', 200, 2),
+      ...(shareKind === 'invite' ? [h('p', { className: 'hint' }, 'Escreva ', h('code', { textContent: '{nome}' }), ' onde entra o nome do convite.')] : []));
+    $('[data-share-photo]').replaceChildren(photoButtons({
+      own: Boolean(site.photos.share), label: 'a foto da prévia', back: 'Usar a da capa',
+      pick: (image) => setSharePhoto(image), reset: () => setSharePhoto(null),
+    }));
+  }
+  async function setSharePhoto(image) {
+    try {
+      const saved = image
+        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot: 'share', image_data: image } })
+        : await api('/api/admin/site/photo/share', { method: 'DELETE' });
+      site = { ...site, photos: saved.photos };
+      renderShareEditor();
+      toast(image ? 'Foto da prévia trocada' : 'A prévia usa a foto da capa');
+    } catch (err) { toast(err.message); }
+  }
+  $$('input[name="share-kind"]').forEach((r) => r.addEventListener('change', () => { shareKind = r.value; renderShareEditor(); }));
+  $$('[data-share-lang]').forEach((b) => b.addEventListener('click', () => {
+    shareLang = b.dataset.shareLang;
+    $$('[data-share-lang]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    renderShareEditor();
+  }));
 
   /* music */
   let player = null;
@@ -1307,7 +1475,7 @@
   infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveSite(); });
 
   $('[data-site-discard]').addEventListener('click', async () => {
-    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, as cores, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, as cores, a prévia do link, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
     draft = editable(site);
     renderSite();
     sendColors();

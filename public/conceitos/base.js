@@ -17,9 +17,11 @@
   const slow = Math.max(1, Number(params.get('slow')) || 1);
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms * slow));
 
-  // el.animate() that keeps its end state and resolves when done (instant with reduced motion).
+  // el.animate() that keeps its end state (instant with reduced motion). play() gives the Animation
+  // itself, for a step that has to know where it is; anim() resolves when it's done.
+  const play = (el, keyframes, opts = {}) => el.animate(keyframes, { fill: 'forwards', ...opts, duration: reduced ? 1 : (opts.duration ?? 600) * slow, delay: reduced ? 0 : (opts.delay ?? 0) * slow });
   function anim(el, keyframes, opts = {}) {
-    const a = el.animate(keyframes, { fill: 'forwards', ...opts, duration: reduced ? 1 : (opts.duration ?? 600) * slow, delay: (opts.delay ?? 0) * slow });
+    const a = play(el, keyframes, opts);
     return a.finished.then(() => { try { a.commitStyles(); a.cancel(); } catch { /* element left the DOM */ } });
   }
 
@@ -293,5 +295,5 @@
     return invite;
   }
 
-  window.Convite = { ready, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
+  window.Convite = { ready, play, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
 })();

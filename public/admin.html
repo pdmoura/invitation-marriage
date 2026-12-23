@@ -52,6 +52,7 @@
     <symbol id="i-mail-open" viewBox="0 0 24 24"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></symbol>
     <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
     <symbol id="i-merge" viewBox="0 0 24 24"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></symbol>
+    <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
@@ -318,6 +319,7 @@
             <a href="#site/musica" data-site-tab="music"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg>Música</a>
             <a href="#site/data" data-site-tab="info"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Data e locais</a>
             <a href="#site/abertura" data-site-tab="opening"><svg class="i" aria-hidden="true"><use href="#i-mail-open"/></svg>Abertura</a>
+            <a href="#site/previa" data-site-tab="share"><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg>Prévia do link</a>
           </nav>
 
           <div class="studio__main">
@@ -391,6 +393,28 @@
                 <label class="field"><span>Em espanhol</span><input name="dressCode.es" maxlength="200"></label>
               </section>
             </form>
+
+            <div data-site-panel="share" hidden>
+              <div class="studio__intro"><h2>Prévia do link</h2><p>O cartão que aparece no WhatsApp quando vocês mandam um link. Cada convite também pode ter o seu.</p></div>
+              <section class="card form-card linkcard-edit" aria-label="Editar a prévia">
+                <fieldset class="choice"><legend>Qual link</legend><div>
+                  <label><input type="radio" name="share-kind" value="invite" checked><span>Convites</span></label>
+                  <label><input type="radio" name="share-kind" value="site"><span>Site</span></label>
+                  <label><input type="radio" name="share-kind" value="gifts"><span>Presentes</span></label>
+                </div></fieldset>
+                <div class="linkcard-edit__see" data-share-card aria-live="polite"></div>
+                <div class="linkcard-edit__photo" data-share-photo></div>
+                <div class="linkcard-edit__fields">
+                  <div class="tabs tabs--pill" role="tablist" aria-label="Idioma do convite" data-share-langs>
+                    <button type="button" role="tab" data-share-lang="pt" aria-selected="true">Português</button>
+                    <button type="button" role="tab" data-share-lang="en" aria-selected="false">English</button>
+                    <button type="button" role="tab" data-share-lang="es" aria-selected="false">Español</button>
+                  </div>
+                  <div data-share-fields></div>
+                </div>
+              </section>
+              <p class="hint">O WhatsApp guarda a prévia por um tempo: um link que já foi enviado pode continuar com a antiga.</p>
+            </div>
 
             <div data-site-panel="opening" hidden>
               <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. Vale para todos; dá para mudar em cada convite.</p></div>
@@ -509,6 +533,16 @@
         </details>
         <a class="link" data-edit-gifts target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a lista como este convidado</a>
         <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
+        <details class="fold" data-own-share>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg><span>Prévia do link</span><small data-own-share-state></small><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="fold__body">
+            <div data-own-share-card></div>
+            <div data-own-share-photo></div>
+            <label class="field"><span>Título</span><input name="share_title" maxlength="90" autocomplete="off"></label>
+            <label class="field"><span>Texto</span><textarea name="share_text" rows="2" maxlength="200"></textarea><small>Em branco, vale o texto geral.</small></label>
+            <input type="hidden" name="share_photo" value="">
+          </div>
+        </details>
         <label class="field"><span>Anotações de vocês</span><input name="notes" placeholder="Padrinhos, mesa 3…" autocomplete="off"></label>
         <p class="form-error" data-edit-error role="alert"></p>
       </div>
@@ -627,6 +661,18 @@
   </dialog>
 
   <!-- CONFIRM -->
+  <!-- CROP: the part of a photo that shows in the link's preview -->
+  <dialog class="sheet sheet--modal crop" data-crop aria-labelledby="t-crop">
+    <form method="dialog">
+      <header class="sheet__head"><h2 id="t-crop">Enquadrar a foto</h2></header>
+      <div class="sheet__body">
+        <div class="crop__frame" data-crop-frame><img alt="" draggable="false" data-crop-img></div>
+        <label class="crop__move"><span data-crop-label>Arraste a foto ou use a barra</span><input type="range" min="0" max="100" value="50" data-crop-range></label>
+      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-crop-no>Cancelar</button><button class="btn btn--primary" type="button" data-crop-yes>Usar esta foto</button></footer>
+    </form>
+  </dialog>
+
   <dialog class="sheet sheet--modal sheet--ask" data-ask role="alertdialog" aria-labelledby="t-ask" aria-describedby="d-ask">
     <form method="dialog">
       <div class="sheet__body">

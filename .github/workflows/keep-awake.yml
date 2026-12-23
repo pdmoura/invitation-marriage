@@ -1,0 +1,30 @@
+# Opens the official site's gift list once a day. That reads the database, so the free Supabase
+# project isn't paused for lack of use. If the site or the database is down, the run fails and
+# GitHub emails the repository's owner.
+name: Keep the database awake
+
+on:
+  schedule:
+    - cron: '17 11 * * *' # 08:17 in Brasília
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the gift list
+        run: |
+          # the free Render service may be asleep: give it time to start
+          curl --fail --silent --show-error --max-time 90 --retry 5 --retry-delay 20 --retry-all-errors \
+            https://casamento-pedro-e-sara.onrender.com/api/gifts > gifts.json
+          jq -e '.items | length > 0' gifts.json
+      - name: Keep this schedule on
+        # GitHub turns schedules off after 60 days without commits; enabling it again resets the count
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"

@@ -24,9 +24,13 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 - **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
 - **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
 
-**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
+**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site.
 
 **Its colours.** Under the openings, **Cores da abertura** has ready-made sets (Oliva, Terracota, Vinho, Marinho, Rosa antigo, Lavanda) and one picker per colour: background, envelope, paper, wax seal, buttons and ribbon. The preview changes while you choose; guests see it once you save. One palette serves the three openings (`public/conceitos/colors.js`): photographed pieces (linen, wax, satin) are repainted keeping their light and shade, and text colours follow on their own so everything stays readable.
+
+**The link's preview.** **Site → Prévia do link** edits the card WhatsApp shows under a link (title, text and photo) for the invitations (in each language, `{nome}` becomes the guest's name), the site and the gift list. One guest can have their own under **Convidados → (tap the guest) → Prévia do link**; empty fields follow the general one. Photos are cropped to 1200×630 in the browser. The server writes the tags into each page (`lib/share.js`). WhatsApp keeps a preview for a while, so links already sent may still show the old one.
+
+**Keeping the database awake.** `.github/workflows/keep-awake.yml` reads the gift list once a day, so the free Supabase project isn't paused. GitHub emails the repository's owner if a visit fails.
 
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 
@@ -77,7 +81,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
    - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos.
    - **Ordem**: move the parts of the site up or down, or switch one off.
    - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
-   - **Data e locais**, and **Abertura**.
+   - **Data e locais**, **Abertura**, and **Prévia do link**.
 
    On a wide screen a phone preview beside it shows the site as a guest sees it, refreshed on every save.
 
