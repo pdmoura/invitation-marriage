@@ -7,29 +7,18 @@
   <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
   <meta name="theme-color" content="#a6b3bc">
   <meta property="og:title" content="Pedro & Sara · 17.07.2027">
-  <meta property="og:description" content="Você está convidado · You're invited · Estás invitado">
+  <meta property="og:description" content="17 de julho de 2027 · Formosa, Goiás">
   <meta property="og:image" content="/img/site/hero.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/img/site/hero.jpg">
   <link rel="stylesheet" href="/styles.css">
-  <script>
-    // Decide before first paint whether to show the envelope (once per invite, per device).
-    (function () {
-      var m = location.pathname.match(/^\/c\/([a-z0-9]{4,20})/i);
-      var key = 'wedding-envelope-' + (m ? m[1] : 'site');
-      var seen = false;
-      try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
-      if (/[?&]noenvelope/.test(location.search)) seen = true;
-      if (!seen || /[?&]envelope(&|$)/.test(location.search)) document.documentElement.classList.add('show-intro');
-      document.documentElement.dataset.envelopeKey = key;
-    })();
-  </script>
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/music.js" defer></script>
 </head>
 <body>
   <!-- Reusable icons: one stroke weight, drawn for this page -->
@@ -43,38 +32,15 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-pix" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></symbol>
     <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13"/><path d="M3 10.5h18"/></symbol>
-    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></symbol>
   </svg>
-
-  <!-- ENVELOPE INTRO: tap once to open, tap again to read the invitation -->
-  <div class="intro" data-intro>
-    <p class="intro__to"><span data-i18n="intro.to">Para</span> <span data-intro-name>você</span></p>
-    <button class="env" type="button" data-intro-open aria-describedby="intro-hint">
-      <span class="env__back"></span>
-      <span class="env__letter">
-        <span class="ribbon ribbon--small" aria-hidden="true"></span>
-        <span class="env__letter-names"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span></span>
-        <span class="env__letter-date" data-short-date>17.07.2027</span>
-        <span class="env__letter-line" data-i18n="intro.letter">Temos a alegria de convidar você para o nosso casamento</span>
-      </span>
-      <span class="env__pocket"></span>
-      <span class="env__flap"></span>
-      <span class="env__seal" aria-hidden="true">P&amp;S</span>
-    </button>
-    <p class="intro__hint" id="intro-hint">
-      <svg class="intro__hand" aria-hidden="true"><use href="#i-hand"/></svg>
-      <span data-intro-hint data-i18n="intro.hint">Toque para abrir</span>
-    </p>
-    <button class="intro__skip" type="button" data-intro-skip data-i18n="intro.skip">Pular</button>
-  </div>
 
   <!-- NAV: a plain bar -->
   <header class="nav" data-nav>
     <a class="nav__brand" href="#top">P &amp; S</a>
     <nav class="nav__links" aria-label="Seções">
-      <a href="#o-dia" data-i18n="nav.day">O grande dia</a>
-      <a href="#presentes" data-i18n="nav.gifts">Presentes</a>
-      <a class="btn btn--accent btn--sm" href="#rsvp" data-i18n="nav.rsvp">Confirmar presença</a>
+      <a href="#o-dia" data-nav="day" data-i18n="nav.day">O grande dia</a>
+      <a href="#presentes" data-nav="gifts" data-i18n="nav.gifts">Presentes</a>
+      <a class="btn btn--accent btn--sm" href="#rsvp" data-nav="rsvp" data-guest-only data-i18n="nav.rsvp">Confirmar presença</a>
     </nav>
   </header>
 
@@ -90,16 +56,17 @@
           <p class="hero__date" data-short-date>17.07.2027</p>
           <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><br><span data-i18n="hero.where">Cerimônia às 16h · Formosa, Goiás</span></p>
           <p class="hero__count" data-countdown-line></p>
+          <a class="btn btn--accent btn--lg giftpage__cta" href="#presentes" data-i18n="giftpage.cta">Ver a lista</a>
           <nav class="actions" aria-label="Ações">
-            <a class="action" href="#rsvp">
+            <a class="action" href="#rsvp" data-nav="rsvp" data-guest-only>
               <span class="action__icon"><svg aria-hidden="true"><use href="#i-check"/></svg></span>
               <span data-i18n="action.rsvp">Confirmar presença</span>
             </a>
-            <a class="action" href="#presentes">
+            <a class="action" href="#presentes" data-nav="gifts">
               <span class="action__icon"><svg aria-hidden="true"><use href="#i-gift"/></svg></span>
               <span data-i18n="action.gifts">Lista de presentes</span>
             </a>
-            <a class="action" href="#o-dia">
+            <a class="action" href="#o-dia" data-nav="day">
               <span class="action__icon"><svg aria-hidden="true"><use href="#i-pin"/></svg></span>
               <span data-i18n="action.place">Local da cerimônia</span>
             </a>
@@ -107,32 +74,32 @@
         </div>
       </div>
       <figure class="hero__photo" aria-hidden="true">
-        <img src="/img/site/hero.jpg" alt="" class="is-on" fetchpriority="high" width="2000" height="1300">
-        <img src="/img/site/story-2.jpg" alt="" width="1300" height="1625" loading="lazy">
-        <img src="/img/site/rings.jpg" alt="" width="1300" height="1625" loading="lazy">
-        <img src="/img/site/story-3.jpg" alt="" width="1300" height="1625" loading="lazy">
+        <img data-photo="hero1" src="/img/site/hero.jpg" alt="" class="is-on" fetchpriority="high" width="2000" height="1300">
+        <img data-photo="hero2" src="/img/site/story-2.jpg" alt="" width="1300" height="1625" loading="lazy">
+        <img data-photo="hero3" src="/img/site/rings.jpg" alt="" width="1300" height="1625" loading="lazy">
+        <img data-photo="hero4" src="/img/site/story-3.jpg" alt="" width="1300" height="1625" loading="lazy">
       </figure>
     </section>
 
     <!-- LETTER from the couple, with photographs tipped in beside it -->
-    <section class="letter" id="historia" aria-labelledby="letter-title">
-      <figure class="tipped tipped--left" data-reveal><img src="/img/site/story-1.jpg" alt="" width="1300" height="1625" loading="lazy"><figcaption>2019</figcaption></figure>
+    <section class="letter" id="historia" data-section="letter" aria-labelledby="letter-title">
+      <figure class="tipped tipped--left" data-reveal><img data-photo="story1" src="/img/site/story-1.jpg" alt="" width="1300" height="1625" loading="lazy"><figcaption data-i18n="photo.cap1">2019</figcaption></figure>
       <article class="letter__sheet" data-reveal>
         <h2 id="letter-title" class="letter__title" data-i18n="letter.title">Uma carta para você</h2>
         <p data-i18n="letter.p1"></p>
         <p data-i18n="letter.p2"></p>
-        <p data-i18n="letter.p3"></p>
+        <p data-i18n="letter.p3" data-guest-only></p>
         <p class="letter__sign"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span></p>
-        <div class="letter__stub">
+        <div class="letter__stub" data-guest-only>
           <span data-rsvp-deadline-line></span>
           <a class="btn btn--accent" href="#rsvp" data-i18n="nav.rsvp">Confirmar presença</a>
         </div>
       </article>
-      <figure class="tipped tipped--right" data-reveal style="--d: 1"><img src="/img/site/story-2.jpg" alt="" width="1300" height="1625" loading="lazy"><figcaption>2022</figcaption></figure>
+      <figure class="tipped tipped--right" data-reveal style="--d: 1"><img data-photo="story2" src="/img/site/story-2.jpg" alt="" width="1300" height="1625" loading="lazy"><figcaption data-i18n="photo.cap2">2022</figcaption></figure>
     </section>
 
     <!-- THE DAY: cards that fold into spines -->
-    <section class="day" id="o-dia" aria-labelledby="day-title" data-deck>
+    <section class="day" id="o-dia" data-section="day" aria-labelledby="day-title" data-deck>
       <div class="day__stage">
         <h2 id="day-title" class="day__title" data-reveal data-day-title>17 de julho, em Formosa</h2>
         <div class="deck" data-deck-track>
@@ -143,7 +110,7 @@
             <p class="deck__text"><b data-bind="ceremony.place"></b><br><span data-bind="ceremony.address"></span></p>
             <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.map">Abrir no mapa</span></a>
           </div>
-            <figure class="deck__photo"><img src="/img/site/ceremony.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
+            <figure class="deck__photo"><img data-photo="ceremony" src="/img/site/ceremony.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
           <article class="deck__card deck__card--blush">
             <div class="deck__info">
@@ -152,7 +119,7 @@
             <p class="deck__text"><b data-bind="party.place"></b><br><span data-bind="party.address"></span></p>
             <a class="deck__link" data-href="party.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.map">Abrir no mapa</span></a>
           </div>
-            <figure class="deck__photo"><img src="/img/site/reception.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
+            <figure class="deck__photo"><img data-photo="reception" src="/img/site/reception.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
           <article class="deck__card deck__card--slate">
             <div class="deck__info">
@@ -161,7 +128,7 @@
             <p class="deck__text" data-dresscode></p>
             <button class="deck__link" type="button" data-add-calendar><span data-i18n="calendar.save">Salvar na agenda</span></button>
           </div>
-            <figure class="deck__photo"><img src="/img/site/toast.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
+            <figure class="deck__photo"><img data-photo="dress" src="/img/site/toast.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
           <article class="deck__card deck__card--paper">
             <div class="deck__info">
@@ -170,15 +137,15 @@
             <p class="deck__text" data-i18n="day.travelText"></p>
             <a class="deck__link" href="https://maps.google.com/?q=Formosa+GO" target="_blank" rel="noopener"><span data-i18n="day.route">Ver rota</span></a>
           </div>
-            <figure class="deck__photo"><img src="/img/gifts/passagens.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
+            <figure class="deck__photo"><img data-photo="travel" src="/img/gifts/passagens.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
         </div>
-        <p class="day__foot" data-i18n="day.foot">Domingo, dia 18, ainda estaremos por Formosa para um almoço tranquilo.</p>
+        <p class="day__foot" data-i18n="day.foot" data-guest-only>Domingo, dia 18, ainda estaremos por Formosa para um almoço tranquilo.</p>
       </div>
     </section>
 
     <!-- GIFTS: photo tiles with swing-tag strips (or one contribution card) -->
-    <section class="gifts" id="presentes" aria-labelledby="gifts-title">
+    <section class="gifts" id="presentes" data-section="gifts" aria-labelledby="gifts-title">
       <div class="gifts__head" data-gift-list>
         <h2 id="gifts-title" data-reveal data-i18n="gifts.title">Próxima parada: México</h2>
         <p class="gifts__lead" data-reveal style="--d: 1" data-i18n="gifts.lead"></p>
@@ -186,7 +153,7 @@
       <div class="tiles" data-gift-grid data-gift-list></div>
 
       <article class="contribution" data-gift-simple hidden>
-        <figure class="contribution__photo" data-reveal><img src="/img/site/mexico.jpg" alt="" width="1600" height="1100" loading="lazy"></figure>
+        <figure class="contribution__photo" data-reveal><img data-photo="mexico" src="/img/site/mexico.jpg" alt="" width="1600" height="1100" loading="lazy"></figure>
         <div class="contribution__card" data-reveal style="--d: 1">
           <h2 data-i18n="simple.title">Um presente para o nosso novo começo</h2>
           <p data-i18n="simple.text"></p>
@@ -197,14 +164,9 @@
     </section>
 
     <!-- RSVP: the reply card -->
-    <section class="reply" id="rsvp" aria-labelledby="reply-title">
+    <section class="reply" id="rsvp" data-section="rsvp" data-guest-only aria-labelledby="reply-title">
       <p class="reply__aside" data-reveal data-reply-aside></p>
       <div class="reply__card" data-reveal style="--d: 1">
-        <div data-rsvp="nolink">
-          <h2 id="reply-title" data-i18n="rsvp.nolinkTitle">Use o seu link pessoal</h2>
-          <p data-i18n="rsvp.nolinkText"></p>
-          <a class="btn btn--ink btn--lg btn--block" data-whatsapp-help target="_blank" rel="noopener" data-i18n="rsvp.nolinkCta"></a>
-        </div>
         <div data-rsvp="pending" hidden>
           <h2 data-invite-name></h2>
           <div class="seats" data-seats aria-hidden="true"></div>
@@ -235,7 +197,7 @@
     <div class="back__card">
       <div class="back__message">
         <h2 data-i18n="footer.title">Até dia 17</h2>
-        <p data-i18n="footer.text"></p>
+        <p data-i18n="footer.text" data-guest-only></p>
         <p class="back__langs" data-langs><button type="button" data-lang="pt">Português</button><button type="button" data-lang="en">English</button><button type="button" data-lang="es">Español</button></p>
       </div>
       <div class="back__address">
@@ -254,8 +216,8 @@
         </div>
         <a data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.ceremony">Cerimônia</span> · <span data-bind="ceremony.place"></span></a>
         <a data-href="party.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.reception">Recepção</span> · <span data-bind="party.place"></span></a>
-        <a data-whatsapp-couple target="_blank" rel="noopener">WhatsApp</a>
-        <button type="button" data-reopen data-i18n="footer.reopen">Abrir o envelope de novo</button>
+        <a data-whatsapp-couple data-guest-only target="_blank" rel="noopener">WhatsApp</a>
+        <a data-reopen data-i18n="footer.reopen" hidden>Abrir o convite de novo</a>
       </div>
       <p class="back__imprint"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span> · <span data-short-date>17.07.2027</span> · Formosa, Goiás · <span data-i18n="footer.photos">Fotos: Unsplash</span></p>
     </div>
@@ -282,7 +244,7 @@
         <div class="field" data-donate-amount-row hidden>
           <span data-i18n="donate.amount">Valor do presente</span>
           <div class="amounts" data-amounts></div>
-          <label class="money-input"><span>R$</span><input type="number" inputmode="decimal" min="10" step="1" data-i18n-ph="donate.other" data-donate-amount aria-label="R$"></label>
+          <label class="money-input"><span data-donate-symbol>R$</span><input type="number" inputmode="decimal" min="10" step="1" data-i18n-ph="donate.other" data-donate-amount aria-label="Outro valor"></label>
         </div>
         <label class="field"><span data-i18n="donate.name">Seu nome</span><input name="name" autocomplete="name" data-i18n-ph="donate.namePh" required></label>
         <label class="field"><span data-i18n="donate.message">Recadinho (opcional)</span><textarea name="message" rows="2" maxlength="450" data-i18n-ph="donate.messagePh"></textarea></label>

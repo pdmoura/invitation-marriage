@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conceitos de abertura · Pedro &amp; Sara</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: 'EB Garamond', Georgia, serif; color: #23231f; background: #ecebe5; -webkit-font-smoothing: antialiased; }
+    header { max-width: 1240px; margin: 0 auto; padding: 48px 24px 8px; }
+    header p.kicker { margin: 0; letter-spacing: .3em; text-transform: uppercase; font-size: 13px; color: #6b6d63; }
+    h1 { margin: 6px 0 10px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: clamp(40px, 6vw, 64px); line-height: .95; }
+    header .lead { max-width: 62ch; font-size: 19px; line-height: 1.45; margin: 0; }
+    header .lead a { color: #2c3620; }
+    .grid { max-width: 1240px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 36px 28px; }
+    .concept { display: grid; gap: 14px; align-content: start; }
+    .phone {
+      position: relative;
+      width: 330px;
+      height: 690px;
+      margin: 0 auto;
+      border-radius: 38px;
+      padding: 12px;
+      background: #1b1b19;
+      box-shadow: 0 30px 60px -30px rgb(0 0 0 / .55), inset 0 0 0 2px #3a3a36;
+    }
+    .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 28px; background: #a6b3bc; display: block; }
+    .concept h2 { margin: 0; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 30px; letter-spacing: .02em; }
+    .concept h2 span { color: #8a8b80; margin-right: 6px; }
+    .concept p { margin: 0; font-size: 17px; line-height: 1.45; color: #45473e; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tags span { font-size: 13px; padding: 3px 9px; border: 1px solid #c9c8bf; border-radius: 99px; color: #55574d; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .actions a, .actions button {
+      font: inherit; font-size: 16px; padding: 9px 14px; border: 1px solid #23231f; background: none; color: inherit; text-decoration: none; cursor: pointer; border-radius: 2px;
+    }
+    .actions a.primary { background: #2c3620; border-color: #2c3620; color: #efece2; }
+    .rec { max-width: 1240px; margin: 0 auto; padding: 0 24px 72px; }
+    .rec div { border-top: 1px solid #cfcec5; padding-top: 22px; max-width: 70ch; font-size: 18px; line-height: 1.5; }
+    .rec h3 { margin: 0 0 6px; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; }
+    @media (max-width: 400px) { .phone { width: 100%; height: 640px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="kicker">Pedro &amp; Sara · branch research</p>
+    <h1>Três jeitos de abrir o convite</h1>
+    <p class="lead">Cada conceito abre com o nome de quem recebeu o link, mostra a data e o lugar logo em seguida, e pede a confirmação num toque. Depois vêm o Pix, a agenda e o site completo. Toque nos celulares para ver a animação. Os conceitos usam o convite de teste <em>Joana e família</em>; troque <code>?c=</code> no endereço por qualquer código do <a href="/admin">painel</a>.</p>
+  </header>
+
+  <main class="grid">
+    <section class="concept">
+      <div class="phone"><iframe src="/conceitos/envelope?c=joana" title="Conceito A: envelope com lacre" loading="lazy"></iframe></div>
+      <h2><span>A</span>Envelope com lacre</h2>
+      <p>O mais clássico. Quebra o lacre de cera, a aba sobe mostrando o forro de ipês, a carta sai do envelope e se desdobra em três partes: os nomes, depois data e locais, por fim a resposta.</p>
+      <div class="tags"><span>mesma identidade do site atual</span><span>~4 s</span><span>3D</span></div>
+      <div class="actions"><a class="primary" href="/conceitos/envelope?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="0">Rever</button></div>
+    </section>
+
+    <section class="concept">
+      <div class="phone"><iframe src="/conceitos/fita?c=joana" title="Conceito B: fita e papel vegetal" loading="lazy"></iframe></div>
+      <h2><span>B</span>Fita e papel vegetal</h2>
+      <p>Um cartão inteiro, já com tudo, coberto por papel vegetal e amarrado com fita de cetim e etiqueta com o nome. Um toque desfaz o laço e o vegetal levanta. O mais rápido e o que melhor cabe em telas pequenas.</p>
+      <div class="tags"><span>tons do cerrado</span><span>~2,5 s</span><span>leve</span></div>
+      <div class="actions"><a class="primary" href="/conceitos/fita?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="1">Rever</button></div>
+    </section>
+
+    <section class="concept">
+      <div class="phone"><iframe src="/conceitos/postal?c=joana" title="Conceito C: postal do cerrado" loading="lazy"></iframe></div>
+      <h2><span>C</span>Postal do cerrado</h2>
+      <p>A foto de vocês dois como um cartão-postal, com selo de ipê e carimbo de Formosa. Um toque vira o postal na mão e o verso traz data, locais e a resposta. Fica lindo com uma foto de verdade de vocês.</p>
+      <div class="tags"><span>foto em destaque</span><span>~1,5 s</span><span>noturno</span></div>
+      <div class="actions"><a class="primary" href="/conceitos/postal?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="2">Rever</button></div>
+    </section>
+  </main>
+
+  <section class="rec">
+    <div>
+      <h3>Em todos os três</h3>
+      <p>A resposta é para o número exato de lugares reservados no painel. “Pular” abre direto na carta aberta. Para quem desligou as animações no celular, a carta abre na hora, sem movimento. O Pix gera um QR Code com a chave dos noivos e o valor escolhido, com “copia e cola”. O aviso “Já fiz o Pix” aparece no painel para vocês conferirem no banco.</p>
+    </div>
+  </section>
+
+  <script>
+    document.querySelectorAll('[data-replay]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('iframe')[b.dataset.replay].contentWindow.postMessage('replay', location.origin);
+    }));
+  </script>
+</body>
+</html>

@@ -2,117 +2,271 @@
   const cfg = window.WEDDING;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const brl = (cents) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
-  const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const people = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+  const usd = (cents) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  const people = (n) => `${n} ${Number(n) === 1 ? 'pessoa' : 'pessoas'}`;
+  const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const phoneFmt = (digits) => {
     const m = String(digits).match(/^55(\d{2})(\d{4,5})(\d{4})$/);
     return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${digits}`;
   };
+  const sum = (list, pick) => list.reduce((n, x) => n + Number(pick(x) || 0), 0);
 
-  // Small DOM builder: h('td', { className: 'x' }, 'text', childNode)
+  // Small DOM builder: h('li', { className: 'x' }, 'text', childNode)
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
       if (k === 'dataset') Object.assign(el.dataset, v);
+      else if (k === 'style') el.style.cssText = v;
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k.includes('-')) { if (v !== null && v !== undefined) el.setAttribute(k, v); }
       else if (v !== undefined && v !== null && v !== false) el[k] = v;
     }
     for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c);
     return el;
   }
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(name, cls = '') {
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', `i ${name === 'whatsapp' || name === 'pix' ? 'i--brand' : ''} ${cls}`.replace(/\s+/g, ' ').trim());
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+  // Staggered entrance, only when a list first shows (never while typing in the search).
+  function animateList(el) {
+    if (!el || reduced) return;
+    [...el.children].forEach((c, i) => c.style.setProperty('--i', i));
+    el.classList.remove('is-animating');
+    void el.offsetWidth;
+    el.classList.add('is-animating');
+    clearTimeout(el._anim);
+    el._anim = setTimeout(() => el.classList.remove('is-animating'), 800);
+  }
 
+  // A popover, so it also shows above an open sheet. `action` = { label, run } for "Desfazer".
   let toastTimer;
-  function toast(text) {
+  function toast(text, action) {
     const el = $('[data-toast]');
-    el.textContent = text;
-    el.classList.add('show');
+    const btn = $('[data-toast-action]');
+    $('[data-toast-text]').textContent = text;
+    btn.hidden = !action;
+    if (action) { btn.textContent = action.label; btn.onclick = () => { el.hidePopover(); action.run(); }; }
+    if (el.matches(':popover-open')) el.hidePopover();
+    el.showPopover();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => { if (el.matches(':popover-open')) el.hidePopover(); }, action ? 6000 : 3200);
   }
 
   async function api(path, { method = 'GET', body } = {}) {
-    const res = await fetch(path, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-    if (res.status === 401 && path !== '/api/admin/login') { show('login'); throw new Error('Faça login.'); }
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+      });
+    } catch { throw new Error('Sem conexão. Confira a internet e tente de novo.'); }
+    if (res.status === 401 && path !== '/api/admin/login') { show('login'); throw new Error('Entre de novo com a senha.'); }
     if (res.status === 204) return null;
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Algo deu errado.');
+    if (!res.ok) throw new Error(data.error || 'Algo deu errado. Tente de novo.');
     return data;
   }
 
   const couple = `${cfg.couple.first} & ${cfg.couple.second}`;
   $$('[data-couple]').forEach((el) => (el.textContent = couple));
+  const weddingDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(cfg.date));
+  const days = Math.ceil((new Date(cfg.date) - Date.now()) / 864e5);
+  $('[data-hero-date]').textContent = [weddingDay, cfg.cityShort].filter(Boolean).join(' · ');
+  $('[data-hero-title]').textContent = days > 1 ? `Faltam ${days} dias` : days === 1 ? 'É amanhã!' : days === 0 ? 'É hoje!' : couple;
+  $('[data-days]').textContent = days > 1 ? `Faltam ${days} dias` : weddingDay;
 
   function show(view) {
+    if (view === 'login') { $$('dialog[open]').forEach((d) => d.close()); if ($('[data-toast]').matches(':popover-open')) $('[data-toast]').hidePopover(); }
     $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
   }
 
+  // Count a number up from its last value.
+  function countTo(el, value, format = String) {
+    const from = Number(el.dataset.v || 0);
+    el.dataset.v = value;
+    if (reduced || from === value) { el.textContent = format(value); return; }
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 600));
+      el.textContent = format(Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1 && Number(el.dataset.v) === value) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* ---------------- sheets: open, close with a guard for unsaved edits, confirm ---------------- */
+  const snapshot = (dialog) => JSON.stringify([...new FormData($('form', dialog))].filter(([, v]) => typeof v === 'string'));
+  function openSheet(dialog, focusEl) {
+    dialog.showModal();
+    const body = $('.sheet__body', dialog);
+    if (body) body.scrollTop = 0;
+    dialog._touched = false;
+    dialog._snap = snapshot(dialog);
+    if (focusEl && matchMedia('(hover: hover)').matches) focusEl.focus();
+  }
+  async function closeSheet(dialog) {
+    const dirty = dialog._touched || (dialog._snap !== undefined && dialog._snap !== snapshot(dialog));
+    if (dirty && !(await ask({ title: 'Descartar o que você mudou?', text: 'As alterações desta tela ainda não foram salvas.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    dialog.close();
+  }
+  function ask({ title, text = '', yes = 'Confirmar', no = 'Cancelar', danger = false }) {
+    const d = $('[data-ask]');
+    $('[data-ask-title]').textContent = title;
+    $('[data-ask-text]').textContent = text;
+    $('[data-ask-no]').textContent = no;
+    const btn = $('[data-ask-yes]');
+    btn.textContent = yes;
+    btn.className = `btn ${danger ? 'btn--solid-danger' : 'btn--primary'}`;
+    d.returnValue = '';
+    d.showModal();
+    return new Promise((resolve) => d.addEventListener('close', () => resolve(d.returnValue === 'yes'), { once: true }));
+  }
+  $$('dialog.sheet:not([data-ask])').forEach((d) => {
+    // Only a press that starts on the backdrop closes it (not a text selection that ends outside).
+    let pressed = false;
+    d.addEventListener('pointerdown', (e) => { pressed = e.target === d; });
+    d.addEventListener('click', (e) => { if (e.target === d && pressed) closeSheet(d); });
+    d.addEventListener('cancel', (e) => { if (e.target === d) { e.preventDefault(); closeSheet(d); } });
+    $$('[data-close]', d).forEach((b) => b.addEventListener('click', () => closeSheet(d)));
+  });
+  $$('.stepper').forEach((s) => $$('[data-step]', s).forEach((b) => b.addEventListener('click', () => {
+    const input = $('input', s);
+    input.value = Math.min(Number(input.max), Math.max(Number(input.min), (Number(input.value) || 0) + Number(b.dataset.step)));
+  })));
+  // Runs a save with its button locked, so a double tap never saves twice.
+  async function busy(btn, run) {
+    if (btn?.disabled) return;
+    if (btn) btn.disabled = true;
+    try { await run(); } finally { if (btn) btn.disabled = false; }
+  }
+
   /* ---------------- login ---------------- */
-  $('[data-login-form]').addEventListener('submit', async (e) => {
+  $('[data-login-form]').addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const err = $('[data-login-error]');
     err.textContent = '';
-    try {
-      await api('/api/admin/login', { method: 'POST', body: { password: form.password.value } });
-      form.reset();
-      await boot();
-    } catch (error) {
-      err.textContent = error.message;
-    }
+    busy(e.submitter, async () => {
+      try {
+        await api('/api/admin/login', { method: 'POST', body: { password: form.password.value } });
+        form.reset();
+        await boot();
+      } catch (error) { err.textContent = error.message; form.password.select(); }
+    });
   });
-  $('[data-logout]').addEventListener('click', async () => {
+  $('[data-show-password]').addEventListener('click', (e) => {
+    const input = $('[data-login-form]').password;
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    e.currentTarget.setAttribute('aria-pressed', String(!showing));
+    e.currentTarget.setAttribute('aria-label', showing ? 'Mostrar a senha' : 'Esconder a senha');
+    e.currentTarget.replaceChildren(icon(showing ? 'eye' : 'eye-off'));
+  });
+  $$('[data-logout]').forEach((b) => b.addEventListener('click', async () => {
     await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
     show('login');
-  });
+  }));
 
-  /* ---------------- tabs ---------------- */
-  $$('[data-tab]').forEach((tab) =>
-    tab.addEventListener('click', () => {
-      $$('[data-tab]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      $$('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
-    }),
-  );
+  /* ---------------- sections live in the URL (#convidados, #site/fotos): back, reload and links work ---------------- */
+  const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site' };
+  const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite' };
+  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', abertura: 'opening' };
+  const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [] };
+  let currentTab = null;
+  function route() {
+    const [first, second] = decodeURIComponent(location.hash.slice(1)).split('/');
+    const key = TABS[first] || 'board';
+    if (key !== currentTab) {
+      currentTab = key;
+      $$('[data-tab]').forEach((t) => { if (t.dataset.tab === key) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+      $$('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== key;
+        p.classList.toggle('is-entering', !p.hidden && !reduced);
+      });
+      document.title = `${TITLE[key]} · ${couple}`;
+      window.scrollTo(0, 0);
+      ENTER[key].forEach((sel) => animateList($(sel)));
+      if (key !== 'invites' && selecting) setSelecting(false);
+    }
+    if (key === 'site') openSiteTab(SITE_TABS[second] || 'texts');
+    checkDirty();
+  }
+  addEventListener('hashchange', route);
+  $('[data-skip]').addEventListener('click', (e) => { e.preventDefault(); $('#conteudo').focus(); });
+  $$('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.goFilter) setFilter(b.dataset.goFilter);
+    location.hash = Object.keys(TABS).find((k) => TABS[k] === b.dataset.go);
+  }));
 
-  /* ---------------- summary ---------------- */
+  /* ---------------- numbers ---------------- */
+  let money = null;
+  // Segmented bar: parts sized by value.
+  function split(attr, values) {
+    for (const [key, v] of Object.entries(values)) {
+      const el = $(`[data-${attr}="${key}"]`);
+      el.style.flexGrow = v;
+      el.classList.toggle('is-on', v > 0);
+      el.hidden = !v;
+    }
+  }
+  const meter = (key, k) => { $(`[data-meter="${key}"]`).style.transform = `translateX(${-100 + Math.min(1, k || 0) * 100}%)`; };
   async function loadSummary() {
     const { invites: i, money: m } = await api('/api/admin/summary');
-    const set = (key, value) => { const el = $(`[data-s="${key}"]`); if (el) el.textContent = value; };
-    set('confirmedPeople', i.confirmedPeople);
-    set('seats', i.seats);
-    set('confirmedInvites', i.confirmedInvites);
-    set('pendingSeats', i.pendingSeats);
-    set('declinedSeats', i.declinedSeats);
+    money = m;
+    const set = (key, value) => $$(`[data-s="${key}"]`).forEach((el) => (el.textContent = value));
+    const count = (key, value, f) => countTo($(`[data-s="${key}"]`), value, f);
+    count('confirmedPeople', i.confirmedPeople);
+    count('pendingSeats', i.pendingSeats);
+    count('opened', i.opened);
+    count('received', m.receivedCents, brl);
+    set('seats', people(i.seats));
     set('total', i.total);
-    set('opened', i.opened);
-    set('pendingInvites', i.pendingInvites);
-    set('received', brl(m.receivedCents));
-    set('card', brl(m.cardCents));
-    set('pix', brl(m.pixCents));
-    set('manual', brl(m.manualCents));
+    set('pendingText', i.pendingInvites ? `em ${plural(i.pendingInvites, 'convite', 'convites')}` : 'Todos responderam');
+    set('giftsText', m.giftsCount ? plural(m.giftsCount, 'presente', 'presentes') : 'Nenhum presente ainda');
+    meter('yes', i.confirmedPeople / i.seats);
+    meter('opened', i.opened / i.total);
+    split('split-part', { yes: i.confirmedPeople, pending: i.pendingSeats, no: i.declinedSeats });
+    $('[data-split]').setAttribute('aria-label', `${i.confirmedPeople} pessoas vão, ${i.pendingSeats} ainda não responderam, ${i.declinedSeats} não vão`);
+    set('received2', brl(m.receivedCents));
+    set('card', brl(m.cardCents)); set('pix', brl(m.pixCents)); set('manual', brl(m.manualCents));
+    split('money-part', { card: m.cardCents, pix: m.pixCents, manual: m.manualCents });
     set('pendingPix', brl(m.pendingPixCents));
-    set('pendingPixText', m.pendingPixCount
-      ? `${m.pendingPixCount} ${m.pendingPixCount === 1 ? 'aviso' : 'avisos'} de Pix — confira no app do banco`
-      : 'Nenhum aviso de Pix pendente');
-    const pct = (n) => (i.seats ? `${Math.min(100, (n / i.seats) * 100)}%` : '0%');
-    $('[data-bar="yes"]').style.width = pct(i.confirmedPeople);
-    $('[data-bar="no"]').style.width = pct(i.declinedSeats);
+    set('pendingPixText', m.pendingPixCount ? `${plural(m.pendingPixCount, 'aviso', 'avisos')}. Confira no app do banco e confirme abaixo.` : 'Nenhum aviso esperando.');
+    $('[data-pending-card]').classList.toggle('is-on', m.pendingPixCount > 0);
+    $('[data-count="gifts"]').textContent = m.pendingPixCount || '';
   }
 
-  /* ---------------- invites ---------------- */
+  /* ---------------- guests ---------------- */
   let invites = [];
+  let gifts = [];
   let filter = 'all';
   let search = '';
+  let sort = 'recent';
+  let selecting = false;
+  const selected = new Set(); // invite ids ticked to be merged
+  const joinNames = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] || '');
+  const initials = (name) => {
+    const words = String(name).replace(/^(fam[ií]lia|tio|tia|vó|vô|vo|dona|seu)\s+/i, '').split(/\s+|&/).filter((w) => w && !/^(e|y|and|de|da|do|dos|das)$/i.test(w));
+    return ((words[0]?.[0] || '') + (words[1]?.[0] || '')).toUpperCase() || '·';
+  };
+  const tone = (s) => [...String(s)].reduce((n, c) => n + c.charCodeAt(0), 0) % 5;
 
   // WhatsApp message in the invite's language.
-  const LANG_INFO = { pt: { flag: '🇧🇷', locale: 'pt-BR' }, en: { flag: '🇺🇸', locale: 'en-US' }, es: { flag: '🇪🇸', locale: 'es-ES' } };
+  const LANG_INFO = { pt: { name: 'Português', locale: 'pt-BR' }, en: { name: 'English', locale: 'en-US' }, es: { name: 'Español', locale: 'es-ES' } };
   function inviteMessage(inv) {
     const lang = LANG_INFO[inv.lang] ? inv.lang : 'pt';
     const date = new Intl.DateTimeFormat(LANG_INFO[lang].locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(cfg.date));
@@ -124,203 +278,1064 @@
     }[lang];
     return [...msg, inv.link].join('\n');
   }
+  // Gentle nudge for people who haven't answered yet, in their language.
+  function reminderMessage(inv) {
+    const lang = LANG_INFO[inv.lang] ? inv.lang : 'pt';
+    const deadline = new Intl.DateTimeFormat(LANG_INFO[lang].locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(cfg.rsvpDeadline));
+    const msg = {
+      pt: [`Oi, ${inv.name}! 😊`, `Passando para lembrar de confirmar presença no casamento de ${couple} até ${deadline}. É um toque só:`],
+      en: [`Hi ${inv.name}! 😊`, `Just a reminder to RSVP for ${couple}'s wedding by ${deadline}. It takes one tap:`],
+      es: [`¡Hola, ${inv.name}! 😊`, `Te recordamos confirmar tu asistencia a la boda de ${couple} antes del ${deadline}. Es un solo toque:`],
+    }[lang];
+    return [...msg, inv.link].join('\n');
+  }
+  const waLink = (inv, text) => `https://wa.me/${inv.phone || ''}?text=${encodeURIComponent(text)}`;
 
   async function copy(text, msg) {
     try { await navigator.clipboard.writeText(text); toast(msg); } catch { prompt('Copie:', text); }
   }
+  const needsNudge = (inv) => inv.status === 'pending' && inv.opened_at;
 
-  function statusBadge(inv) {
-    if (inv.status === 'yes') return h('span', { className: 'badge badge--yes', textContent: `✓ ${people(inv.confirmed_count)}` });
-    if (inv.status === 'no') return h('span', { className: 'badge badge--no', textContent: 'Não vai' });
-    return h('span', { className: 'badge badge--pending', textContent: 'Aguardando' });
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); } catch {
+      // http or an old browser: copy through a temporary field
+      const area = h('textarea', { value: text, style: 'position:fixed;opacity:0' });
+      ($('dialog[open]') || document.body).append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    toast(msg);
+  }
+
+  const ago = (iso) => {
+    if (!iso) return '';
+    const day = (d) => new Date(d).toLocaleDateString('en-CA');
+    const d = Math.round((new Date(day(Date.now())) - new Date(day(iso))) / 864e5);
+    return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`;
+  };
+  const activity = (inv) => (inv.status !== 'pending' && inv.responded_at ? `Respondeu ${ago(inv.responded_at)}` : inv.opened_at ? `Abriu ${ago(inv.opened_at)}` : 'Ainda não abriu');
+  const LANG_NAME = { pt: 'Português', en: 'Inglês', es: 'Espanhol' };
+
+  function statusPill(inv) {
+    if (inv.status === 'yes') return h('span', { className: 'pill pill--yes' }, icon('check'), 'Vai');
+    if (inv.status === 'no') return h('span', { className: 'pill pill--no' }, icon('x'), 'Não vai');
+    return h('span', { className: 'pill pill--pending' }, icon('clock'), 'Aguardando');
+  }
+  const avatar = (name) => h('span', { className: 'avatar', dataset: { tone: tone(name) }, 'aria-hidden': 'true' }, h('span', { textContent: initials(name) }), icon('check'));
+
+  const FILTERS = {
+    all: () => true,
+    yes: (i) => i.status === 'yes',
+    pending: (i) => i.status === 'pending',
+    no: (i) => i.status === 'no',
+    unopened: (i) => !i.opened_at,
+  };
+  const SORTS = {
+    recent: () => 0, // the server already sends the newest first
+    name: (a, b) => a.name.localeCompare(b.name, 'pt'),
+    answer: (a, b) => String(b.responded_at || '').localeCompare(String(a.responded_at || '')),
+    seats: (a, b) => b.seats - a.seats,
+  };
+  const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  function toggleSelect(inv) {
+    if (selected.has(inv.id)) selected.delete(inv.id); else selected.add(inv.id);
+    renderInvites();
+    $(`[data-invite-rows] [data-id="${inv.id}"] .inv__who`)?.focus({ preventScroll: true });
   }
 
   function renderInvites() {
-    const q = search.toLowerCase();
-    const rows = invites.filter((inv) => {
-      if (filter === 'unopened' ? inv.opened_at : filter !== 'all' && inv.status !== filter) return false;
-      return !q || [inv.name, inv.phone, inv.notes].some((v) => String(v || '').toLowerCase().includes(q));
-    });
-    const tbody = $('[data-invite-rows]');
-    tbody.replaceChildren(
-      ...rows.map((inv) =>
-        h('tr', {},
-          h('td', {},
-            h('div', { className: 'cell-title', textContent: inv.name }),
-            h('div', { className: 'cell-sub', textContent: inv.phone ? phoneFmt(inv.phone) : 'sem WhatsApp' })),
-          h('td', { dataset: { label: 'Pessoas' }, textContent: inv.seats }),
-          h('td', { dataset: { label: 'Idioma' }, textContent: `${(LANG_INFO[inv.lang] || LANG_INFO.pt).flag} ${(inv.lang || 'pt').toUpperCase()}` }),
-          h('td', { dataset: { label: 'Presentes' }, textContent: inv.gift_mode === 'simple' ? '💛 Só contribuição' : '🎁 Lista' }),
-          h('td', { dataset: { label: 'Resposta' } },
-            statusBadge(inv),
-            h('div', { className: 'cell-sub', textContent: inv.opened_at ? '👀 abriu o convite' : 'ainda não abriu' })),
-          h('td', { dataset: { label: 'Observações' }, className: inv.notes ? '' : 'cell-sub', textContent: inv.notes || '—' }),
-          h('td', { dataset: { label: 'Presentes' }, className: 'money', textContent: inv.gift_cents ? brl(inv.gift_cents) : '—' }),
-          h('td', {},
-            h('div', { className: 'actions' },
-              h('button', { className: 'act', type: 'button', textContent: 'Copiar link', onclick: () => copy(inv.link, 'Link copiado!') }),
-              h('a', {
-                className: 'act act--wa', target: '_blank', rel: 'noopener', textContent: 'Enviar no WhatsApp',
-                href: `https://wa.me/${inv.phone || ''}?text=${encodeURIComponent(inviteMessage(inv))}`,
-              }),
-              h('button', { className: 'act', type: 'button', textContent: 'Editar', onclick: () => editInvite(inv) }),
-              h('button', {
-                className: 'act act--danger', type: 'button', textContent: 'Excluir',
-                onclick: async () => {
-                  if (!confirm(`Excluir o convite de ${inv.name}?`)) return;
-                  await api(`/api/admin/invites/${inv.id}`, { method: 'DELETE' });
-                  toast('Convite excluído');
-                  refresh();
-                },
-              }))),
-        ),
-      ),
-    );
+    const q = plain(search);
+    const digits = search.replace(/\D/g, '');
+    const rows = invites
+      .filter((inv) => FILTERS[filter](inv) && (!q || [inv.name, inv.notes, inv.guest_names].some((v) => plain(v).includes(q)) || (digits.length > 2 && String(inv.phone || '').includes(digits))))
+      .sort(SORTS[sort]);
+    const list = $('[data-invite-rows]');
+    list.classList.toggle('is-selecting', selecting);
+    list.replaceChildren(...rows.map((inv) => {
+      const open = () => (selecting ? toggleSelect(inv) : editInvite(inv));
+      const extra = [
+        inv.currency === 'USD' ? h('span', {}, icon('circle-dollar-sign'), 'Em dólar') : null,
+        inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço próprio', 'preços próprios')) : null,
+        inv.gift_cents ? h('span', {}, icon('gift'), `Deu ${brl(inv.gift_cents)}`) : null,
+      ].filter(Boolean);
+      return h('li', {
+        className: `inv${selected.has(inv.id) ? ' is-picked' : ''}`, dataset: { id: inv.id },
+        onclick: (e) => { if (!e.target.closest('a, button')) open(); },
+      },
+      h('button', { className: 'inv__who', type: 'button', onclick: open, 'aria-pressed': selecting ? String(selected.has(inv.id)) : null },
+        avatar(inv.name),
+        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: [joinNames(inv.guests || []), inv.notes].filter(Boolean).join(' · ') || (inv.phone ? phoneFmt(inv.phone) : '') }),
+          extra.length ? h('span', { className: 'inv__extra' }, extra) : null)),
+      h('span', { className: 'inv__status' }, statusPill(inv)),
+      h('div', { className: 'inv__info' },
+        h('span', { className: 'inv__cell', title: people(inv.seats) }, icon('users'), inv.status === 'yes' && inv.confirmed_count !== inv.seats ? `${inv.confirmed_count} de ${inv.seats}` : inv.seats),
+        h('span', { className: 'inv__cell' }, `${LANG_NAME[inv.lang] || 'Português'}, ${inv.gift_mode === 'simple' ? 'contribuição' : 'lista'}`),
+        h('span', { className: 'inv__cell' }, icon(inv.status !== 'pending' && inv.responded_at ? 'reply' : inv.opened_at ? 'eye' : 'eye-off'), activity(inv))),
+      h('div', { className: 'inv__act' },
+        h('a', { className: 'btn btn--wa-soft', target: '_blank', rel: 'noopener', href: waLink(inv, needsNudge(inv) ? reminderMessage(inv) : inviteMessage(inv)), 'aria-label': `${needsNudge(inv) ? 'Lembrar' : 'Enviar convite para'} ${inv.name} no WhatsApp` }, icon('whatsapp'), needsNudge(inv) ? 'Lembrar' : 'Enviar'),
+        h('button', { className: 'btn', type: 'button', 'aria-label': `Copiar o link de ${inv.name}`, onclick: () => copy(inv.link, `Link de ${inv.name} copiado`) }, icon('link'), 'Link'),
+        h('button', { className: 'icon-btn icon-btn--line', type: 'button', 'aria-label': `Editar ${inv.name}`, title: 'Editar', onclick: open }, icon('pencil'))));
+    }));
+    for (const id of selected) if (!invites.some((i) => i.id === id)) selected.delete(id);
+    $('[data-merge-bar]').hidden = !selecting;
+    $('[data-merge-count]').textContent = selected.size ? plural(selected.size, 'convite', 'convites') : 'Escolha 2 ou mais';
+    $('[data-merge-open]').disabled = selected.size < 2;
+    for (const key of Object.keys(FILTERS)) $(`[data-filter-count="${key}"]`).textContent = invites.filter(FILTERS[key]).length;
+    $('.inv-head').classList.toggle('sr-only', !rows.length);
     $('[data-invite-empty]').hidden = rows.length > 0;
-    $('[data-invite-empty]').textContent = invites.length ? 'Nenhum convite com esse filtro.' : 'Nenhum convite ainda. Adicione o primeiro acima 👆';
+    $('[data-invite-empty-title]').textContent = invites.length ? 'Nada encontrado' : 'Nenhum convite ainda';
+    $('[data-invite-empty-text]').textContent = invites.length ? 'Nenhum convite combina com esta busca.' : 'Importe a planilha de convidados ou crie o primeiro convite.';
+    $('[data-empty-import]').hidden = invites.length > 0;
+    $('[data-empty-clear]').hidden = !invites.length;
+    $('[data-invites-sub]').textContent = `${plural(invites.length, 'convite', 'convites')} para ${people(sum(invites, (i) => i.seats))}`;
+    $('[data-count="invites"]').textContent = invites.length || '';
   }
 
+  function setFilter(key) {
+    filter = key;
+    $$('[data-invite-filters] [data-filter]').forEach((c) => {
+      c.setAttribute('aria-selected', String(c.dataset.filter === key));
+      if (c.dataset.filter === key) c.parentElement.scrollTo({ left: c.offsetLeft - 60, behavior: reduced ? 'auto' : 'smooth' });
+    });
+    renderInvites();
+    animateList($('[data-invite-rows]'));
+  }
+  $$('[data-invite-filters] [data-filter]').forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
   $('[data-invite-search]').addEventListener('input', (e) => { search = e.target.value; renderInvites(); });
-  $$('[data-invite-filters] [data-filter]').forEach((chip) =>
-    chip.addEventListener('click', () => {
-      filter = chip.dataset.filter;
-      $$('[data-invite-filters] [data-filter]').forEach((c) => c.setAttribute('aria-selected', String(c === chip)));
-      renderInvites();
-    }),
-  );
+  $('[data-invite-sort]').addEventListener('change', (e) => { sort = e.target.value; renderInvites(); });
+  $('[data-empty-clear]').addEventListener('click', () => { search = ''; $('[data-invite-search]').value = ''; setFilter('all'); });
+  $('[data-empty-import]').addEventListener('click', () => openImport());
 
-  $('[data-add-invite]').addEventListener('submit', async (e) => {
+  function setSelecting(on) {
+    selecting = on;
+    if (!on) selected.clear();
+    $('[data-select-toggle]').setAttribute('aria-pressed', String(on));
+    $('[data-select-hint]').hidden = !on;
+    renderInvites();
+  }
+  $('[data-select-toggle]').addEventListener('click', () => setSelecting(!selecting));
+
+  /* ---------------- home ---------------- */
+  let segment = 'pending';
+  function renderBoard() {
+    const groups = { yes: invites.filter(FILTERS.yes), pending: invites.filter(FILTERS.pending), no: invites.filter(FILTERS.no) };
+    // Waiting: whoever opened the link comes first, they are one nudge away.
+    groups.pending.sort((a, b) => Boolean(b.opened_at) - Boolean(a.opened_at) || a.name.localeCompare(b.name, 'pt'));
+    groups.yes.sort(SORTS.answer);
+    groups.no.sort(SORTS.answer);
+    for (const key of Object.keys(groups)) $(`[data-seg-count="${key}"]`).textContent = groups[key].length;
+    const rows = groups[segment].slice(0, 7);
+    $('[data-board]').replaceChildren(...(rows.length ? rows.map((inv) => h('li', {},
+      h('button', { className: 'who', type: 'button', onclick: () => editInvite(inv) }, avatar(inv.name),
+        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: `${people(segment === 'yes' ? inv.confirmed_count : inv.seats)} · ${activity(inv).toLowerCase()}` }))),
+      segment === 'pending'
+        ? h('a', { className: 'btn btn--sm btn--wa-soft', target: '_blank', rel: 'noopener', href: waLink(inv, inv.opened_at ? reminderMessage(inv) : inviteMessage(inv)), 'aria-label': `${inv.opened_at ? 'Lembrar' : 'Enviar convite para'} ${inv.name} no WhatsApp` }, icon('whatsapp'), inv.opened_at ? 'Lembrar' : 'Enviar')
+        : statusPill(inv)))
+      : [h('li', { className: 'people__empty' }, segment === 'pending' && invites.length ? 'Todo mundo já respondeu.' : 'Ninguém por aqui ainda.')]));
+  }
+  $$('[data-seg] [data-seg-key]').forEach((b) => b.addEventListener('click', () => {
+    segment = b.dataset.segKey;
+    $$('[data-seg] [data-seg-key]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    renderBoard();
+    animateList($('[data-board]'));
+  }));
+
+  // What is worth doing now, most urgent first; every line goes to the place where it gets done.
+  function renderTodo() {
+    const unopened = invites.filter((i) => !i.opened_at && i.status === 'pending');
+    const nudge = invites.filter(needsNudge);
+    const jobs = [
+      money?.pendingPixCount && { ico: 'pix', tone: 'pix', title: `Conferir ${plural(money.pendingPixCount, 'Pix', 'Pix')} de ${brl(money.pendingPixCents)}`, text: 'O convidado avisou que mandou', to: 'recebidos' },
+      nudge.length && { ico: 'bell', tone: 'pending', title: `Lembrar ${plural(nudge.length, 'convite', 'convites')}`, text: 'Abriram e ainda não responderam', to: 'convidados', filter: 'pending' },
+      unopened.length && { ico: 'send', tone: 'yes', title: `Enviar ${plural(unopened.length, 'convite', 'convites')}`, text: 'Ninguém abriu o link ainda', to: 'convidados', filter: 'unopened' },
+      !invites.length && { ico: 'user-plus', tone: 'brand', title: 'Colocar os convidados', text: 'Importe a planilha ou crie um a um', to: 'convidados' },
+      site && /^local da/i.test(draft?.info.ceremony.place || '') && { ico: 'map-pin', tone: 'brand', title: 'Colocar os locais da festa', text: 'O convite ainda mostra um texto de exemplo', to: 'site/data' },
+      site && !Object.keys(site.photos).length && { ico: 'image', tone: 'brand', title: 'Colocar as fotos de vocês', text: 'O site ainda usa fotos de exemplo', to: 'site/fotos' },
+      site && !site.music && { ico: 'music', tone: '', title: 'Escolher uma música', text: 'Toca quando o convite abre', to: 'site/musica' },
+    ].filter(Boolean);
+    $('[data-todo-count]').textContent = jobs.length || '';
+    $('[data-todo]').replaceChildren(...(jobs.length ? jobs.map((j) => h('li', {},
+      h('a', { href: `#${j.to}`, onclick: () => { if (j.filter) setFilter(j.filter); } },
+        h('span', { className: `ico ${j.tone ? `ico--${j.tone}` : ''}` }, icon(j.ico)),
+        h('div', {}, h('b', { textContent: j.title }), h('small', { textContent: j.text })),
+        icon('chevron-right'))))
+      : [h('li', { className: 'todo__done' }, h('span', { className: 'ico ico--yes' }, icon('check')), h('div', {}, h('b', { textContent: 'Tudo em dia' }), h('small', { textContent: 'Nada esperando por vocês agora.' })))]));
+  }
+
+  function renderFeed() {
+    const events = [
+      ...invites.filter((i) => i.status === 'yes' && i.responded_at).map((i) => ({ at: i.responded_at, ico: 'check', tone: 'yes', who: i.name, text: `confirmou ${people(i.confirmed_count)}` })),
+      ...invites.filter((i) => i.status === 'no' && i.responded_at).map((i) => ({ at: i.responded_at, ico: 'x', tone: '', who: i.name, text: 'não vai poder ir' })),
+      ...invites.filter(needsNudge).map((i) => ({ at: i.opened_at, ico: 'mail-open', tone: 'pending', who: i.name, text: 'abriu o convite' })),
+      ...gifts.map((g) => ({ at: g.created_at, ico: 'gift', tone: 'brand', who: g.guest_name || 'Alguém', text: g.status === 'paid' ? `deu ${brl(Number(g.amount_cents))}` : `avisou um Pix de ${brl(Number(g.amount_cents))}` })),
+    ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6);
+    $('[data-feed]').replaceChildren(...(events.length ? events.map((e) => h('li', {},
+      h('span', { className: `ico ${e.tone ? `ico--${e.tone}` : ''}` }, icon(e.ico)),
+      h('p', {}, h('b', { textContent: e.who }), ` ${e.text}`),
+      h('time', { dateTime: e.at, textContent: ago(e.at) })))
+      : [h('li', { className: 'people__empty' }, h('p', { textContent: 'As respostas e os presentes aparecem aqui.' }))]));
+  }
+
+  /* ---------- new invite ---------- */
+  const addDialog = $('[data-add-dialog]');
+  const addForm = $('[data-add-invite]');
+  $$('[data-open-add]').forEach((b) => b.addEventListener('click', () => {
+    addForm.reset();
+    currencyPicked = false;
+    $('[data-add-error]').textContent = '';
+    openSheet(addDialog, addForm.elements.name);
+  }));
+  // English starts in dollars, the rest in reais, until the couple picks one.
+  let currencyPicked = false;
+  addForm.addEventListener('change', (e) => {
+    if (e.target.name === 'currency') currencyPicked = true;
+    if (e.target.name === 'lang' && !currencyPicked) addForm.elements.currency.value = e.target.value === 'en' ? 'USD' : 'BRL';
+  });
+  addForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    try {
-      const inv = await api('/api/admin/invites', {
-        method: 'POST',
-        body: { name: form.name.value, seats: form.seats.value, phone: form.phone.value, lang: form.lang.value, gift_mode: form.gift_mode.value },
-      });
-      form.name.value = '';
-      form.phone.value = '';
-      form.name.focus();
-      toast(`Convite criado: ${inv.name}`);
-      refresh();
-    } catch (err) { toast(err.message); }
+    const f = addForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        const inv = await api('/api/admin/invites', {
+          method: 'POST',
+          body: { name: f.name.value, guests: f.guests.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value, currency: f.currency.value },
+        });
+        await refresh();
+        addDialog.close();
+        toast('Convite criado. Agora é só enviar.');
+        const made = invites.find((i) => i.id === inv.id);
+        if (made) editInvite(made); // its link and the WhatsApp button are right there
+      } catch (err) { $('[data-add-error]').textContent = err.message; }
+    });
   });
 
-  $('[data-import-form]').addEventListener('submit', async (e) => {
+  /* ---------- import ---------- */
+  const importDialog = $('[data-import-dialog]');
+  const importForm = $('[data-import-form]');
+  let parsed = null; // invites read from an uploaded file, waiting for "Importar"
+  function resetImport() {
+    parsed = null;
+    importForm.reset();
+    $('[data-preview]').hidden = true;
+    $('[data-import-submit] span').textContent = 'Importar';
+    $('[data-import-result]').textContent = '';
+  }
+  function openImport() { resetImport(); openSheet(importDialog); }
+  $$('[data-open-import]').forEach((b) => b.addEventListener('click', openImport));
+  function showPreview(list, fileName) {
+    parsed = list;
+    $('[data-preview]').hidden = false;
+    $('[data-preview-title]').textContent = list.length
+      ? `${plural(list.length, 'convite', 'convites')} para ${people(sum(list, (i) => i.seats))}, em ${fileName}`
+      : `Não encontrei nomes em ${fileName}. A primeira coluna precisa ter o nome do convite.`;
+    $('[data-preview-rows]').replaceChildren(...list.slice(0, 80).map((i) => h('li', {},
+      h('div', {}, h('b', { textContent: i.name }),
+        h('small', { textContent: [i.members?.length ? joinNames(i.members) : null, i.phone, LANG_NAME[i.lang || 'pt'], i.mode === 'simples' ? 'Só contribuição' : null].filter(Boolean).join(' · ') })),
+      h('span', { className: 'n' }, people(i.seats)))));
+    if (list.length > 80) $('[data-preview-rows]').append(h('li', { textContent: `… e mais ${list.length - 80}` }));
+    $('[data-preview-rows]').hidden = !list.length;
+    $('[data-import-submit] span').textContent = list.length ? `Importar ${plural(list.length, 'convite', 'convites')}` : 'Importar';
+    $('[data-import-result]').textContent = '';
+  }
+  async function takeFile(file) {
+    if (!file) return;
+    try { showPreview(await GuestImport.readFile(file), file.name); } catch (err) { $('[data-import-result]').textContent = err.message || 'Não consegui ler o arquivo.'; }
+  }
+  const drop = $('[data-drop]');
+  $('[data-import-file]').addEventListener('change', (e) => takeFile(e.target.files[0]));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('is-over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
+  $('[data-template]').addEventListener('click', (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
+    const a = h('a', { href: URL.createObjectURL(new Blob([GuestImport.TEMPLATE], { type: 'text/csv;charset=utf-8' })), download: 'convidados-modelo.csv' });
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  importForm.addEventListener('submit', (e) => {
+    e.preventDefault();
     const out = $('[data-import-result]');
-    try {
-      const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text: form.text.value } });
-      out.textContent = `${created} convite(s) importado(s).${errors.length ? ' Problemas: ' + errors.join(' · ') : ''}`;
-      if (!errors.length) form.text.value = '';
-      refresh();
-    } catch (err) { out.textContent = err.message; }
+    const text = parsed?.length ? GuestImport.toLines(parsed) : importForm.elements.text.value;
+    if (!text.trim()) { out.textContent = 'Escolha uma planilha ou cole a lista.'; return; }
+    busy(e.submitter, async () => {
+      try {
+        const { created, errors } = await api('/api/admin/invites/import', { method: 'POST', body: { text } });
+        await refresh();
+        if (errors.length) { out.textContent = `${plural(created, 'convite importado', 'convites importados')}. Faltou: ${errors.join(' · ')}`; return; }
+        importDialog.close();
+        toast(plural(created, 'convite importado', 'convites importados'));
+        setFilter('all');
+        location.hash = 'convidados';
+      } catch (err) { out.textContent = err.message; }
+    });
   });
 
+  /* ---------- opening (how the invitation opens) ---------- */
+  const OPENINGS = [
+    { id: 'envelope', name: 'Envelope com lacre', text: 'O lacre de cera se parte e a carta se desdobra.' },
+    { id: 'fita', name: 'Fita e papel vegetal', text: 'O laço de cetim se solta e o papel se levanta.' },
+    { id: 'postal', name: 'Postal do cerrado', text: 'A foto de vocês vira e mostra o convite.' },
+  ];
+  const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
+  let defaultOpening = 'envelope';
+  let usdRate = 0; // reais per dollar
+
+  function renderOpenings() {
+    $('[data-openings]').replaceChildren(...OPENINGS.map((o) => h('label', { className: 'card opening' },
+      h('input', { type: 'radio', name: 'opening-default', value: o.id, checked: o.id === defaultOpening, onchange: () => saveOpening(o.id) }),
+      h('img', { src: `/img/aberturas/abertura-${o.id}-300w.jpg`, alt: '', width: 300, height: 533, loading: 'lazy' }),
+      h('span', { className: 'opening__body' },
+        h('span', { className: 'pill pill--brand' }, icon('check'), 'Em uso'),
+        h('b', { textContent: o.name }),
+        h('p', { textContent: o.text }),
+        h('a', { className: 'link', href: `/conceitos/${o.id}`, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Ver animação', icon('external-link'))))));
+    $('[data-opening-select]').replaceChildren(
+      h('option', { value: '', textContent: `Igual aos outros (${openingName(defaultOpening)})` }),
+      ...OPENINGS.map((o) => h('option', { value: o.id, textContent: o.name })));
+    renderOverrides();
+  }
+  function renderOverrides() {
+    const own = invites.filter((i) => i.opening && i.opening !== defaultOpening);
+    $('[data-opening-overrides]').textContent = own.length ? `Com abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.` : '';
+  }
+  async function loadOpening() {
+    ({ opening: defaultOpening, usd_rate: usdRate } = await api('/api/admin/settings'));
+    renderRate();
+    renderOpenings();
+  }
+  async function saveOpening(id) {
+    const box = $('[data-openings]');
+    box.classList.add('is-saving');
+    try {
+      ({ opening: defaultOpening } = await api('/api/admin/settings', { method: 'PUT', body: { opening: id } }));
+      toast(`Os convites agora abrem com ${openingName(defaultOpening).toLowerCase()}`);
+    } catch (err) { toast(err.message); } finally {
+      box.classList.remove('is-saving');
+      renderOpenings();
+      renderColors();
+      updatePreview();
+    }
+  }
+
+  /* ---------- one invite: send it, change it ---------- */
   const dialog = $('[data-edit-dialog]');
   const editForm = $('[data-edit-form]');
   let editing = null;
+  // The share buttons follow what is typed (a new phone works before saving).
+  function renderShare() {
+    const f = editForm.elements;
+    let phone = f.phone.value.replace(/\D/g, '');
+    if ((phone.length === 10 || phone.length === 11) && !f.phone.value.trim().startsWith('+')) phone = `55${phone}`;
+    const inv = { ...editing, name: f.name.value || editing.name, lang: f.lang.value, seats: Number(f.seats.value) || editing.seats, phone };
+    const nudge = editing.opened_at && f.status.value === 'pending';
+    $('[data-edit-wa]').href = waLink(inv, nudge ? reminderMessage(inv) : inviteMessage(inv));
+    $('[data-edit-wa] span').textContent = nudge ? 'Lembrar' : 'Enviar convite';
+  }
   function editInvite(inv) {
     editing = inv;
-    editForm.name.value = inv.name;
-    editForm.seats.value = inv.seats;
-    editForm.phone.value = inv.phone || '';
-    editForm.notes.value = inv.notes || '';
-    editForm.lang.value = inv.lang || 'pt';
-    editForm.gift_mode.value = inv.gift_mode || 'items';
-    editForm.status.value = inv.status;
+    const f = editForm.elements;
+    f.name.value = inv.name;
+    f.seats.value = inv.seats;
+    f.phone.value = inv.phone ? phoneFmt(inv.phone) : '';
+    f.notes.value = inv.notes || '';
+    f.lang.value = inv.lang || 'pt';
+    f.gift_mode.value = inv.gift_mode || 'items';
+    f.currency.value = inv.currency;
+    specialCurrency = inv.currency;
+    ownPrices = { BRL: {}, USD: {} };
+    f.opening.value = inv.opening || '';
+    f.status.value = inv.status;
+    f.guests.value = joinNames(inv.guests || []);
     $('[data-edit-error]').textContent = '';
-    dialog.showModal();
+    $('[data-edit-title]').textContent = inv.name;
+    $('[data-edit-sub]').textContent = activity(inv);
+    $('[data-edit-avatar]').textContent = initials(inv.name);
+    $('[data-edit-avatar]').dataset.tone = tone(inv.name);
+    $('[data-edit-link]').value = inv.link;
+    $('[data-edit-open]').href = `/conceitos/${inv.opening || defaultOpening}?embed&lang=${inv.lang || 'pt'}`;
+    $('[data-edit-gifts]').href = `/?preview=${inv.token}#presentes`;
+    renderShare();
+    renderSpecial();
+    openSheet(dialog);
+    api(`/api/admin/invites/${inv.id}/prices`).then((prices) => {
+      if (editing !== inv || !Object.keys(prices).length) return;
+      const clean = dialog._snap === snapshot(dialog);
+      ownPrices[inv.currency] = { ...prices, ...typedPrices() };
+      if (specialCurrency === inv.currency) renderSpecial();
+      if (clean) dialog._snap = snapshot(dialog);
+    }).catch(() => {});
   }
-  editForm.addEventListener('submit', async (e) => {
-    if (e.submitter?.value !== 'save') return;
+  editForm.addEventListener('input', renderShare);
+  editForm.addEventListener('click', (e) => { if (e.target.closest('[data-step]')) renderShare(); });
+  $('[data-edit-copy]').addEventListener('click', () => copy(editing.link, 'Link copiado'));
+  $('[data-edit-link]').addEventListener('focus', (e) => e.target.select());
+
+  // One input per gift, in the invite's currency: empty = normal price. Each currency keeps what was typed.
+  let ownPrices = { BRL: {}, USD: {} };
+  let specialCurrency = 'BRL';
+  const typedPrices = () => Object.fromEntries($$('[data-special-list] input').filter((i) => i.value !== '').map((i) => [i.dataset.item, i.value]));
+  function renderCurrency() {
+    const f = editForm.elements;
+    const dollars = f.currency.value === 'USD';
+    const simple = f.gift_mode.value === 'simple';
+    $('[data-special]').hidden = simple;
+    $('[data-currency-hint]').textContent = simple
+      ? `O convidado escolhe quanto dar, em ${dollars ? 'dólares' : 'reais'}.`
+      : dollars ? `Sem preço próprio, vale a cotação: US$ 1 = R$ ${rateText()}.` : '';
+  }
+  editForm.addEventListener('change', (e) => {
+    if (e.target.name === 'currency') {
+      ownPrices[specialCurrency] = typedPrices();
+      specialCurrency = e.target.value;
+      renderSpecial();
+      $('[data-special]').open = true;
+    }
+    if (e.target.name === 'gift_mode') renderCurrency();
+  });
+  function renderSpecial() {
+    const prices = ownPrices[specialCurrency];
+    const dollars = specialCurrency === 'USD';
+    const normal = (item) => (dollars ? item.price_usd : item.price);
+    renderCurrency();
+    $('[data-special-list]').replaceChildren(...catalog.map((item) => h('label', { className: 'special__row' },
+      h('span', {}, item.title, h('small', { textContent: `Normal ${(dollars ? usd : brl)(Math.round(normal(item) * 100))}` })),
+      h('span', { className: 'input-group' }, h('i', { textContent: dollars ? 'US$' : 'R$' }),
+        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(normal(item)), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço de ${item.title} neste convite, em ${dollars ? 'dólares' : 'reais'}` })))));
+    const n = Object.keys(prices).length;
+    $('[data-special-count]').textContent = n || '';
+    $('[data-special]').open = n > 0;
+  }
+  editForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    const f = editForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        await api(`/api/admin/invites/${editing.id}`, {
+          method: 'PATCH',
+          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests'].map((k) => [k, f[k].value])),
+        });
+        const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
+        if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
+        dialog.close();
+        toast('Convite salvo');
+        await refresh();
+      } catch (err) { $('[data-edit-error]').textContent = err.message; $('[data-edit-error]').scrollIntoView({ block: 'nearest' }); }
+    });
+  });
+  $('[data-edit-delete]').addEventListener('click', async () => {
+    if (!(await ask({ title: `Excluir o convite de ${editing.name}?`, text: 'O link deixa de funcionar e a resposta some. Não dá para desfazer.', yes: 'Excluir convite', no: 'Manter', danger: true }))) return;
     try {
-      await api(`/api/admin/invites/${editing.id}`, {
-        method: 'PATCH',
-        body: {
-          name: editForm.name.value,
-          seats: editForm.seats.value,
-          phone: editForm.phone.value,
-          notes: editForm.notes.value,
-          lang: editForm.lang.value,
-          gift_mode: editForm.gift_mode.value,
-          status: editForm.status.value,
-        },
-      });
+      await api(`/api/admin/invites/${editing.id}`, { method: 'DELETE' });
       dialog.close();
-      toast('Convite atualizado');
-      refresh();
+      toast('Convite excluído');
+      await refresh();
     } catch (err) { $('[data-edit-error]').textContent = err.message; }
   });
 
-  /* ---------------- gifts ---------------- */
-  const methodLabel = { pix: 'Pix', card: 'Cartão', manual: 'Outro' };
+  /* ---------- merge: several invites become one (one link for the whole family) ---------- */
+  const mergeDialog = $('[data-merge-dialog]');
+  const mergeForm = $('[data-merge-form]');
+  const picked = () => invites.filter((i) => selected.has(i.id));
+  $('[data-merge-clear]').addEventListener('click', () => setSelecting(false));
+  $('[data-merge-open]').addEventListener('click', () => {
+    const list = picked();
+    if (list.length < 2) return;
+    const names = list.flatMap((i) => (i.guests?.length ? i.guests : [i.name]));
+    $('[data-merge-who]').textContent = `${joinNames(names)}. ${people(sum(list, (i) => i.seats))} ao todo.`;
+    mergeForm.elements.name.value = list.length === 2 ? joinNames(list.map((i) => i.name)) : list[0].name;
+    const sent = list.slice(1).filter((i) => i.opened_at);
+    $('[data-merge-note]').textContent = `Fica valendo o link de ${list[0].name}.`
+      + (sent.length ? ` ${joinNames(sent.map((i) => i.name))} já ${sent.length === 1 ? 'abriu o link antigo, que deixa' : 'abriram os links antigos, que deixam'} de funcionar.` : ' Os outros deixam de funcionar.');
+    $('[data-merge-error]').textContent = '';
+    openSheet(mergeDialog);
+  });
+  mergeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy(e.submitter, async () => {
+      try {
+        const out = await api('/api/admin/invites/merge', { method: 'POST', body: { ids: picked().map((i) => i.id), name: mergeForm.elements.name.value } });
+        mergeDialog.close();
+        toast(`${out.name}: um convite para ${people(out.seats)}`);
+        await refresh();
+        setSelecting(false);
+      } catch (err) { $('[data-merge-error]').textContent = err.message; }
+    });
+  });
+
+  /* ---------------- received gifts ---------------- */
+  const METHOD = { pix: { label: 'Pix', icon: 'pix', tone: 'pix' }, card: { label: 'Cartão', icon: 'credit-card', tone: '' }, manual: { label: 'Fora do site', icon: 'banknote', tone: 'yes' } };
+  const dayFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   async function loadGifts() {
-    const gifts = await api('/api/admin/gifts');
-    const tbody = $('[data-gift-rows]');
-    tbody.replaceChildren(
-      ...gifts.map((g) =>
-        h('tr', {},
-          h('td', { dataset: { label: 'Data' }, textContent: dateFmt.format(new Date(g.created_at)) }),
-          h('td', {},
-            h('div', { className: 'cell-title', textContent: g.guest_name || '—' }),
-            g.invite_name && g.invite_name !== g.guest_name ? h('div', { className: 'cell-sub', textContent: `convite: ${g.invite_name}` }) : null,
-            g.message ? h('div', { className: 'cell-msg', textContent: `“${g.message}”` }) : null),
-          h('td', { dataset: { label: 'Presente' }, textContent: g.items || '—' }),
-          h('td', { dataset: { label: 'Forma' }, textContent: methodLabel[g.method] || g.method }),
-          h('td', { className: 'right money', textContent: brl(Number(g.amount_cents)) }),
-          h('td', { dataset: { label: 'Status' } },
-            g.status === 'paid'
-              ? h('span', { className: 'badge badge--paid', textContent: '✓ Recebido' })
-              : h('span', { className: 'badge badge--pending', textContent: g.method === 'pix' ? 'Conferir no banco' : 'Pendente' })),
-          h('td', {},
-            h('div', { className: 'actions' },
-              g.status !== 'paid'
-                ? h('button', { className: 'act act--ok', type: 'button', textContent: 'Confirmar recebimento', onclick: () => setGift(g, 'paid') })
-                : g.method !== 'card'
-                  ? h('button', { className: 'act', type: 'button', textContent: 'Desfazer', onclick: () => setGift(g, 'pending') })
-                  : null,
-              h('button', {
-                className: 'act act--danger', type: 'button', textContent: 'Excluir',
-                onclick: async () => {
-                  if (!confirm('Excluir este registro de presente?')) return;
-                  await api(`/api/admin/gifts/${g.id}`, { method: 'DELETE' });
-                  refresh();
-                },
-              }))),
-        ),
-      ),
-    );
+    gifts = await api('/api/admin/gifts');
+    // What still needs a look comes first.
+    const rows = [...gifts].sort((a, b) => (a.status === 'paid') - (b.status === 'paid') || new Date(b.created_at) - new Date(a.created_at));
+    $('[data-gift-rows]').replaceChildren(...rows.map((g) => {
+      const m = METHOD[g.method] || { label: g.method, icon: 'gift', tone: '' };
+      const paid = g.status === 'paid';
+      const who = g.guest_name || 'Sem nome';
+      return h('li', { className: paid ? '' : 'is-pending' },
+        h('span', { className: `ico ${m.tone ? `ico--${m.tone}` : ''}` }, icon(m.icon)),
+        h('div', { className: 'gifts__main' },
+          h('b', { textContent: who }),
+          g.items ? h('p', { textContent: g.items }) : null,
+          g.message ? h('p', { className: 'gifts__msg', textContent: g.message }) : null,
+          h('div', { className: 'gifts__meta' }, h('span', { textContent: `${m.label}, ${dayFmt.format(new Date(g.created_at))}` }),
+            g.invite_name && g.invite_name !== g.guest_name ? h('span', { textContent: `Convite: ${g.invite_name}` }) : null)),
+        h('span', { className: 'gifts__amount' }, g.paid_currency === 'USD' ? [usd(Number(g.paid_cents)), h('small', { textContent: `≈ ${brl(Number(g.amount_cents))}` })] : brl(Number(g.amount_cents))),
+        h('div', { className: 'gifts__act' },
+          paid ? h('span', { className: 'pill pill--yes' }, icon('check'), 'Recebido')
+            : h('button', { className: 'btn btn--sm btn--primary', type: 'button', onclick: (e) => busy(e.currentTarget, () => setGift(g, 'paid')) }, icon('check'), 'Confirmar que chegou'),
+          paid && g.method !== 'card' ? h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Voltar para pendente', 'aria-label': `Voltar o presente de ${who} para pendente`, onclick: () => setGift(g, 'pending') }, icon('undo-2')) : null,
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Excluir', 'aria-label': `Excluir o presente de ${who}`, onclick: () => deleteGift(g, who) }, icon('trash-2'))));
+    }));
     $('[data-gift-empty]').hidden = gifts.length > 0;
   }
-
-  async function setGift(g, status) {
-    await api(`/api/admin/gifts/${g.id}`, { method: 'PATCH', body: { status } });
-    toast(status === 'paid' ? '💰 Presente confirmado!' : 'Marcado como pendente');
-    refresh();
+  async function deleteGift(g, who) {
+    if (!(await ask({ title: `Excluir o presente de ${who}?`, text: `${brl(Number(g.amount_cents))} saem do total. Não dá para desfazer.`, yes: 'Excluir presente', no: 'Manter', danger: true }))) return;
+    try { await api(`/api/admin/gifts/${g.id}`, { method: 'DELETE' }); toast('Presente excluído'); await refresh(); } catch (err) { toast(err.message); }
+  }
+  async function setGift(g, status, undo = true) {
+    try {
+      await api(`/api/admin/gifts/${g.id}`, { method: 'PATCH', body: { status } });
+      toast(status === 'paid' ? `${brl(Number(g.amount_cents))} confirmados` : 'De volta para pendente', undo ? { label: 'Desfazer', run: () => setGift(g, status === 'paid' ? 'pending' : 'paid', false) } : null);
+      await refresh();
+    } catch (err) { toast(err.message); }
   }
 
-  $('[data-add-gift]').addEventListener('submit', async (e) => {
+  const giftDialog = $('[data-gift-dialog]');
+  const giftForm = $('[data-add-gift]');
+  $$('[data-open-gift]').forEach((b) => b.addEventListener('click', () => { giftForm.reset(); $('[data-gift-error]').textContent = ''; openSheet(giftDialog, giftForm.elements.guest_name); }));
+  giftForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    try {
-      await api('/api/admin/gifts', {
-        method: 'POST',
-        body: { guest_name: form.guest_name.value, amount: form.amount.value, message: form.message.value },
-      });
-      form.reset();
-      toast('Presente registrado 💛');
-      refresh();
-    } catch (err) { toast(err.message); }
+    const f = giftForm.elements;
+    busy(e.submitter, async () => {
+      try {
+        await api('/api/admin/gifts', { method: 'POST', body: { guest_name: f.guest_name.value, amount: f.amount.value, message: f.message.value } });
+        giftDialog.close();
+        toast('Presente registrado');
+        await refresh();
+      } catch (err) { $('[data-gift-error]').textContent = err.message; }
+    });
   });
+
+  /* ---------------- gift list (catalog) ---------------- */
+  let catalog = [];
+  const giftPageUrl = `${location.origin}/presentes`;
+  $('[data-giftpage-link]').href = giftPageUrl;
+  $('[data-giftpage-link]').textContent = giftPageUrl.replace(/^https?:\/\//, '');
+  $('[data-copy-giftpage]').addEventListener('click', () => copy(giftPageUrl, 'Link da lista copiado'));
+  const TAG_LABEL = { popular: 'Mais pedido', cheap: 'Barato e útil' };
+
+  // The dollar rate: turns normal prices into dollars for the invites in dollars.
+  const rateText = () => usdRate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  function renderRate() { $('[data-rate]').value = rateText(); $('[data-rate-save]').disabled = true; }
+  $('[data-rate]').addEventListener('input', (e) => { $('[data-rate-save]').disabled = e.target.value.trim() === rateText(); });
+  $('[data-rate-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy($('[data-rate-save]'), async () => {
+      try {
+        ({ usd_rate: usdRate } = await api('/api/admin/settings', { method: 'PUT', body: { usd_rate: $('[data-rate]').value } }));
+        await loadCatalog();
+        toast('Cotação salva. Os convites em dólar já estão atualizados.');
+      } catch (err) { toast(err.message); }
+    }).then(() => { $('[data-rate-save]').disabled = $('[data-rate]').value.trim() === rateText(); });
+  });
+
+  async function loadCatalog() {
+    catalog = await api('/api/admin/catalog');
+    renderCatalog();
+  }
+  function renderCatalog() {
+    $('[data-catalog]').replaceChildren(...catalog.map((item, idx) => h('li', { className: 'card good', dataset: { id: item.id } },
+      h('button', { className: 'good__open', type: 'button', 'aria-label': `Editar ${item.title}`, onclick: () => editItem(item) },
+        h('span', { className: 'good__photo' }, item.image ? h('img', { src: item.image, alt: '', loading: 'lazy' }) : icon('gift')),
+        item.tag ? h('span', { className: 'pill' }, TAG_LABEL[item.tag] || item.tag) : null,
+        h('span', { className: 'good__text' },
+          h('b', { textContent: item.title }),
+          h('span', { className: 'good__price' }, brl(Math.round(item.price * 100)), h('small', { textContent: usd(item.price_usd * 100) })),
+          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço próprio', 'preços próprios') : ''].filter(Boolean).join(' · ') }))),
+      h('div', { className: 'good__foot' }, h('span', { textContent: `${idx + 1}º da lista` }),
+        h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar ${item.title} antes`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('chevron-left')),
+        h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar depois', 'aria-label': `Mostrar ${item.title} depois`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }, icon('chevron-right'))))));
+    $('[data-catalog-empty]').hidden = catalog.length > 0;
+    $('[data-catalog-sub]').textContent = `${plural(catalog.length, 'presente', 'presentes')}. Toque em um para editar.`;
+    $('[data-count="catalog"]').textContent = catalog.length || '';
+  }
+  async function move(idx, delta) {
+    const { id } = catalog[idx];
+    const ids = catalog.map((i) => i.id);
+    [ids[idx], ids[idx + delta]] = [ids[idx + delta], ids[idx]];
+    try {
+      catalog = await api('/api/admin/catalog/order', { method: 'PUT', body: { ids } });
+      renderCatalog();
+      const btns = $$(`[data-catalog] [data-id="${id}"] .icon-btn`);
+      const next = btns[delta < 0 ? 0 : 1];
+      (next?.disabled ? btns[delta < 0 ? 1 : 0] : next)?.focus({ preventScroll: true });
+    } catch (err) { toast(err.message); }
+  }
+
+  const itemDialog = $('[data-item-dialog]');
+  const itemForm = $('[data-item-form]');
+  let editingItem = null;
+  let photo = { data: null, remove: false };
+  function showPhoto(src) {
+    const img = $('[data-item-preview]');
+    img.hidden = !src;
+    if (src) img.src = src; else img.removeAttribute('src');
+    $('[data-item-nophoto]').hidden = Boolean(src);
+    $('[data-item-change]').hidden = !src;
+    $('[data-item-remove-photo]').hidden = !src;
+  }
+  function editItem(item) {
+    editingItem = item;
+    photo = { data: null, remove: false };
+    itemForm.reset();
+    const f = itemForm.elements;
+    $('[data-item-heading]').textContent = item ? 'Editar presente' : 'Novo presente';
+    $('[data-item-delete]').hidden = !item;
+    $('[data-item-error]').textContent = '';
+    if (item) {
+      for (const lang of ['pt', 'en', 'es']) {
+        f[`title_${lang}`].value = item.titles[lang] || '';
+        f[`desc_${lang}`].value = item.descriptions[lang] || '';
+      }
+      f.price.value = item.price;
+      f.tag.value = item.tag || '';
+      f.repeatable.checked = item.repeatable;
+    }
+    showPhoto(item?.image || null);
+    openSheet(itemDialog, item ? null : f.title_pt);
+  }
+  $$('[data-add-item]').forEach((b) => b.addEventListener('click', () => editItem(null)));
+  $('[data-item-file]').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      photo = { data: await shrink(file), remove: false };
+      itemDialog._touched = true;
+      showPhoto(photo.data);
+    } catch { $('[data-item-error]').textContent = 'Não consegui abrir essa foto. Tente JPG ou PNG.'; }
+    e.target.value = '';
+  });
+  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; itemDialog._touched = true; showPhoto(null); });
+  $('[data-item-delete]').addEventListener('click', async () => {
+    const item = editingItem;
+    if (!(await ask({ title: `Tirar “${item.title}” da lista?`, text: `${item.special_prices ? 'Os preços próprios dele nos convites também saem. ' : ''}Não dá para desfazer.`, yes: 'Tirar da lista', no: 'Manter', danger: true }))) return;
+    try {
+      await api(`/api/admin/catalog/${item.id}`, { method: 'DELETE' });
+      itemDialog.close();
+      toast('Presente fora da lista');
+      await loadCatalog();
+    } catch (err) { $('[data-item-error]').textContent = err.message; }
+  });
+  itemForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = itemForm.elements;
+    const body = {
+      title: { pt: f.title_pt.value, en: f.title_en.value, es: f.title_es.value },
+      description: { pt: f.desc_pt.value, en: f.desc_en.value, es: f.desc_es.value },
+      price: f.price.value,
+      tag: f.tag.value,
+      repeatable: f.repeatable.checked,
+      ...(photo.data && { image_data: photo.data }),
+      ...(photo.remove && { remove_image: true }),
+    };
+    busy($('[data-item-save]'), async () => {
+      try {
+        await api(editingItem ? `/api/admin/catalog/${editingItem.id}` : '/api/admin/catalog', { method: editingItem ? 'PATCH' : 'POST', body });
+        itemDialog.close();
+        toast(editingItem ? 'Presente salvo' : 'Presente na lista');
+        await loadCatalog();
+      } catch (err) { $('[data-item-error]').textContent = err.message; }
+    });
+  });
+
+  // Shrink the photo in the browser (JPEG) so it uploads fast from a phone.
+  async function shrink(file, max = 1000, maxChars = 1_400_000) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let out = '';
+    for (const q of [0.84, 0.74, 0.62, 0.5]) { out = canvas.toDataURL('image/jpeg', q); if (out.length * 0.75 <= maxChars) break; }
+    return out;
+  }
+
+  /* ---------------- the site: texts, photos, order, music, details ---------------- */
+  /* icons: reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
+  const TEXT_GROUPS = [
+    ['Abertura do convite', 'mail-open', [
+      ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita'],
+      ['open.question', 'Pergunta'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'],
+      ['open.doneNoText', 'Depois que alguém diz que não vai'], ['open.pixText', 'Texto do presente em Pix']]],
+    ['Capa', 'house', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
+    ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p3', 'Terceiro parágrafo']]],
+    ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
+    ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
+    ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
+    ['Resposta e fim da página', 'heart', [['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
+  ];
+  const PHOTO_GROUPS = [
+    ['Capa', [['hero1', 'Primeira foto', '/img/site/hero.jpg'], ['hero2', 'Segunda foto', '/img/site/story-2.jpg'], ['hero3', 'Terceira foto', '/img/site/rings.jpg'], ['hero4', 'Quarta foto', '/img/site/story-3.jpg']]],
+    ['Carta', [['story1', 'Foto da esquerda', '/img/site/story-1.jpg', 'photo.cap1'], ['story2', 'Foto da direita', '/img/site/story-2.jpg', 'photo.cap2']]],
+    ['O grande dia', [['ceremony', 'Cerimônia', '/img/site/ceremony.jpg'], ['reception', 'Recepção', '/img/site/reception.jpg'], ['dress', 'Traje', '/img/site/toast.jpg'], ['travel', 'Como chegar', '/img/gifts/passagens.jpg']]],
+    ['Outras', [['mexico', 'Presentes, México', '/img/site/mexico.jpg'], ['postal', 'Abertura postal', '/img/site/hero.jpg'], ['thanks', 'Página de obrigado', '/img/site/thanks.jpg']]],
+  ];
+  const SECTION_INFO = {
+    letter: { name: 'Carta', ico: 'sticky-note', text: 'A carta com as duas fotos' },
+    day: { name: 'O grande dia', ico: 'calendar-days', text: 'Cerimônia, recepção, traje e como chegar' },
+    gifts: { name: 'Presentes', ico: 'gift', text: 'A lista ou a contribuição' },
+    rsvp: { name: 'Confirmar presença', ico: 'circle-check', text: 'Só aparece para quem tem convite' },
+  };
+  let site = null; // saved on the server
+  let draft = null; // what the couple is typing (texts, order, hidden, info)
+  let textLang = 'pt';
+  let siteTab = 'texts';
+  const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, info: infoValues(s) });
+
+  function infoValues(s) {
+    const base = clone(cfg); // config.js already carries the saved details
+    for (const [k, v] of Object.entries(s.info || {})) base[k] = v && typeof v === 'object' ? { ...base[k], ...v } : v;
+    return {
+      couple: base.couple, date: base.date, rsvpDeadline: base.rsvpDeadline, cityShort: base.cityShort,
+      ceremony: base.ceremony, party: base.party, dressCode: base.dressCode, whatsapp: base.whatsapp,
+    };
+  }
+  const isDirty = () => Boolean(site && draft) && JSON.stringify(draft) !== JSON.stringify(editable(site));
+  // Edits stay while you look at other sections; the bar shows only where they are.
+  function checkDirty() { $('[data-save-bar]').hidden = currentTab !== 'site' || !isDirty(); }
+  addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
+
+  async function loadSite() {
+    site = await api('/api/admin/site');
+    draft = editable(site);
+    renderSite();
+  }
+  function renderSite() {
+    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderColors();
+    checkDirty();
+  }
+  function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
+
+  function openSiteTab(key) {
+    const changed = key !== siteTab;
+    siteTab = key;
+    $$('[data-site-tab]').forEach((t) => {
+      const on = t.dataset.siteTab === key;
+      if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
+      if (on) t.parentElement.scrollTo({ left: t.offsetLeft - 80, behavior: reduced ? 'auto' : 'smooth' });
+    });
+    $$('[data-site-panel]').forEach((p) => {
+      p.hidden = p.dataset.sitePanel !== key;
+      p.classList.toggle('is-entering', !p.hidden && !reduced);
+    });
+    if (changed) window.scrollTo(0, Math.min(scrollY, $('.studio').offsetTop - 80));
+    if (key === 'texts') fitAll();
+    updatePreview();
+  }
+
+  /* live preview (wide screens): the real site as a guest sees it */
+  const roomForPreview = matchMedia('(min-width: 1360px)');
+  function updatePreview(force = false) {
+    if (currentTab === 'site' && siteTab === 'opening') showColorsPreview();
+    if (currentTab !== 'site' || !roomForPreview.matches) return;
+    const frame = $('[data-preview-frame]');
+    const url = siteTab === 'opening' || siteTab === 'music' ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
+    if (force && frame.dataset.url === url) { frame.contentWindow.location.reload(); return; }
+    if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
+  }
+  roomForPreview.addEventListener('change', () => updatePreview());
+  $('[data-preview-reload]').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.classList.add('is-spinning');
+    setTimeout(() => b.classList.remove('is-spinning'), 700);
+    updatePreview(true);
+  });
+
+  /* texts: each field shows the text as it is now; typing keeps it as the couple's own version */
+  const setText = (key, value) => {
+    const texts = draft.texts[textLang];
+    if (!value.trim() || value.trim() === defaultText(textLang, key)) delete texts[key]; else texts[key] = value;
+    checkDirty();
+  };
+  function fit(area) { area.style.height = 'auto'; area.style.height = `${area.scrollHeight + 2}px`; }
+  function fitAll() { requestAnimationFrame(() => $$('[data-text-groups] details[open] textarea').forEach(fit)); }
+  function textField(key, label) {
+    const id = `t-${key}`;
+    const area = h('textarea', { id, rows: 1, maxLength: 1500, value: draft.texts[textLang][key] ?? defaultText(textLang, key) });
+    const mark = () => field.classList.toggle('is-own', key in draft.texts[textLang]);
+    const undo = h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar “${label}” ao texto original`, onclick: () => { area.value = defaultText(textLang, key); setText(key, ''); fit(area); mark(); area.focus(); } }, icon('undo-2'), 'Texto original');
+    const field = h('div', { className: 'field text-field' }, h('div', { className: 'text-field__label' }, h('label', { htmlFor: id, style: 'font-weight:500;font-size:14px', textContent: label }), undo), area);
+    area.addEventListener('input', () => { setText(key, area.value); fit(area); mark(); });
+    mark();
+    return field;
+  }
+  function renderTexts() {
+    const box = $('[data-text-groups]');
+    const first = !box.children.length;
+    const open = new Set($$('details[open]', box).map((d) => d.dataset.group));
+    box.replaceChildren(...TEXT_GROUPS.map(([title, ico, keys], i) => {
+      const own = keys.filter(([key]) => key in draft.texts[textLang]).length;
+      const d = h('details', { className: 'fold', dataset: { group: title }, open: first ? i === 0 : open.has(title) },
+        h('summary', {}, icon(ico), h('span', { textContent: title }), h('small', { textContent: own ? plural(own, 'mudado', 'mudados') : '' }), icon('chevron-down', 'chev')),
+        h('div', { className: 'fold__body' }, keys.map(([key, label]) => textField(key, label))));
+      d.addEventListener('toggle', () => { if (d.open) $$('textarea', d).forEach(fit); });
+      return d;
+    }));
+    fitAll();
+  }
+  $$('[data-text-lang]').forEach((b) => b.addEventListener('click', () => {
+    textLang = b.dataset.textLang;
+    $$('[data-text-lang]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    renderTexts();
+    updatePreview();
+  }));
+
+  /* photos: saved as soon as they are picked */
+  function photoCard([slot, label, original, caption]) {
+    const own = site.photos[slot];
+    const input = h('input', { type: 'file', accept: 'image/*', className: 'sr-only', 'aria-label': `Trocar a foto: ${label}` });
+    const card = h('li', { className: 'card shot' },
+      h('label', { className: 'shot__frame' }, input, h('img', { src: own || original, alt: '', loading: 'lazy' }), h('span', { className: 'shot__change' }, icon('upload'), 'Trocar')),
+      h('div', { className: 'shot__foot' }, h('span', { textContent: label }),
+        own ? h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar ${label} à foto de exemplo`, onclick: () => changePhoto(slot, null, card) }, icon('undo-2'), 'Desfazer') : null));
+    if (caption) {
+      card.append(h('label', { className: 'field shot__caption' }, h('span', { textContent: 'Legenda' }),
+        h('input', { value: draft.texts.pt[caption] ?? defaultText('pt', caption), maxLength: 80, oninput: (e) => {
+          const v = e.target.value;
+          for (const l of ['pt', 'en', 'es']) { if (!v.trim() || v.trim() === defaultText(l, caption)) delete draft.texts[l][caption]; else draft.texts[l][caption] = v; }
+          renderTexts();
+          checkDirty();
+        } })));
+    }
+    input.addEventListener('change', () => { if (input.files[0]) changePhoto(slot, input.files[0], card); });
+    return card;
+  }
+  function renderPhotos() {
+    $('[data-photos]').replaceChildren(...PHOTO_GROUPS.flatMap(([title, slots]) => [h('h3', { className: 'shots-title', textContent: title }), h('ul', { className: 'shots' }, slots.map(photoCard))]));
+  }
+  async function changePhoto(slot, file, card) {
+    card.classList.add('is-busy');
+    try {
+      let image_data;
+      if (file) { try { image_data = await shrink(file, 1800, 1_400_000); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); } }
+      const saved = file
+        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data } })
+        : await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
+      site = { ...site, photos: saved.photos };
+      renderPhotos();
+      renderHero();
+      renderTodo();
+      updatePreview(true);
+      toast(file ? 'Foto trocada no site' : 'Voltou a foto de exemplo');
+    } catch (err) {
+      card.classList.remove('is-busy');
+      toast(err.message);
+    }
+  }
+
+  /* order: up/down, and a switch that hides a part of the site */
+  function renderOrder() {
+    const fixed = (name, ico, text) => h('li', { className: 'is-fixed' }, h('span', { className: 'ico' }, icon(ico)), h('div', { className: 'order__text' }, h('b', { textContent: name }), h('small', { textContent: text })), icon('lock'));
+    const rows = draft.order.map((key, i) => {
+      const { name, ico, text } = SECTION_INFO[key];
+      const off = draft.hidden.includes(key);
+      const shift = (d) => {
+        const o = draft.order;
+        [o[i], o[i + d]] = [o[i + d], o[i]];
+        renderOrder(); checkDirty();
+        const btns = $$(`[data-order] [data-key="${key}"] .icon-btn`);
+        const next = btns[d < 0 ? 0 : 1];
+        (next.disabled ? btns[d < 0 ? 1 : 0] : next).focus({ preventScroll: true });
+      };
+      return h('li', { className: off ? 'is-off' : '', dataset: { key } },
+        h('span', { className: 'ico' }, icon(ico)),
+        h('div', { className: 'order__text' }, h('b', { textContent: name }), h('small', { textContent: off ? 'Escondida' : text })),
+        key === 'rsvp' ? null : h('label', { className: 'switch' },
+          h('input', { type: 'checkbox', checked: !off, role: 'switch', 'aria-label': `Mostrar ${name} no site`, onchange: (e) => {
+            draft.hidden = e.target.checked ? draft.hidden.filter((k) => k !== key) : [...draft.hidden, key];
+            renderOrder(); checkDirty();
+            $(`[data-order] [data-key="${key}"] input`).focus({ preventScroll: true });
+          } }), h('i', { 'aria-hidden': 'true' })),
+        h('span', { className: 'order__move' },
+          h('button', { className: 'icon-btn', type: 'button', disabled: i === 0, 'aria-label': `Subir ${name}`, onclick: () => shift(-1) }, icon('chevron-up')),
+          h('button', { className: 'icon-btn', type: 'button', disabled: i === draft.order.length - 1, 'aria-label': `Descer ${name}`, onclick: () => shift(1) }, icon('chevron-down'))));
+    });
+    $('[data-order]').replaceChildren(fixed('Capa', 'house', 'Nomes, data e as fotos que se alternam'), ...rows, fixed('Despedida', 'heart', 'O fim da página'));
+  }
+
+  /* the opening's colours: a ready-made set or one by one, seen live in the preview */
+  const { PALETTES, keysFor, original, contrast } = window.OpeningColors;
+  const colorNow = (key) => draft.colors[key] || original(defaultOpening, key);
+  function renderColors() {
+    if (!draft) return;
+    const keys = keysFor(defaultOpening);
+    $('[data-colors-note]').textContent = 'Escolha uma combinação e, se quiser, ajuste cada cor. Os convites mudam quando você salvar.';
+    const same = (colors) => keys.every(({ key }) => (draft.colors[key] || '') === (colors[key] || ''));
+    const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { draft.colors = { ...chosen }; changedColors(); } },
+      h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, keys.filter(({ key }) => key !== 'paper').slice(0, 4).map(({ key }) => h('i', { style: `background:${colors[key]}` }))),
+      h('span', { textContent: name }));
+    const originals = Object.fromEntries(keys.map(({ key }) => [key, original(defaultOpening, key)]));
+    const at = document.activeElement?.closest?.('[data-palettes]') ? $$('[data-palettes] button').indexOf(document.activeElement) : -1;
+    $('[data-palettes]').replaceChildren(palette('Original', originals, {}), ...PALETTES.map((p) => palette(p.name, p.colors, p.colors)));
+    if (at >= 0) $$('[data-palettes] button')[at].focus({ preventScroll: true });
+    $('[data-swatches]').replaceChildren(...keys.map(({ key, label }) => {
+      const id = `color-${key}`;
+      const input = h('input', { type: 'color', id, value: colorNow(key) });
+      const code = h('small', { textContent: colorNow(key) });
+      const row = h('li', { className: key in draft.colors ? 'is-own' : '' }, input,
+        h('label', { htmlFor: id }, label, code),
+        h('button', { className: 'icon-btn', type: 'button', 'aria-label': `Voltar ${label.toLowerCase()} à cor original`, onclick: () => { delete draft.colors[key]; changedColors(); $(`#${id}`).focus({ preventScroll: true }); } }, icon('undo-2')));
+      // while dragging: only this row and the preview move, so the picker stays open
+      input.addEventListener('input', () => { draft.colors[key] = input.value; code.textContent = input.value; row.classList.add('is-own'); sendColors(); checkDirty(); });
+      input.addEventListener('change', () => { renderColors(); $(`#${id}`).focus({ preventScroll: true }); });
+      return row;
+    }));
+    const faint = keys.some(({ key }) => key === 'accent') && contrast(colorNow('accent'), colorNow('paper')) < 1.6;
+    if (faint) $('[data-swatches]').append(h('li', { className: 'swatches__warn' }, 'O botão quase some no papel: escolha uma cor mais forte para os botões.'));
+  }
+  function changedColors() { renderColors(); sendColors(); checkDirty(); }
+  const colorFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
+  let colorTick = 0;
+  function sendColors() {
+    cancelAnimationFrame(colorTick);
+    colorTick = requestAnimationFrame(() => { if (draft) colorFrames().forEach((f) => f.contentWindow?.postMessage({ colors: draft.colors }, location.origin)); });
+  }
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'opening-ready') sendColors(); });
+  function showColorsPreview() {
+    if (roomForPreview.matches) return; // the big preview is on screen
+    const frame = $('[data-colors-preview] iframe');
+    const url = `/conceitos/${defaultOpening}?embed&lang=pt`;
+    if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
+  }
+
+  /* music */
+  let player = null;
+  const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
+  function renderMusic(status = '') {
+    player?.pause();
+    player = null;
+    const m = site.music;
+    const pick = () => {
+      const input = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.ogg,.wav', className: 'sr-only', 'aria-label': 'Escolher uma música' });
+      input.addEventListener('change', () => { if (input.files[0]) sendMusic(input.files[0]); });
+      return input;
+    };
+    const box = $('[data-music]');
+    if (!m) {
+      box.replaceChildren(h('label', { className: 'drop' }, pick(), h('span', { className: 'drop__icon' }, icon('music')),
+        h('strong', { textContent: status || 'Escolher uma música' }), h('span', { textContent: 'MP3 ou M4A, até 12 MB' })));
+      return;
+    }
+    const bar = h('i');
+    const time = h('small', { textContent: status || 'Tocando no convite e no site' });
+    const btn = h('button', { className: 'track__play', type: 'button', 'aria-label': 'Ouvir' }, icon('play'));
+    const paint = () => { btn.replaceChildren(icon(player.paused ? 'play' : 'pause')); btn.setAttribute('aria-label', player.paused ? 'Ouvir' : 'Pausar'); };
+    btn.addEventListener('click', () => {
+      if (!player) {
+        player = new Audio(m.src);
+        ['play', 'pause', 'ended'].forEach((t) => player.addEventListener(t, paint));
+        player.addEventListener('timeupdate', () => {
+          bar.style.transform = `translateX(${-100 + (player.currentTime / player.duration || 0) * 100}%)`;
+          time.textContent = `${clock(player.currentTime)} de ${clock(player.duration)}`;
+        });
+        player.addEventListener('error', () => toast('Este navegador não conseguiu tocar a música.'));
+      }
+      if (player.paused) player.play().catch(() => {}); else player.pause();
+    });
+    box.replaceChildren(h('div', { className: 'card track' }, btn,
+      h('div', { className: 'track__main' }, h('b', { textContent: m.name }), time, h('span', { className: 'meter' }, bar)),
+      h('div', { className: 'track__act' },
+        h('label', { className: 'btn btn--sm' }, pick(), icon('upload'), 'Trocar'),
+        h('button', { className: 'btn btn--sm btn--danger', type: 'button', onclick: removeMusic }, icon('trash-2'), 'Tirar'))));
+  }
+  const AUDIO_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' };
+  async function sendMusic(file) {
+    if (file.size > 12 * 1024 * 1024) { toast('Essa música passa de 12 MB. Escolha uma menor.'); return; }
+    renderMusic('Enviando a música…');
+    try {
+      const type = file.type.startsWith('audio/') ? file.type : AUDIO_EXT[file.name.split('.').pop().toLowerCase()] || file.type || 'application/octet-stream';
+      const res = await fetch('/api/admin/site/music', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Não consegui enviar a música. Tente de novo.');
+      site = { ...site, music: data.music };
+      toast('Música no convite');
+    } catch (err) { toast(err.message === 'Failed to fetch' ? 'Sem conexão. Confira a internet e tente de novo.' : err.message); }
+    renderMusic();
+    renderTodo();
+    updatePreview(true);
+  }
+  async function removeMusic() {
+    if (!(await ask({ title: 'Tirar a música?', text: 'O convite e o site ficam em silêncio. Para voltar, é só enviar de novo.', yes: 'Tirar música', no: 'Manter', danger: true }))) return;
+    try {
+      const data = await api('/api/admin/site/music', { method: 'DELETE' });
+      site = { ...site, music: data.music };
+      renderMusic();
+      renderTodo();
+      updatePreview(true);
+      toast('Música removida');
+    } catch (err) { toast(err.message); }
+  }
+
+  /* date, places, dress code */
+  const infoForm = $('[data-info-form]');
+  function renderInfo() {
+    const i = draft.info;
+    const set = (name, v) => { infoForm.elements[name].value = v || ''; };
+    set('first', i.couple.first); set('second', i.couple.second);
+    set('date', String(i.date).slice(0, 16)); set('rsvpDeadline', i.rsvpDeadline); set('cityShort', i.cityShort);
+    for (const k of ['ceremony', 'party']) for (const f of ['time', 'place', 'address', 'mapsUrl']) set(`${k}.${f}`, i[k][f]);
+    for (const l of ['pt', 'en', 'es']) set(`dressCode.${l}`, i.dressCode[l]);
+    set('whatsapp', i.whatsapp);
+  }
+  infoForm.addEventListener('input', (e) => {
+    const { name, value } = e.target;
+    const i = draft.info;
+    if (name === 'first' || name === 'second') i.couple[name] = value;
+    else if (name === 'date') { if (value) i.date = `${value}:00-03:00`; }
+    else if (name.includes('.')) { const [a, b] = name.split('.'); i[a][b] = value; }
+    else i[name] = value;
+    checkDirty();
+  });
+  infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveSite(); });
+
+  $('[data-site-discard]').addEventListener('click', async () => {
+    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, as cores, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    draft = editable(site);
+    renderSite();
+    sendColors();
+  });
+  $('[data-site-save]').addEventListener('click', saveSite);
+  function saveSite() {
+    if (!infoForm.checkValidity()) { location.hash = 'site/data'; setTimeout(() => infoForm.reportValidity(), 60); return; }
+    busy($('[data-site-save]'), async () => {
+      try {
+        site = await api('/api/admin/site', { method: 'PUT', body: draft });
+        draft = editable(site);
+        renderSite();
+        renderTodo();
+        if (siteTab !== 'opening') updatePreview(true); // the colours are already on screen
+        toast('Salvo. O site já está assim.');
+      } catch (err) { toast(err.message); }
+    });
+  }
 
   /* ---------------- boot ---------------- */
   async function refresh() {
     const [list] = await Promise.all([api('/api/admin/invites'), loadSummary(), loadGifts()]);
     invites = list;
     renderInvites();
+    renderBoard();
+    renderTodo();
+    renderFeed();
+    renderOverrides();
   }
 
   async function boot() {
@@ -331,7 +1346,14 @@
       return;
     }
     show('dashboard');
-    await refresh();
+    currentTab = null;
+    route();
+    try {
+      await Promise.all([loadOpening(), loadCatalog(), refresh(), loadSite()]);
+      renderTodo();
+      ENTER[currentTab].forEach((sel) => animateList($(sel)));
+      updatePreview();
+    } catch (err) { toast(err.message); }
   }
 
   boot();

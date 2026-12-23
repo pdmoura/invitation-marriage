@@ -22,7 +22,10 @@
   const browserLang = (navigator.language || 'pt').slice(0, 2);
   let lang = [params.get('lang'), storage.get('wedding-lang', null)].find((l) => LANGS.includes(l)) || 'pt';
   if (!params.get('lang') && !storage.get('wedding-lang', null) && !location.pathname.startsWith('/c/') && LANGS.includes(browserLang)) lang = browserLang;
-  const t = (key, vars = {}) => String(window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  // The couple's own wording (edited in the admin) wins over the built-in texts.
+  const SITE = window.SITE || { texts: {}, photos: {}, order: [], hidden: [] };
+  const own = (l, key) => SITE.texts?.[l]?.[key];
+  const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const locale = () => t('locale');
 
   const eventDate = new Date(cfg.date);
@@ -34,10 +37,12 @@
   const dayLabel = () => fmtDate({ day: 'numeric', month: 'long' }).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
   const deadlineLabel = () => fmtDate({ day: 'numeric', month: 'long' }, deadline).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
   const shortDate = () => fmtDate({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.');
-  // Money is always Brazilian reais ("R$ 200"), whatever the page language.
-  const brl = (value) => new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL', minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2,
+  // Reais ("R$ 200"), or dollars for the invites the couple set to dollars. Pix is always in reais.
+  const inMoney = (value, currency) => new Intl.NumberFormat(currency === 'USD' && lang === 'en' ? 'en-US' : 'pt-BR', {
+    style: 'currency', currency, minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2,
   }).format(value);
+  const brl = (value) => inMoney(value, 'BRL');
+  const money = (value) => inMoney(value, catalog?.currency || 'BRL');
   const seatsLabel = (n) => `${n} ${n === 1 ? t('seat') : t('seats')}`;
   const pick = (obj) => (obj && typeof obj === 'object' ? obj[lang] || obj.pt : obj);
 
@@ -50,15 +55,27 @@
     $('[data-day-title]').textContent = t('day.title', { day: dayLabel() });
     $('[data-dresscode]').textContent = pick(cfg.dressCode);
     $('[data-rsvp-deadline-line]').textContent = t('letter.deadline', { deadline: deadlineLabel() });
-    $('[data-whatsapp-help]').href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t('rsvp.helpMsg', { couple }))}`;
     $('[data-whatsapp-couple]').href = `https://wa.me/${cfg.whatsapp}`;
     $$('[data-langs] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-    $('[data-intro-hint]').textContent = t(intro.classList.contains('ready') ? 'intro.hint2' : 'intro.hint');
     updateCountdown();
     renderReplyAside();
     buildSpines();
     if (invite) renderInvite();
+    else if (!giftPage) {
+      // Someone without an invitation link: the site, without any of the reply parts.
+      $('.hero__lead').textContent = t('hero.leadPublic');
+      $('[data-i18n="footer.title"]').textContent = t('footer.titlePublic');
+    }
     if (catalog) renderGifts();
+  }
+
+  /* ---------------- the couple's photos, section order and hidden sections ---------------- */
+  for (const [slot, src] of Object.entries(SITE.photos || {})) $$(`[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
+  const mainEl = $('main');
+  for (const key of SITE.order || []) { const sec = $(`[data-section="${key}"]`); if (sec) mainEl.append(sec); }
+  for (const key of SITE.hidden || []) {
+    $$(`[data-section="${key}"]`).forEach((el) => { el.hidden = true; });
+    $$(`[data-nav="${key}"]`).forEach((el) => { el.hidden = true; });
   }
 
   /* ---------------- static bindings ---------------- */
@@ -107,7 +124,7 @@
   let photoIndex = 0;
   if (!reduceMotion && photos.length > 1) {
     setInterval(() => {
-      if (document.hidden || root.classList.contains('show-intro')) return;
+      if (document.hidden) return;
       photos[photoIndex].classList.remove('is-on');
       photoIndex = (photoIndex + 1) % photos.length;
       photos[photoIndex].classList.add('is-on');
@@ -188,7 +205,17 @@
 
   /* ---------------- personalized invite + one-tap RSVP ---------------- */
   const pathToken = (location.pathname.match(/^\/c\/([a-z0-9]{4,20})\/?$/i) || [])[1];
-  const inviteToken = pathToken || storage.get('wedding-invite', null);
+  // /presentes: the gift list on its own, for anyone (also people who weren't invited).
+  const giftPage = /^\/presentes\/?$/.test(location.pathname);
+  if (giftPage) {
+    root.classList.add('is-giftpage');
+    $('[data-invite-greeting]').dataset.i18n = 'giftpage.kicker';
+    $('[data-invite-greeting]').hidden = false;
+    $('.hero__lead').dataset.i18n = 'giftpage.lead';
+  }
+  const inviteToken = giftPage ? null : pathToken || storage.get('wedding-invite', null);
+  const previewToken = !pathToken && params.get('preview');
+  const giftToken = previewToken || (params.has('preview') ? null : inviteToken); // whose prices to show
   if (pathToken) storage.set('wedding-invite', pathToken);
   let invite = null;
   let rsvpShown = false;
@@ -197,13 +224,10 @@
     $$('[data-rsvp]').forEach((el) => { el.hidden = el.dataset.rsvp !== state; });
   }
   function renderReplyAside() {
-    $('[data-reply-aside]').textContent = invite
-      ? t('rsvp.aside', { seats: seatsLabel(invite.seats), deadline: deadlineLabel() })
-      : t('rsvp.asideNoLink');
+    $('[data-reply-aside]').textContent = invite ? t('rsvp.aside', { seats: seatsLabel(invite.seats), deadline: deadlineLabel() }) : '';
   }
   function renderInvite() {
     $('[data-invite-name]').textContent = invite.name;
-    $('[data-intro-name]').textContent = invite.name;
     const greeting = $('[data-invite-greeting]');
     greeting.textContent = t('hero.greeting', { name: invite.name });
     greeting.hidden = false;
@@ -219,6 +243,13 @@
   }
 
   async function loadInvite() {
+    // /?preview (from the admin): the site as a guest sees it, with a made-up invite and no saving.
+    // /?preview=<code>: the same for a real invite, with its name, language and prices.
+    if (previewToken) {
+      const res = await fetch(`/api/invite/${encodeURIComponent(previewToken)}?preview`).catch(() => null);
+      if (res?.ok) { invite = { ...(await res.json()), preview: true }; if (LANGS.includes(invite.lang)) lang = invite.lang; return; }
+    }
+    if (params.has('preview') && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
     if (!inviteToken) return;
     const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`).catch(() => null);
     if (!res?.ok) {
@@ -235,6 +266,7 @@
     $$('[data-answer]').forEach((b) => (b.disabled = true));
     errorEl.textContent = '';
     try {
+      if (invite.preview) { invite.status = btn.dataset.answer; showRsvp(btn.dataset.answer); return; }
       const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attending: btn.dataset.answer }),
       });
@@ -257,42 +289,6 @@
     if (pathToken) storage.set(`wedding-lang-override-${pathToken}`, lang);
     applyLanguage();
   }));
-
-  /* ---------------- envelope: tap to open, tap again to read ---------------- */
-  const intro = $('[data-intro]');
-  async function onEnvelopeTap() {
-    if (intro.classList.contains('ready')) return leaveEnvelope();
-    if (intro.classList.contains('opening')) return;
-    intro.classList.add('opening');
-    await wait(320);
-    intro.classList.add('flap-open');
-    await wait(560);
-    intro.classList.add('flap-behind', 'letter-out');
-    await wait(1100);
-    // Hold the open envelope; a hand invites the second tap.
-    $('[data-intro-hint]').textContent = t('intro.hint2');
-    intro.classList.add('ready');
-  }
-  async function leaveEnvelope() {
-    if (intro.classList.contains('leaving')) return;
-    intro.classList.add('leaving');
-    root.classList.remove('show-intro');
-    lockScroll(false);
-    storage.set(root.dataset.envelopeKey, 1);
-    await wait(900);
-    intro.hidden = true;
-  }
-  $('[data-intro-open]').addEventListener('click', onEnvelopeTap);
-  intro.addEventListener('click', (e) => { if (intro.classList.contains('ready') && !e.target.closest('[data-intro-skip]')) leaveEnvelope(); });
-  $('[data-intro-skip]').addEventListener('click', (e) => { e.stopPropagation(); leaveEnvelope(); });
-  $('[data-reopen]').addEventListener('click', () => {
-    intro.hidden = false;
-    intro.className = 'intro';
-    $('[data-intro-hint]').textContent = t('intro.hint');
-    root.classList.add('show-intro');
-    lockScroll(true);
-    if (lenis) lenis.scrollTo(0, { immediate: true }); else scrollTo(0, 0);
-  });
 
   /* ---------------- gifts ---------------- */
   let catalog = null;
@@ -337,10 +333,10 @@
     $$('[data-gift-list]').forEach((el) => { el.hidden = simple; });
     if (!simple) {
       const tiles = catalog.items.map((item, idx) => tile({
-        image: item.image, title: pick(item.title), price: brl(item.price),
+        image: item.image, title: pick(item.title), price: money(item.price),
         badge: item.tag ? t(`tag.${item.tag}`) : null, onClick: () => openDonate(item), idx,
       }));
-      tiles.push(tile({ image: '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
+      tiles.push(tile({ image: SITE.photos?.mexico || '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
       grid.replaceChildren(...tiles);
     }
     observeReveals();
@@ -353,19 +349,22 @@
   const errorEl = $('[data-donate-error]');
   const amountInput = $('[data-donate-amount]');
   const donate = { item: null, qty: 1, txid: null };
-  const SUGGESTED = [100, 200, 300, 500, 1000];
+  const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500] };
 
+  const usd = () => catalog?.currency === 'USD';
   const donateTotal = () => (donate.item ? donate.item.price * donate.qty : Math.round(Number(amountInput.value || 0) * 100) / 100);
   function refreshTotal() {
     $('[data-donate-qty]').textContent = donate.qty;
-    $('[data-donate-total]').textContent = brl(donateTotal());
+    $('[data-donate-total]').textContent = money(donateTotal());
+    // Paying a dollar gift by Pix: say how much it is in reais before the tap.
+    $('[data-pay="pix"] span', form).textContent = t('donate.pix') + (usd() && donateTotal() ? ` (${brl(Math.round(donateTotal() * catalog.usdRate * 100) / 100)})` : '');
   }
   function renderAmounts() {
-    $('[data-amounts]').replaceChildren(...SUGGESTED.map((v) => {
+    $('[data-amounts]').replaceChildren(...SUGGESTED[catalog.currency].map((v) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'amount';
-      b.textContent = brl(v);
+      b.textContent = money(v);
       b.dataset.value = v;
       b.addEventListener('click', () => {
         amountInput.value = v;
@@ -384,7 +383,7 @@
     form.hidden = false;
     const thumb = $('[data-donate-thumb]');
     thumb.innerHTML = item ? '' : icon('gift');
-    const img = item?.image || (!item ? '/img/site/mexico.jpg' : null);
+    const img = item?.image || (!item ? SITE.photos?.mexico || '/img/site/mexico.jpg' : null);
     if (img) thumb.append(giftImage(img));
     $('[data-donate-title]').textContent = item ? pick(item.title) : coupleGift ? t('donate.couple') : t('donate.custom');
     $('[data-donate-desc]').textContent = item ? pick(item.description) : coupleGift ? t('donate.coupleText') : t('custom.text');
@@ -392,6 +391,14 @@
     $('[data-donate-amount-row]').hidden = Boolean(item);
     amountInput.value = '';
     amountInput.min = catalog.customAmount.min;
+    amountInput.setAttribute('aria-label', t('donate.other'));
+    $('[data-donate-symbol]').textContent = usd() ? 'US$' : 'R$';
+    // Abroad the card is the way to pay, so it comes first.
+    const [first, second] = usd() && payments.card ? ['card', 'pix'] : ['pix', 'card'];
+    const pay = (m) => $(`[data-pay="${m}"]`, form);
+    pay(first).after(pay(second));
+    pay(first).classList.replace('btn--ghost', 'btn--accent');
+    pay(second).classList.replace('btn--accent', 'btn--ghost');
     if (!item) renderAmounts();
     $$('[data-pay]', form).forEach((b) => { b.hidden = !payments[b.dataset.pay]; b.disabled = false; });
     $('[data-donate-note]').textContent = payments.pix || payments.card ? (payments.pix ? t('donate.pixNote') : '') : t('donate.unavailable');
@@ -427,7 +434,7 @@
   const payload = () => ({
     items: donate.item ? [{ id: donate.item.id, qty: donate.qty }] : [],
     customAmount: donate.item ? undefined : Number(amountInput.value),
-    name: form.name.value, message: form.message.value, invite: inviteToken || undefined, lang,
+    name: form.name.value, message: form.message.value, invite: giftToken || undefined, lang,
   });
 
   form.addEventListener('submit', async (e) => {
@@ -437,7 +444,7 @@
     if (!donate.item) {
       const v = Number(amountInput.value);
       const { min, max } = catalog.customAmount;
-      if (!(v >= min && v <= max)) { errorEl.textContent = t('donate.amountError', { min: brl(min), max: brl(max) }); amountInput.focus(); return; }
+      if (!(v >= min && v <= max)) { errorEl.textContent = t('donate.amountError', { min: money(min), max: money(max) }); amountInput.focus(); return; }
     }
     if (!form.name.value.trim()) { form.name.focus(); form.name.reportValidity(); return; }
     try { sessionStorage.setItem('wedding-guest', JSON.stringify({ name: form.name.value, message: form.message.value })); } catch { /* ignore */ }
@@ -474,6 +481,7 @@
     toast(t('pix.copied'));
   });
   $('[data-pix-done]').addEventListener('click', async (e) => {
+    if (invite?.preview) { closeDonate(); return; } // the couple trying it out: nothing to record
     e.currentTarget.disabled = true;
     try { await post('/api/pix/sent', { ...payload(), txid: donate.txid }); } catch { /* the Pix itself already happened */ }
     location.href = `/obrigado?metodo=pix&lang=${lang}`;
@@ -481,19 +489,22 @@
 
   /* ---------------- boot ---------------- */
   (async () => {
-    if (root.classList.contains('show-intro')) lockScroll(true);
-    const giftsReq = fetch('/api/gifts').then((r) => r.json()).catch(() => null);
+    // With the invite's code the list comes with that family's own prices, if any.
+    const giftsReq = fetch(`/api/gifts${giftToken ? `?invite=${encodeURIComponent(giftToken)}` : ''}`).then((r) => r.json()).catch(() => null);
     await loadInvite();
     const data = await giftsReq;
     if (data) { catalog = data; payments = data.payments; }
+    // Without an invitation there is nothing to reply to: no mention of it anywhere.
+    if (!invite) root.classList.add('is-public');
     applyLanguage();
-    if (!invite) {
-      showRsvp('nolink');
-      $('[data-intro-name]').textContent = t('intro.guest');
+    // The guest's chosen opening lives on their own link; offer it again from the footer.
+    if (invite && inviteToken && !invite.preview) {
+      const reopen = $('[data-reopen]');
+      reopen.href = `/c/${inviteToken}`;
+      reopen.hidden = false;
     }
     observeReveals();
     startLenis();
-    if (root.classList.contains('show-intro')) lockScroll(true);
     onScroll();
   })();
 })();

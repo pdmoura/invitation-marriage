@@ -2,191 +2,641 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel dos noivos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel · Pedro &amp; Sara</title>
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin-base.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin.css">
   <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/admin-import.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
-<body class="admin">
+<body>
+  <!-- Icons: Lucide (ISC license, lucide.dev); WhatsApp and Pix marks from Simple Icons (CC0). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-circle-dollar-sign" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></symbol>
+    <symbol id="i-clipboard-paste" viewBox="0 0 24 24"><path d="M12 14h8"/><path d="M16 4h2a2 2 0 0 1 2 2v2.37"/><path d="m17 17 3-3-3-3"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+    <symbol id="i-image-plus" viewBox="0 0 24 24"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></symbol>
+    <symbol id="i-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
+    <symbol id="i-list-ordered" viewBox="0 0 24 24"><path d="M11 5h10"/><path d="M11 12h10"/><path d="M11 19h10"/><path d="M4 4h1v5"/><path d="M4 9h2"/><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-mail-open" viewBox="0 0 24 24"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><path d="m8 6 4-4 4 4"/><path d="M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"/><path d="m20 22-5-5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-pix" viewBox="0 0 24 24"><path d="M5.283 18.36a3.505 3.505 0 0 0 2.493-1.032l3.6-3.6a.684.684 0 0 1 .946 0l3.613 3.613a3.504 3.504 0 0 0 2.493 1.032h.71l-4.56 4.56a3.647 3.647 0 0 1-5.156 0L4.85 18.36ZM18.428 5.627a3.505 3.505 0 0 0-2.493 1.032l-3.613 3.614a.67.67 0 0 1-.946 0l-3.6-3.6A3.505 3.505 0 0 0 5.283 5.64h-.434l4.573-4.572a3.646 3.646 0 0 1 5.156 0l4.559 4.559ZM1.068 9.422 3.79 6.699h1.492a2.483 2.483 0 0 1 1.744.722l3.6 3.6a1.73 1.73 0 0 0 2.443 0l3.614-3.613a2.482 2.482 0 0 1 1.744-.723h1.767l2.737 2.737a3.646 3.646 0 0 1 0 5.156l-2.736 2.736h-1.768a2.482 2.482 0 0 1-1.744-.722l-3.613-3.613a1.77 1.77 0 0 0-2.444 0l-3.6 3.6a2.483 2.483 0 0 1-1.744.722H3.791l-2.723-2.723a3.646 3.646 0 0 1 0-5.156"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M20 18v-2a4 4 0 0 0-4-4H4"/><path d="m9 17-5-5 5-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+    <symbol id="i-sticky-note" viewBox="0 0 24 24"><path d="M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z"/><path d="M15 3v5a1 1 0 0 0 1 1h5"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></symbol>
+    <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  </defs></svg>
+
   <!-- LOGIN -->
   <main class="login" data-view="login" hidden>
-    <form class="login__card" data-login-form>
-      <p class="eyebrow">Painel dos noivos</p>
+    <div class="login__photo" aria-hidden="true"><img data-hero-photo src="/img/site/hero.jpg" alt=""></div>
+    <form class="login__form" data-login-form>
+      <span class="mark mark--lg" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>
       <h1 data-couple>Pedro &amp; Sara</h1>
-      <label>Senha<input type="password" name="password" required autocomplete="current-password" autofocus></label>
+      <p class="login__sub">Entre para cuidar dos convidados, dos presentes e do site.</p>
+      <label class="field">
+        <span>Senha</span>
+        <span class="input-group">
+          <svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>
+          <input type="password" name="password" required autocomplete="current-password" autofocus>
+          <button class="icon-btn icon-btn--sm" type="button" data-show-password aria-label="Mostrar a senha" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </span>
+      </label>
       <p class="form-error" data-login-error role="alert"></p>
-      <button class="btn btn--primary btn--block" type="submit">Entrar</button>
+      <button class="btn btn--primary btn--lg btn--block" type="submit">Entrar</button>
     </form>
   </main>
 
   <!-- DASHBOARD -->
-  <div data-view="dashboard" hidden>
-    <header class="admin-nav">
-      <div>
-        <p class="eyebrow">Painel dos noivos</p>
-        <h1 data-couple>Pedro &amp; Sara</h1>
+  <div class="app" data-view="dashboard" hidden>
+    <a class="skip" href="#conteudo" data-skip>Pular para o conteúdo</a>
+
+    <aside class="side">
+      <a class="brand" href="#inicio" aria-label="Início">
+        <span class="mark" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>
+        <span class="brand__text"><strong data-couple>Pedro &amp; Sara</strong><small data-days>Painel</small></span>
+      </a>
+      <nav class="nav" aria-label="Seções do painel">
+        <a class="nav__item" href="#inicio" data-tab="board"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg><span>Início</span></a>
+        <a class="nav__item" href="#convidados" data-tab="invites"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Convidados</span><b class="nav__count" data-count="invites"></b></a>
+        <a class="nav__item" href="#lista" data-tab="catalog"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg><span>Presentes</span><b class="nav__count" data-count="catalog"></b></a>
+        <a class="nav__item" href="#recebidos" data-tab="gifts"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg><span>Recebidos</span><b class="nav__count nav__count--alert" data-count="gifts"></b></a>
+        <a class="nav__item" href="#site" data-tab="site"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span>Site</span></a>
+      </nav>
+      <div class="side__foot">
+        <a class="nav__item" href="/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg><span>Ver o site</span></a>
+        <button class="nav__item" type="button" data-logout><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg><span>Sair</span></button>
       </div>
-      <div class="admin-nav__actions">
-        <a class="btn btn--ghost btn--sm" href="/" target="_blank" rel="noopener">Ver site ↗</a>
-        <button class="btn btn--link" type="button" data-logout>Sair</button>
-      </div>
+    </aside>
+
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="Início">
+        <span class="mark" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>
+        <strong data-couple>Pedro &amp; Sara</strong>
+      </a>
+      <a class="icon-btn" href="/" target="_blank" rel="noopener" aria-label="Ver o site"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a>
+      <button class="icon-btn" type="button" data-logout aria-label="Sair"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg></button>
     </header>
 
-    <main class="admin-main">
-      <section class="stats" aria-label="Resumo">
-        <article class="stat stat--wide">
-          <p class="stat__label">Presença confirmada</p>
-          <p class="stat__value"><span data-s="confirmedPeople">0</span> <small>de <span data-s="seats">0</span> pessoas</small></p>
-          <div class="bar" aria-hidden="true">
-            <span class="bar__yes" data-bar="yes"></span><span class="bar__no" data-bar="no"></span>
+    <main class="main" id="conteudo" tabindex="-1">
+
+      <!-- HOME -->
+      <section class="panel" data-panel="board">
+        <header class="hero">
+          <img class="hero__photo" data-hero-photo src="/img/site/hero.jpg" alt="">
+          <div class="hero__body">
+            <p class="hero__date" data-hero-date></p>
+            <h1 data-hero-title>Pedro &amp; Sara</h1>
+            <div class="hero__actions">
+              <button class="btn btn--light" type="button" data-open-add><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Novo convite</button>
+              <a class="btn btn--glass" href="/?preview" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver o site</a>
+            </div>
           </div>
-          <p class="stat__sub"><span class="dot dot--yes"></span><span data-s="confirmedInvites">0</span> convites confirmados ·
-            <span class="dot dot--pending"></span><span data-s="pendingSeats">0</span> lugares aguardando ·
-            <span class="dot dot--no"></span><span data-s="declinedSeats">0</span> lugares recusados</p>
-        </article>
-        <article class="stat">
-          <p class="stat__label">Convites</p>
-          <p class="stat__value" data-s="total">0</p>
-          <p class="stat__sub"><span data-s="opened">0</span> já abriram o link · <span data-s="pendingInvites">0</span> sem resposta</p>
-        </article>
-        <article class="stat stat--money">
-          <p class="stat__label">Arrecadado</p>
-          <p class="stat__value" data-s="received">R$ 0</p>
-          <p class="stat__sub">Cartão <span data-s="card">R$ 0</span> · Pix <span data-s="pix">R$ 0</span> · Outros <span data-s="manual">R$ 0</span></p>
-        </article>
-        <article class="stat">
-          <p class="stat__label">Pix a conferir</p>
-          <p class="stat__value" data-s="pendingPix">R$ 0</p>
-          <p class="stat__sub" data-s="pendingPixText">Nenhum aviso de Pix pendente</p>
-        </article>
+        </header>
+
+        <div class="stats">
+          <button class="card stat" type="button" data-go="invites" data-go-filter="yes">
+            <span class="stat__top">Confirmados<svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg></span>
+            <span class="stat__value"><b data-s="confirmedPeople">0</b> <small>de <span data-s="seats">0</span></small></span>
+            <span class="meter meter--yes"><i data-meter="yes"></i></span>
+          </button>
+          <button class="card stat" type="button" data-go="invites" data-go-filter="pending">
+            <span class="stat__top">Sem resposta<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
+            <span class="stat__value"><b data-s="pendingSeats">0</b> <small>pessoas</small></span>
+            <span class="stat__sub" data-s="pendingText"></span>
+          </button>
+          <button class="card stat" type="button" data-go="invites" data-go-filter="unopened">
+            <span class="stat__top">Convites abertos<svg class="i" aria-hidden="true"><use href="#i-mail-open"/></svg></span>
+            <span class="stat__value"><b data-s="opened">0</b> <small>de <span data-s="total">0</span></small></span>
+            <span class="meter"><i data-meter="opened"></i></span>
+          </button>
+          <button class="card stat" type="button" data-go="gifts">
+            <span class="stat__top">Recebido<svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+            <span class="stat__value"><b data-s="received">R$ 0</b></span>
+            <span class="stat__sub" data-s="giftsText"></span>
+          </button>
+        </div>
+
+        <div class="home">
+          <section class="card home__todo" aria-labelledby="h-todo">
+            <header class="card__head"><h2 id="h-todo">Para fazer</h2><span class="count" data-todo-count></span></header>
+            <ul class="todo" data-todo></ul>
+          </section>
+
+          <section class="card home__answers" aria-labelledby="h-answers">
+            <header class="card__head"><h2 id="h-answers">Respostas</h2><a class="link" href="#convidados">Ver todos<svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></header>
+            <div class="split" role="img" data-split aria-label=""><i data-split-part="yes"></i><i data-split-part="pending"></i><i data-split-part="no"></i></div>
+            <div class="tabs tabs--fill" role="tablist" aria-label="Respostas" data-seg>
+              <button type="button" role="tab" data-seg-key="pending" aria-selected="true"><span class="dot dot--pending"></span>Aguardando <b data-seg-count="pending"></b></button>
+              <button type="button" role="tab" data-seg-key="yes" aria-selected="false"><span class="dot dot--yes"></span>Vão <b data-seg-count="yes"></b></button>
+              <button type="button" role="tab" data-seg-key="no" aria-selected="false"><span class="dot dot--no"></span>Não vão <b data-seg-count="no"></b></button>
+            </div>
+            <ul class="people" data-board></ul>
+          </section>
+
+          <section class="card home__news" aria-labelledby="h-news">
+            <header class="card__head"><h2 id="h-news">Novidades</h2></header>
+            <ul class="feed" data-feed></ul>
+          </section>
+        </div>
       </section>
 
-      <nav class="tabs" role="tablist">
-        <button class="tab" role="tab" aria-selected="true" data-tab="invites">Convidados</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="gifts">Presentes</button>
-      </nav>
+      <!-- GUESTS -->
+      <section class="panel" data-panel="invites" hidden>
+        <header class="page-head">
+          <div><h1>Convidados</h1><p data-invites-sub></p></div>
+          <div class="page-head__actions">
+            <button class="btn" type="button" data-open-import><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Importar lista</button>
+            <button class="btn btn--primary" type="button" data-open-add><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Novo convite</button>
+          </div>
+        </header>
 
-      <!-- INVITES -->
-      <section data-panel="invites">
-        <div class="panel-actions">
-          <form class="inline-form" data-add-invite>
-            <input name="name" required placeholder="Nome no convite (ex.: Joana e família)" aria-label="Nome no convite">
-            <input name="seats" type="number" min="1" max="30" value="2" required aria-label="Número de pessoas" title="Número de pessoas">
-            <input name="phone" inputmode="tel" placeholder="WhatsApp (opcional)" aria-label="WhatsApp">
-            <select name="lang" aria-label="Idioma do convite" title="Idioma do convite">
-              <option value="pt">🇧🇷 Português</option>
-              <option value="en">🇺🇸 English</option>
-              <option value="es">🇪🇸 Español</option>
-            </select>
-            <select name="gift_mode" aria-label="Presentes" title="O que este convidado vê na seção de presentes">
-              <option value="items">🎁 Lista de presentes</option>
-              <option value="simple">💛 Só contribuição</option>
-            </select>
-            <button class="btn btn--primary" type="submit">Adicionar</button>
-          </form>
-          <details class="import">
-            <summary>Importar lista</summary>
-            <form data-import-form>
-              <p class="hint">Um convite por linha: <code>Nome; pessoas; telefone; idioma; presentes</code> (idioma: <code>pt</code>, <code>en</code> ou <code>es</code>; presentes: <code>lista</code> ou <code>simples</code>). Também dá para colar direto de uma planilha.</p>
-              <textarea name="text" rows="6" placeholder="Joana e família; 4; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en; simples&#10;Familia García; 3; ; es; lista"></textarea>
-              <button class="btn btn--primary" type="submit">Importar</button>
-              <p class="hint" data-import-result></p>
+        <div class="card listing">
+          <div class="listing__bar">
+            <div class="tabs" role="tablist" aria-label="Filtrar convites" data-invite-filters>
+              <button type="button" role="tab" data-filter="all" aria-selected="true">Todos <b data-filter-count="all"></b></button>
+              <button type="button" role="tab" data-filter="yes" aria-selected="false">Confirmados <b data-filter-count="yes"></b></button>
+              <button type="button" role="tab" data-filter="pending" aria-selected="false">Aguardando <b data-filter-count="pending"></b></button>
+              <button type="button" role="tab" data-filter="no" aria-selected="false">Não vão <b data-filter-count="no"></b></button>
+              <button type="button" role="tab" data-filter="unopened" aria-selected="false">Não abriram <b data-filter-count="unopened"></b></button>
+            </div>
+          </div>
+          <div class="listing__tools">
+            <label class="input-group input-group--search">
+              <span class="sr-only">Buscar convidado</span>
+              <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" placeholder="Buscar nome ou telefone" data-invite-search>
+            </label>
+            <label class="select-inline"><span class="sr-only">Ordenar por</span>
+              <select data-invite-sort><option value="recent">Mais recentes</option><option value="name">Nome, A a Z</option><option value="answer">Última resposta</option><option value="seats">Mais pessoas</option></select>
+            </label>
+            <button class="btn btn--tool" type="button" data-select-toggle aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Juntar família</span></button>
+            <a class="btn btn--tool" href="/api/admin/invites.csv"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Baixar CSV</span></a>
+          </div>
+          <p class="tip" data-select-hint hidden><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Toque nos convites da mesma família. Eles viram um convite só, com um link para todos.</span></p>
+
+          <div class="inv-head" aria-hidden="true"><span>Convite</span><span>Resposta</span><span>Pessoas</span><span>Idioma e presentes</span><span>Atividade</span><span></span></div>
+          <ul class="invs" data-invite-rows><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li></ul>
+          <div class="empty" data-invite-empty hidden>
+            <span class="empty__icon"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>
+            <h3 data-invite-empty-title>Nenhum convite ainda</h3>
+            <p data-invite-empty-text></p>
+            <button class="btn" type="button" data-empty-import><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Importar lista</button>
+            <button class="btn" type="button" data-empty-clear><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Limpar filtros</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GIFT LIST -->
+      <section class="panel" data-panel="catalog" hidden>
+        <header class="page-head">
+          <div><h1>Lista de presentes</h1><p data-catalog-sub></p></div>
+          <div class="page-head__actions">
+            <button class="btn" type="button" data-copy-giftpage><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Copiar link da lista</button>
+            <button class="btn btn--primary" type="button" data-add-item><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Novo presente</button>
+          </div>
+        </header>
+        <p class="tip"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span>A lista aparece no convite e também em <a data-giftpage-link target="_blank" rel="noopener">/presentes</a>, aberta para qualquer pessoa.</span></p>
+        <form class="card rate" data-rate-form>
+          <span class="ico ico--yes"><svg class="i" aria-hidden="true"><use href="#i-circle-dollar-sign"/></svg></span>
+          <div><b>Cotação do dólar</b><p>Converte os preços nos convites em dólar. Cada convite também pode ter preços próprios.</p></div>
+          <label class="input-group"><i>US$ 1 = R$</i><input name="rate" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um dólar" data-rate></label>
+          <button class="btn" data-rate-save disabled>Salvar</button>
+        </form>
+        <ul class="goods" data-catalog><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li></ul>
+        <div class="card empty" data-catalog-empty hidden>
+          <span class="empty__icon"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg></span>
+          <h3>A lista está vazia</h3>
+          <p>Adicione o que vocês querem ganhar, com foto e preço.</p>
+          <button class="btn btn--primary" type="button" data-add-item><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Novo presente</button>
+        </div>
+      </section>
+
+      <!-- RECEIVED -->
+      <section class="panel" data-panel="gifts" hidden>
+        <header class="page-head">
+          <div><h1>Recebidos</h1><p>Tudo o que chegou por cartão, Pix ou fora do site.</p></div>
+          <div class="page-head__actions">
+            <button class="btn btn--primary" type="button" data-open-gift><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Registrar presente</button>
+          </div>
+        </header>
+
+        <div class="money">
+          <section class="card money__total">
+            <p>Total recebido</p>
+            <strong data-s="received2">R$ 0</strong>
+            <div class="split" data-money-split aria-hidden="true"><i data-money-part="card"></i><i data-money-part="pix"></i><i data-money-part="manual"></i></div>
+            <ul class="money__legend">
+              <li><span class="dot dot--card"></span>Cartão <b data-s="card">R$ 0</b></li>
+              <li><span class="dot dot--pix"></span>Pix <b data-s="pix">R$ 0</b></li>
+              <li><span class="dot dot--manual"></span>Fora do site <b data-s="manual">R$ 0</b></li>
+            </ul>
+          </section>
+          <section class="card money__pending" data-pending-card>
+            <p><svg class="i i--brand" aria-hidden="true"><use href="#i-pix"/></svg>Pix a conferir</p>
+            <strong data-s="pendingPix">R$ 0</strong>
+            <span data-s="pendingPixText"></span>
+          </section>
+        </div>
+
+        <div class="card listing">
+          <ul class="gifts" data-gift-rows><li class="skel"></li><li class="skel"></li><li class="skel"></li></ul>
+          <div class="empty" data-gift-empty hidden>
+            <span class="empty__icon"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>
+            <h3>Nenhum presente ainda</h3>
+            <p>Os presentes do site aparecem aqui sozinhos. Os de fora vocês registram.</p>
+            <button class="btn" type="button" data-open-gift><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Registrar presente</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SITE -->
+      <section class="panel" data-panel="site" hidden>
+        <header class="page-head">
+          <div><h1>Site e convite</h1><p>O que os convidados leem, veem e ouvem.</p></div>
+          <div class="page-head__actions">
+            <a class="btn" href="/?preview" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver como convidado</a>
+          </div>
+        </header>
+
+        <div class="studio">
+          <nav class="studio__nav" aria-label="O que editar" data-site-tabs>
+            <a href="#site/textos" data-site-tab="texts"><svg class="i" aria-hidden="true"><use href="#i-type"/></svg>Textos</a>
+            <a href="#site/fotos" data-site-tab="photos"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Fotos</a>
+            <a href="#site/ordem" data-site-tab="order"><svg class="i" aria-hidden="true"><use href="#i-list-ordered"/></svg>Ordem</a>
+            <a href="#site/musica" data-site-tab="music"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg>Música</a>
+            <a href="#site/data" data-site-tab="info"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Data e locais</a>
+            <a href="#site/abertura" data-site-tab="opening"><svg class="i" aria-hidden="true"><use href="#i-mail-open"/></svg>Abertura</a>
+          </nav>
+
+          <div class="studio__main">
+            <div data-site-panel="texts">
+              <div class="studio__intro">
+                <h2>Textos</h2>
+                <div class="tabs tabs--pill" role="tablist" aria-label="Idioma do texto" data-text-langs>
+                  <button type="button" role="tab" data-text-lang="pt" aria-selected="true">Português</button>
+                  <button type="button" role="tab" data-text-lang="en" aria-selected="false">English</button>
+                  <button type="button" role="tab" data-text-lang="es" aria-selected="false">Español</button>
+                </div>
+              </div>
+              <div class="folds" data-text-groups></div>
+            </div>
+
+            <div data-site-panel="photos" hidden>
+              <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar. Ela muda no site na hora.</p></div>
+              <div data-photos></div>
+            </div>
+
+            <div data-site-panel="order" hidden>
+              <div class="studio__intro"><h2>Ordem das partes</h2><p>De cima para baixo, como no site. Desligue o que não quiser mostrar.</p></div>
+              <ul class="card order" data-order></ul>
+            </div>
+
+            <div data-site-panel="music" hidden>
+              <div class="studio__intro"><h2>Música de fundo</h2><p>Começa quando o convidado toca para abrir o convite e continua no site.</p></div>
+              <div data-music></div>
+            </div>
+
+            <form data-site-panel="info" data-info-form hidden>
+              <div class="studio__intro"><h2>Data e locais</h2></div>
+              <section class="card form-card">
+                <h3>Vocês</h3>
+                <div class="grid-2">
+                  <label class="field"><span>Primeiro nome</span><input name="first" required maxlength="40" autocomplete="off"></label>
+                  <label class="field"><span>Segundo nome</span><input name="second" required maxlength="40" autocomplete="off"></label>
+                </div>
+                <label class="field"><span>WhatsApp de vocês</span><input name="whatsapp" type="tel" inputmode="tel" maxlength="20"><small>Para dúvidas dos convidados. Coloque com DDD.</small></label>
+              </section>
+              <section class="card form-card">
+                <h3>Quando</h3>
+                <div class="grid-2">
+                  <label class="field"><span>Dia e hora da cerimônia</span><input name="date" type="datetime-local" required></label>
+                  <label class="field"><span>Responder até</span><input name="rsvpDeadline" type="date" required></label>
+                </div>
+                <label class="field"><span>Cidade</span><input name="cityShort" maxlength="60"></label>
+              </section>
+              <section class="card form-card">
+                <h3>Cerimônia</h3>
+                <div class="grid-time">
+                  <label class="field"><span>Hora</span><input name="ceremony.time" maxlength="20"></label>
+                  <label class="field"><span>Local</span><input name="ceremony.place" maxlength="120"></label>
+                </div>
+                <label class="field"><span>Endereço</span><input name="ceremony.address" maxlength="200"></label>
+                <label class="field"><span>Link do Google Maps</span><input name="ceremony.mapsUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></label>
+              </section>
+              <section class="card form-card">
+                <h3>Recepção</h3>
+                <div class="grid-time">
+                  <label class="field"><span>Hora</span><input name="party.time" maxlength="20"></label>
+                  <label class="field"><span>Local</span><input name="party.place" maxlength="120"></label>
+                </div>
+                <label class="field"><span>Endereço</span><input name="party.address" maxlength="200"></label>
+                <label class="field"><span>Link do Google Maps</span><input name="party.mapsUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></label>
+              </section>
+              <section class="card form-card">
+                <h3>Traje</h3>
+                <label class="field"><span>Em português</span><input name="dressCode.pt" maxlength="200"></label>
+                <label class="field"><span>Em inglês</span><input name="dressCode.en" maxlength="200"></label>
+                <label class="field"><span>Em espanhol</span><input name="dressCode.es" maxlength="200"></label>
+              </section>
             </form>
-          </details>
-        </div>
 
-        <div class="toolbar">
-          <input type="search" placeholder="Buscar convidado…" data-invite-search aria-label="Buscar convidado">
-          <div class="chips" data-invite-filters>
-            <button class="chip" type="button" data-filter="all" aria-selected="true">Todos</button>
-            <button class="chip" type="button" data-filter="yes" aria-selected="false">Confirmados</button>
-            <button class="chip" type="button" data-filter="pending" aria-selected="false">Aguardando</button>
-            <button class="chip" type="button" data-filter="no" aria-selected="false">Não vão</button>
-            <button class="chip" type="button" data-filter="unopened" aria-selected="false">Não abriram</button>
+            <div data-site-panel="opening" hidden>
+              <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. Vale para todos; dá para mudar em cada convite.</p></div>
+              <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
+              <p class="hint" data-opening-overrides></p>
+              <section class="card form-card colors" aria-labelledby="colors-title">
+                <div class="colors__head"><h3 id="colors-title">Cores da abertura</h3><p data-colors-note></p></div>
+                <div class="colors__preview" data-colors-preview><iframe title="Prévia da abertura com as cores" tabindex="-1" loading="lazy"></iframe></div>
+                <div class="colors__pick">
+                  <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
+                  <h4>Cor por cor</h4>
+                  <ul class="swatches" data-swatches></ul>
+                </div>
+              </section>
+            </div>
           </div>
-          <a class="btn btn--ghost btn--sm" href="/api/admin/invites.csv">Exportar CSV</a>
-        </div>
 
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr><th>Convite</th><th>Pessoas</th><th>Idioma</th><th>Tipo de presente</th><th>Resposta</th><th>Observações</th><th>Presentes</th><th class="right">Ações</th></tr>
-            </thead>
-            <tbody data-invite-rows></tbody>
-          </table>
-          <p class="empty" data-invite-empty hidden>Nenhum convite ainda. Adicione o primeiro acima 👆</p>
-        </div>
-      </section>
-
-      <!-- GIFTS -->
-      <section data-panel="gifts" hidden>
-        <div class="panel-actions">
-          <form class="inline-form" data-add-gift>
-            <input name="guest_name" required placeholder="Quem deu (ex.: Vó Lúcia)" aria-label="Quem deu">
-            <input name="amount" type="number" min="1" step="0.01" required placeholder="Valor R$" aria-label="Valor">
-            <input name="message" placeholder="Observação (ex.: envelope na festa)" aria-label="Observação">
-            <button class="btn btn--primary" type="submit">Registrar presente</button>
-          </form>
-          <p class="hint">Use para presentes fora do site: dinheiro no envelope, Pix direto, transferência…</p>
-        </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr><th>Data</th><th>Quem</th><th>Presente</th><th>Forma</th><th class="right">Valor</th><th>Status</th><th class="right">Ações</th></tr>
-            </thead>
-            <tbody data-gift-rows></tbody>
-          </table>
-          <p class="empty" data-gift-empty hidden>Nenhum presente ainda. Logo logo chega a primeira frigideira 🍳</p>
+          <aside class="studio__preview" aria-label="Prévia do site">
+            <p>Como o convidado vê<button class="icon-btn icon-btn--sm" type="button" data-preview-reload aria-label="Recarregar a prévia"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button></p>
+            <div class="phone"><iframe data-preview-frame title="Prévia do site no celular" loading="lazy"></iframe></div>
+          </aside>
         </div>
       </section>
     </main>
+
+    <div class="bar" data-merge-bar hidden>
+      <span data-merge-count></span>
+      <button class="btn btn--dark-quiet" type="button" data-merge-clear>Cancelar</button>
+      <button class="btn btn--light" type="button" data-merge-open><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg>Juntar</button>
+    </div>
+    <div class="bar" data-save-bar hidden>
+      <span class="bar__long">Alterações não salvas</span><span class="bar__short">Não salvo</span>
+      <button class="btn btn--dark-quiet" type="button" data-site-discard>Descartar</button>
+      <button class="btn btn--light" type="button" data-site-save><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Salvar</button>
+    </div>
   </div>
 
-  <!-- EDIT INVITE -->
-  <dialog class="dialog" data-edit-dialog>
-    <form method="dialog" data-edit-form>
-      <h2>Editar convite</h2>
-      <label>Nome no convite<input name="name" required></label>
-      <div class="grid-2">
-        <label>Pessoas<input name="seats" type="number" min="1" max="30" required></label>
-        <label>WhatsApp<input name="phone" inputmode="tel"></label>
+  <!-- NEW INVITE -->
+  <dialog class="sheet" data-add-dialog aria-labelledby="t-add">
+    <form method="dialog" data-add-invite>
+      <header class="sheet__head"><h2 id="t-add">Novo convite</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body">
+        <label class="field"><span>Nome no convite</span><input name="name" required maxlength="120" placeholder="Joana e família" autocomplete="off"></label>
+        <label class="field"><span>Quem vem <em>opcional</em></span><input name="guests" placeholder="Joana, Marcos e Lia" autocomplete="off"></label>
+        <div class="grid-2">
+          <div class="field"><label for="add-seats">Pessoas</label><span class="stepper"><button type="button" data-step="-1" aria-label="Menos uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="add-seats" name="seats" type="number" min="1" max="30" value="2" required inputmode="numeric"><button type="button" data-step="1" aria-label="Mais uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+          <label class="field"><span>WhatsApp <em>opcional</em></span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
+        </div>
+        <fieldset class="choice"><legend>Idioma do convite</legend><div>
+          <label><input type="radio" name="lang" value="pt" checked><span>Português</span></label>
+          <label><input type="radio" name="lang" value="en"><span>English</span></label>
+          <label><input type="radio" name="lang" value="es"><span>Español</span></label>
+        </div></fieldset>
+        <fieldset class="choice"><legend>Presentes</legend><div>
+          <label><input type="radio" name="gift_mode" value="items" checked><span><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Lista completa</span></label>
+          <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
+        </div></fieldset>
+        <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
+          <label><input type="radio" name="currency" value="BRL" checked><span>Real (R$)</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+        </div></fieldset>
+        <p class="form-error" data-add-error role="alert"></p>
       </div>
-      <label>Idioma da página do convidado
-        <select name="lang" aria-label="Idioma do convite" title="Idioma do convite">
-          <option value="pt">🇧🇷 Português</option>
-          <option value="en">🇺🇸 English</option>
-          <option value="es">🇪🇸 Español</option>
-        </select>
-      </label>
-      <label>Presentes que este convidado vê
-        <select name="gift_mode" aria-label="Presentes" title="O que este convidado vê na seção de presentes">
-          <option value="items">🎁 Lista de presentes</option>
-          <option value="simple">💛 Só contribuição</option>
-        </select>
-        <small class="hint">“Só contribuição” mostra um único cartão pedindo um presente em dinheiro, com Pix ou cartão na hora.</small>
-      </label>
-      <label>Observações internas<input name="notes" placeholder="Ex.: padrinhos, mesa 3…"></label>
-      <label>Resposta
-        <select name="status">
-          <option value="pending">Aguardando</option>
-          <option value="yes">Confirmado</option>
-          <option value="no">Não vai</option>
-        </select>
-      </label>
-      <p class="form-error" data-edit-error role="alert"></p>
-      <div class="dialog__actions">
-        <button class="btn btn--link" value="cancel" formnovalidate>Cancelar</button>
-        <button class="btn btn--primary" value="save">Salvar</button>
-      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Criar convite</button></footer>
     </form>
   </dialog>
 
-  <div class="toast" data-toast role="status" aria-live="polite"></div>
+  <!-- INVITE DETAILS -->
+  <dialog class="sheet" data-edit-dialog aria-labelledby="t-edit">
+    <form method="dialog" data-edit-form>
+      <header class="sheet__head">
+        <span class="avatar" data-edit-avatar aria-hidden="true"></span>
+        <div class="sheet__title"><h2 id="t-edit" data-edit-title>Convite</h2><p data-edit-sub></p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="sheet__body">
+        <section class="share" aria-label="Enviar o convite">
+          <div class="share__link"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg><input readonly data-edit-link aria-label="Link do convite"><button class="btn btn--sm" type="button" data-edit-copy><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+          <div class="share__actions">
+            <a class="btn btn--wa" data-edit-wa target="_blank" rel="noopener"><svg class="i i--brand" aria-hidden="true"><use href="#i-whatsapp"/></svg><span>Enviar convite</span></a>
+            <a class="btn" data-edit-open target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver convite</a>
+          </div>
+        </section>
+
+        <fieldset class="choice"><legend>Resposta</legend><div>
+          <label><input type="radio" name="status" value="pending"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Aguardando</span></label>
+          <label class="choice--yes"><input type="radio" name="status" value="yes"><span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Vai</span></label>
+          <label><input type="radio" name="status" value="no"><span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Não vai</span></label>
+        </div></fieldset>
+
+        <label class="field"><span>Nome no convite</span><input name="name" required maxlength="120" autocomplete="off"></label>
+        <label class="field"><span>Quem está neste convite</span><textarea name="guests" rows="2" placeholder="João, Maria e Pedro"></textarea><small>Só vocês veem. O convidado vê o nome do convite.</small></label>
+        <div class="grid-2">
+          <div class="field"><label for="edit-seats">Pessoas</label><span class="stepper"><button type="button" data-step="-1" aria-label="Menos uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="edit-seats" name="seats" type="number" min="1" max="30" required inputmode="numeric"><button type="button" data-step="1" aria-label="Mais uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
+          <label class="field"><span>WhatsApp</span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
+        </div>
+        <fieldset class="choice"><legend>Idioma do convite</legend><div>
+          <label><input type="radio" name="lang" value="pt"><span>Português</span></label>
+          <label><input type="radio" name="lang" value="en"><span>English</span></label>
+          <label><input type="radio" name="lang" value="es"><span>Español</span></label>
+        </div></fieldset>
+        <fieldset class="choice"><legend>Presentes</legend><div>
+          <label><input type="radio" name="gift_mode" value="items"><span><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Lista completa</span></label>
+          <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
+        </div></fieldset>
+        <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
+          <label><input type="radio" name="currency" value="BRL"><span>Real (R$)</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+        </div><small class="hint" data-currency-hint></small></fieldset>
+        <details class="fold" data-special>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Preços deste convite</span><b class="count" data-special-count></b><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="fold__body">
+            <p class="hint">O convidado vê e paga o valor que vocês colocarem. Em branco, vale o normal.</p>
+            <div class="special" data-special-list></div>
+          </div>
+        </details>
+        <a class="link" data-edit-gifts target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a lista como este convidado</a>
+        <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
+        <label class="field"><span>Anotações de vocês</span><input name="notes" placeholder="Padrinhos, mesa 3…" autocomplete="off"></label>
+        <p class="form-error" data-edit-error role="alert"></p>
+      </div>
+      <footer class="sheet__foot">
+        <button class="btn btn--danger" type="button" data-edit-delete><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg><span>Excluir</span></button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" data-close>Cancelar</button>
+        <button class="btn btn--primary" value="save">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- IMPORT -->
+  <dialog class="sheet" data-import-dialog aria-labelledby="t-import">
+    <form method="dialog" data-import-form>
+      <header class="sheet__head"><h2 id="t-import">Importar lista</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body">
+        <label class="drop" data-drop>
+          <input class="sr-only" type="file" accept=".xlsx,.csv,.tsv,.txt" data-import-file>
+          <span class="drop__icon"><svg class="i" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span>
+          <strong>Escolher a planilha</strong>
+          <span>Excel, CSV ou TXT. No computador, dá para arrastar aqui.</span>
+        </label>
+        <div class="preview" data-preview hidden>
+          <p data-preview-title></p>
+          <ul data-preview-rows></ul>
+        </div>
+        <div class="help">
+          <p><b>Colunas:</b> Nome, Família, Pessoas, WhatsApp, Idioma e Presentes. Só o nome é obrigatório.</p>
+          <p><b>Mesma família:</b> quem tem o mesmo valor em Família vira um convite só, com um link.</p>
+          <a class="link" href="#" data-template><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixar planilha modelo</a>
+        </div>
+        <details class="fold">
+          <summary><svg class="i" aria-hidden="true"><use href="#i-clipboard-paste"/></svg><span>Colar a lista em vez disso</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="fold__body">
+            <label class="field"><span>Um convite por linha</span><textarea name="text" rows="5" placeholder="Família Silva: João, Maria e Pedro; ; 61 99999-1111&#10;John and Mary; 2; +1 555 123 4567; en&#10;Familia García; 3; ; es"></textarea><small>Nome; pessoas; telefone; idioma; presentes</small></label>
+          </div>
+        </details>
+        <p class="form-error" data-import-result role="alert"></p>
+      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save" data-import-submit><span>Importar</span></button></footer>
+    </form>
+  </dialog>
+
+  <!-- GIFT ITEM -->
+  <dialog class="sheet" data-item-dialog aria-labelledby="t-item">
+    <form method="dialog" data-item-form>
+      <header class="sheet__head"><h2 id="t-item" data-item-heading>Novo presente</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body">
+        <div class="cover">
+          <label class="cover__frame">
+            <input class="sr-only" type="file" accept="image/*" data-item-file aria-label="Escolher foto do presente">
+            <img alt="" data-item-preview hidden>
+            <span class="cover__empty" data-item-nophoto><svg class="i" aria-hidden="true"><use href="#i-image-plus"/></svg><b>Adicionar foto</b><small>JPG ou PNG. A gente reduz o tamanho.</small></span>
+            <span class="cover__change" data-item-change hidden><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Trocar foto</span>
+          </label>
+          <button class="btn btn--sm btn--danger" type="button" data-item-remove-photo hidden><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Tirar foto</button>
+        </div>
+        <label class="field"><span>Nome</span><input name="title_pt" required maxlength="80" placeholder="Jantar romântico em Oaxaca" autocomplete="off"></label>
+        <label class="field"><span>Descrição <em>opcional</em></span><textarea name="desc_pt" rows="2" maxlength="240" placeholder="Uma frase leve sobre o presente"></textarea></label>
+        <label class="field"><span>Preço</span><span class="input-group"><i>R$</i><input name="price" type="number" min="1" max="100000" step="0.01" inputmode="decimal" required></span></label>
+        <fieldset class="choice"><legend>Destaque</legend><div>
+          <label><input type="radio" name="tag" value="" checked><span>Nenhum</span></label>
+          <label><input type="radio" name="tag" value="popular"><span>Mais pedido</span></label>
+          <label><input type="radio" name="tag" value="cheap"><span>Barato e útil</span></label>
+        </div></fieldset>
+        <label class="switch"><span><b>Aceitar mais de uma vez</b><small>Bom para presentes em cotas, como passagens.</small></span><input type="checkbox" name="repeatable" role="switch"><i aria-hidden="true"></i></label>
+        <details class="fold">
+          <summary><svg class="i" aria-hidden="true"><use href="#i-languages"/></svg><span>Inglês e espanhol</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="fold__body">
+            <p class="hint">Em branco, aparece o texto em português.</p>
+            <label class="field"><span>Nome em inglês</span><input name="title_en" maxlength="80"></label>
+            <label class="field"><span>Descrição em inglês</span><textarea name="desc_en" rows="2" maxlength="240"></textarea></label>
+            <label class="field"><span>Nome em espanhol</span><input name="title_es" maxlength="80"></label>
+            <label class="field"><span>Descrição em espanhol</span><textarea name="desc_es" rows="2" maxlength="240"></textarea></label>
+          </div>
+        </details>
+        <p class="form-error" data-item-error role="alert"></p>
+      </div>
+      <footer class="sheet__foot">
+        <button class="btn btn--danger" type="button" data-item-delete hidden><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg><span>Excluir</span></button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" data-close>Cancelar</button>
+        <button class="btn btn--primary" value="save" data-item-save>Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- REGISTER A GIFT RECEIVED OUTSIDE THE SITE -->
+  <dialog class="sheet" data-gift-dialog aria-labelledby="t-gift">
+    <form method="dialog" data-add-gift>
+      <header class="sheet__head"><h2 id="t-gift">Registrar presente</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body">
+        <p class="hint">Para o que chegou fora do site: dinheiro no envelope, Pix direto, transferência.</p>
+        <label class="field"><span>Quem deu</span><input name="guest_name" required placeholder="Vó Lúcia" autocomplete="off"></label>
+        <label class="field"><span>Valor</span><span class="input-group"><i>R$</i><input name="amount" type="number" min="1" step="0.01" required inputmode="decimal"></span></label>
+        <label class="field"><span>Observação <em>opcional</em></span><input name="message" placeholder="Envelope na festa" autocomplete="off"></label>
+        <p class="form-error" data-gift-error role="alert"></p>
+      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Registrar</button></footer>
+    </form>
+  </dialog>
+
+  <!-- MERGE INVITES -->
+  <dialog class="sheet sheet--modal" data-merge-dialog aria-labelledby="t-merge">
+    <form method="dialog" data-merge-form>
+      <header class="sheet__head"><h2 id="t-merge">Juntar convites</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body">
+        <p data-merge-who></p>
+        <label class="field"><span>Nome do convite</span><input name="name" required maxlength="120"></label>
+        <p class="tip tip--warn"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span data-merge-note></span></p>
+        <p class="form-error" data-merge-error role="alert"></p>
+      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Juntar convites</button></footer>
+    </form>
+  </dialog>
+
+  <!-- CONFIRM -->
+  <dialog class="sheet sheet--modal sheet--ask" data-ask role="alertdialog" aria-labelledby="t-ask" aria-describedby="d-ask">
+    <form method="dialog">
+      <div class="sheet__body">
+        <h2 id="t-ask" data-ask-title></h2>
+        <p id="d-ask" data-ask-text></p>
+      </div>
+      <footer class="sheet__foot"><button class="btn" value="no" data-ask-no>Cancelar</button><button class="btn btn--primary" value="yes" data-ask-yes></button></footer>
+    </form>
+  </dialog>
+
+  <div class="toast" data-toast role="status" aria-live="polite" popover="manual"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg><span data-toast-text></span><button type="button" data-toast-action hidden></button></div>
 </body>
 </html>

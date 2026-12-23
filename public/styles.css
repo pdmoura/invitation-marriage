@@ -93,7 +93,6 @@ p { margin: 0; }
 
 /* ---------- ribbon ---------- */
 .ribbon { height: 48px; background: var(--ribbon) repeat-x left top / 56px 100%; flex: none; }
-.ribbon--small { height: 14px; background-size: 28px 100%; }
 
 /* ---------- hero: invitation card beside the photograph ---------- */
 .hero {
@@ -330,68 +329,14 @@ textarea { resize: vertical; }
 .toast:empty, .toast:not(.show) { visibility: hidden; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 
-/* ---------- envelope intro ---------- */
-.intro { display: none; }
-.show-intro .intro {
-  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(20px, 3.5vh, 34px); padding: 24px; background: var(--ground); overflow: hidden;
-}
-.show-intro body { overflow: hidden; }
-.show-intro [data-hero-in], .show-intro .hero__photo img { animation-play-state: paused; }
-.intro__to { font-style: italic; font-size: var(--step-lead); text-align: center; animation: rise 1s .2s var(--ease) both; }
-.intro__hint {
-  display: flex; align-items: center; gap: 10px; font-size: var(--step-body); color: var(--ink);
-  animation: rise 1s .9s var(--ease) both;
-}
-.intro__hand { width: 30px; height: 30px; stroke-width: 1.5; animation: tap 1.6s 1.8s ease-in-out infinite; }
-@keyframes tap { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px) rotate(-6deg); } 55% { transform: translateY(1px); } }
-.intro__skip { position: absolute; top: 14px; right: 14px; border: 0; background: none; padding: 10px; cursor: pointer; font-size: var(--step-small); text-decoration: underline; color: var(--muted); }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-
-.env {
-  --w: min(560px, 88vw);
-  position: relative; width: var(--w); height: calc(var(--w) * .66); border: 0; padding: 0; background: none; cursor: pointer;
-  perspective: 1400px; animation: envIn 1.2s .3s var(--ease) both;
-}
-.env:focus-visible { outline: 2px solid var(--accent); outline-offset: 10px; }
-@keyframes envIn { from { opacity: 0; transform: translateY(36px) rotate(-2deg); } }
-.env > span { position: absolute; display: block; }
-.env__back { inset: 0; background: #c7b3a6; box-shadow: 0 40px 60px -30px rgba(28, 28, 28, .45); /* taste-skill-ignore: the envelope is held in the air during the intro */ }
-.env__letter {
-  left: 5%; right: 5%; top: 6%; height: 92%; z-index: 2; background: var(--paper);
-  display: flex !important; flex-direction: column; align-items: center; justify-content: flex-start; gap: .35em; text-align: center;
-  padding: 0 7% 6%; transition: transform 1.2s var(--ease);
-}
-.env__letter .ribbon { width: calc(100% + 14% * 1.15); margin: 0 -8% 8%; align-self: stretch; }
-.env__letter-names { font: 400 clamp(2.4rem, 9vw, 4.4rem)/.9 var(--display); letter-spacing: -.01em; text-transform: uppercase; }
-.env__letter-date { font: 400 clamp(1.4rem, 4.6vw, 2.2rem)/1 var(--display); letter-spacing: .05em; color: var(--accent); }
-.env__letter-line { font-style: italic; font-size: clamp(.95rem, 2.6vw, 1.15rem); max-width: 30ch; }
-.env__pocket {
-  inset: 0; z-index: 3; background: var(--blush);
-  clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
-}
-.env__pocket::after { content: ''; position: absolute; inset: 0; background: #cdb9ac; clip-path: polygon(0 100%, 50% 54%, 100% 100%); }
-.env__flap {
-  left: 0; right: 0; top: 0; height: 58%; z-index: 4; background: #ccb8aa; transform-origin: 50% 0;
-  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: transform .9s var(--ease);
-}
-.env__seal {
-  left: 50%; top: 58%; z-index: 5; width: clamp(64px, 15vw, 84px); aspect-ratio: 1; transform: translate(-50%, -50%);
-  border-radius: 50%; background: var(--accent); color: var(--accent-ink); border: 5px solid #24301a;
-  display: grid !important; place-items: center; font: 400 clamp(1.1rem, 3.6vw, 1.5rem)/1 var(--display); letter-spacing: .04em; white-space: nowrap;
-  transition: transform .45s var(--ease), opacity .45s var(--ease);
-}
-.intro:not(.opening) .env:hover .env__seal { transform: translate(-50%, -50%) scale(1.06); }
-.intro.opening .env__seal { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
-.intro.flap-open .env__flap { transform: rotateX(180deg); }
-.intro.flap-behind .env__flap { z-index: 1; }
-.intro.letter-out .env__letter { transform: translateY(-62%); }
-.intro.opening .intro__hint, .intro.opening .intro__skip { opacity: 0; transition: opacity .3s; }
-.intro.ready .intro__hint { opacity: 1; animation: rise .7s var(--ease) both; }
-.intro.ready .env { cursor: pointer; }
-.intro.leaving { animation: introOut .9s var(--ease) both; }
-.intro.leaving .env__letter { transform: translateY(-62%) scale(1.25); transition: transform .9s var(--ease); }
-@keyframes introOut { to { opacity: 0; visibility: hidden; } }
+/* ---------- /presentes: the gift list on its own ---------- */
+.giftpage__cta { display: none; }
+.is-public [data-guest-only] { display: none !important; }
+.is-giftpage .giftpage__cta { display: inline-flex; margin-top: clamp(26px, 4vh, 44px); }
+.is-giftpage .letter, .is-giftpage .day, .is-giftpage .reply,
+.is-giftpage .hero__meta, .is-giftpage .hero__count, .is-giftpage .actions,
+.is-giftpage .nav__links a:not([href="#presentes"]) { display: none; }
+.is-giftpage .hero__lead { max-width: 30ch; }
 
 /* ---------- entrances ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .9s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }

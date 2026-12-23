@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pedro &amp; Sara · 17.07.2027 · Formosa</title>
+  <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
+  <meta property="og:title" content="Pedro & Sara · 17.07.2027">
+  <meta property="og:description" content="Você está convidado · You're invited · Estás invitado">
+  <meta property="og:image" content="/img/site/hero.jpg">
+  <meta name="theme-color" content="#232a1f">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="/img/site/hero.jpg">
+  <link rel="stylesheet" href="/conceitos/base.css">
+  <style>
+    :root {
+      --ground: #252c21;
+      --ground-deep: #161b13;
+      --paper: #f4efe3;
+      --ink: #23261d;
+      --muted: #646657;
+      --accent: #2f4a3a;
+      --accent-ink: #f4efe3;
+      --ipe: #e8b532;
+      --display: 'DM Serif Display', Georgia, serif;
+      --cw: min(86vw, 380px);
+      --ch: calc(var(--cw) * 1.46);
+    }
+    .stage::after { opacity: .5; mix-blend-mode: soft-light; }
+    .bar__btn { color: var(--on-ground, #c9cbbd); }
+    .hint { color: var(--on-ground, #e9e6d9); }
+    .btn--ghost { color: var(--ink); }
+    .scene { display: grid; justify-items: center; gap: 24px; }
+
+    .postcard {
+      position: relative;
+      width: var(--cw);
+      height: var(--ch);
+      perspective: 1600px;
+      container-type: inline-size;
+    }
+    .postcard__inner {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 30px 60px -28px rgb(0 0 0 / .7);
+    }
+    .postcard__shadow {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: -5%;
+      height: 10%;
+      background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent);
+      filter: blur(8px);
+    }
+
+    /* front: the photograph, with a white border like a printed postcard */
+    .front { background: color-mix(in srgb, var(--paper) 62%, #fff); padding: 3.4cqi; }
+    .front__photo {
+      position: relative;
+      height: 100%;
+      background: #30382b url(/img/site/hero.jpg) 50% 100% / cover;
+      overflow: hidden;
+    }
+    .front__photo::after { /* print grain + a soft vignette */
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / .35)), var(--grain);
+      mix-blend-mode: multiply;
+    }
+    .front__title {
+      position: absolute;
+      left: 6cqi;
+      right: 6cqi;
+      bottom: 6cqi;
+      z-index: 1;
+      color: #fbf7ec;
+      text-shadow: 0 1px 14px rgb(0 0 0 / .45);
+    }
+    .front__title h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 15cqi; line-height: .95; }
+    .front__title h1 em { font-style: italic; color: var(--ipe); }
+    .front__title p { margin: 2cqi 0 0; font-size: 4.6cqi; letter-spacing: .2em; text-transform: uppercase; }
+
+    .stamp {
+      position: absolute;
+      z-index: 2;
+      right: 6.5cqi;
+      top: 6.5cqi;
+      width: 21cqi;
+      height: auto;
+      rotate: 3deg;
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3));
+    }
+        .postmark {
+      position: absolute;
+      z-index: 3;
+      right: 17cqi;
+      top: 15cqi;
+      width: 26cqi;
+      rotate: -14deg;
+      opacity: .72;
+      mix-blend-mode: multiply;
+    }
+    .front .postmark { mix-blend-mode: normal; opacity: .8; }
+
+    /* back: where the details are written */
+    .back {
+      transform: rotateY(180deg);
+      padding: 7cqi 7cqi 6cqi;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 3cqi;
+    }
+    .back__head { display: flex; justify-content: space-between; align-items: start; gap: 4cqi; }
+    .back__kicker { margin: 0; font-size: 3.6cqi; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+    .back__to { margin: 1.6cqi 0 0; font-size: 5.6cqi; font-style: italic; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 40%, transparent); padding-bottom: 1cqi; }
+    .back__stamp { width: 15cqi; flex: none; aspect-ratio: .82; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); display: grid; place-items: center; font-size: 2.6cqi; color: var(--muted); text-align: center; line-height: 1.2; }
+    .back__body { align-self: center; text-align: center; }
+    .back__names { margin: 0; font-family: var(--display); font-weight: 400; font-size: 12cqi; line-height: 1; }
+    .back__names em { color: var(--link, var(--accent)); }
+    .back__line { margin: 1.4cqi 0 4cqi; font-style: italic; font-size: 4.6cqi; color: var(--muted); }
+    .back__date { margin: 0; font-family: var(--display); font-size: 9.5cqi; line-height: 1; }
+    .back__date-long { margin: 1cqi 0 3.4cqi; font-size: 4.4cqi; }
+    .back__where { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqi; font-size: 4cqi; line-height: 1.3; }
+    .back__where b { display: block; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: 3.4cqi; }
+    .back__where span { color: var(--muted); display: block; }
+    .back__where a { color: var(--link, var(--accent)); font-style: italic; }
+    .back .rsvp { gap: 2.4cqi; }
+    .back .rsvp__seats { font-size: 4.3cqi; }
+    .back .btn { min-height: 12cqi; font-size: 4.7cqi; }
+    .back .rsvp__deadline { font-size: 3.8cqi; }
+    .flip-again { border: 0; background: none; color: var(--muted); font-size: 3.8cqi; text-decoration: underline; text-underline-offset: 2px; padding: 1cqi; }
+
+    .hit { position: absolute; inset: 0; z-index: 6; border: 0; background: none; }
+    .hit:focus-visible { outline: 2px solid var(--ipe); outline-offset: 6px; }
+    .is-opening .hit { display: none; }
+  </style>
+</head>
+<body data-opening="postal">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="postmark" viewBox="0 0 120 70">
+        <g fill="none" stroke="#2a2a26" stroke-width="1.4">
+          <circle cx="35" cy="35" r="31"/><circle cx="35" cy="35" r="23"/>
+          <path d="M70 20c6-4 12 4 18 0s12 4 18 0 10 3 12 1M70 35c6-4 12 4 18 0s12 4 18 0 10 3 12 1M70 50c6-4 12 4 18 0s12 4 18 0 10 3 12 1"/>
+        </g>
+        <defs><path id="pm-arc" d="M35 35 m-27 0 a27 27 0 1 1 54 0"/></defs>
+        <text font-family="EB Garamond, serif" font-size="7.4" letter-spacing="1.6" fill="#2a2a26"><textPath href="#pm-arc" startOffset="50%" text-anchor="middle">FORMOSA · GOIÁS</textPath></text>
+        <text x="35" y="33" font-family="EB Garamond, serif" font-size="8.5" text-anchor="middle" fill="#2a2a26">17 JUL</text>
+        <text x="35" y="43" font-family="EB Garamond, serif" font-size="8.5" text-anchor="middle" fill="#2a2a26">2027</text>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="bar">
+    <a class="bar__btn" href="/conceitos/">← Conceitos</a>
+    <button class="bar__btn" type="button" data-skip data-i18n="open.skip">Pular</button>
+  </div>
+
+  <main class="stage">
+    <div class="scene">
+      <div class="postcard" data-card>
+        <span class="postcard__shadow" data-shadow></span>
+        <div class="postcard__inner" data-inner>
+          <div class="face front">
+            <div class="front__photo" data-photo-bg="postal">
+              <div class="front__title">
+                <h1><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h1>
+                <p><span data-bind="shortDate">17.07.2027</span> · Formosa</p>
+              </div>
+            </div>
+            <img class="stamp" src="/conceitos/img/stamp-320w.png" alt="" width="320" height="427" decoding="async">
+            <svg class="postmark" viewBox="0 0 120 70" aria-hidden="true"><use href="#postmark" fill="#f8f5ee" stroke="#f8f5ee"/></svg>
+          </div>
+
+          <div class="face back paper">
+            <div class="back__head">
+              <div style="flex:1">
+                <p class="back__kicker" data-i18n="open.postalKicker">Postal · convite</p>
+                <p class="back__to"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
+              </div>
+              <div class="back__stamp" data-i18n="open.stamp">cole<br>um<br>abraço</div>
+            </div>
+            <div class="back__body">
+              <h2 class="back__names"><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h2>
+              <p class="back__line" data-i18n="open.line">vão se casar e querem você lá</p>
+              <p class="back__date" data-bind="shortDate">17.07.2027</p>
+              <p class="back__date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
+              <div class="back__where">
+                <div><b><span style="display:inline;color:inherit" data-i18n="open.ceremony">Cerimônia</span> · <span style="display:inline;color:inherit" data-bind="ceremonyTime">16h</span></b><span data-bind="ceremonyPlace">Local da cerimônia</span><a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
+                <div><b><span style="display:inline;color:inherit" data-i18n="open.reception">Recepção</span> · <span style="display:inline;color:inherit" data-bind="partyTime">18h</span></b><span data-bind="partyPlace">Local da recepção</span><a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
+              </div>
+            </div>
+            <div class="rsvp">
+              <div data-rsvp-ask class="rsvp">
+                <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> <span data-i18n="open.forYou">para vocês</span></p>
+                <div class="rsvp__buttons">
+                  <button class="btn btn--yes" type="button" data-rsvp="yes" data-i18n="open.yes">Vou, sim!</button>
+                  <button class="btn btn--no" type="button" data-rsvp="no" data-i18n="open.no">Não poderei ir</button>
+                </div>
+                <p class="rsvp__deadline"><span data-deadline>Responda até 17 de junho</span> · <button class="flip-again" type="button" data-flip-back data-i18n="open.flipBack">ver a foto</button></p>
+              </div>
+              <div data-rsvp-done class="rsvp__done" hidden>
+                <h3 data-done-title>Presença confirmada!</h3>
+                <p data-done-text></p>
+                <button class="rsvp__change" type="button" data-rsvp-change data-i18n="rsvp.change">Mudar resposta</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="hit" type="button" data-open aria-label="Virar o postal" data-i18n-label="open.hintPostal"></button>
+      </div>
+
+      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
+      <div class="after">
+        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
+        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
+        <a class="btn btn--ghost" data-site data-i18n="open.site">Ver o site completo →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/conceitos/base.js"></script>
+  <script src="/music.js" defer></script>
+  <script>
+    (async () => {
+      const { $, anim, wait } = Convite;
+      const root = document.body;
+      const inner = $('[data-inner]');
+      const shadow = $('[data-shadow]');
+      await Convite.ready();
+      let side = 0; // 0 = photo, 1 = details
+      let busy = false;
+
+      async function flip(to) {
+        if (busy || to === side) return;
+        busy = true;
+        const a = side ? 180 : 0;
+        const b = to ? 180 : 0;
+        root.classList.add('is-opening');
+        navigator.vibrate?.(8);
+        // pick it up, turn it over in the hand, set it down
+        anim(shadow, [{ opacity: 1, transform: 'scale(1)' }, { opacity: .35, transform: 'scale(.8) translateY(30%)', offset: .45 }, { opacity: 1, transform: 'scale(1)' }], { duration: 1100, easing: 'ease-in-out' });
+        await anim(inner, [
+          { transform: `translateZ(0) rotateX(0deg) rotateY(${a}deg) rotateZ(0deg)` },
+          { transform: `translateZ(70px) rotateX(7deg) rotateY(${a + (b - a) * .15}deg) rotateZ(-1.5deg)`, offset: .18 },
+          { transform: `translateZ(90px) rotateX(4deg) rotateY(${a + (b - a) * .7}deg) rotateZ(1deg)`, offset: .62 },
+          { transform: `translateZ(0) rotateX(0deg) rotateY(${b}deg) rotateZ(0deg)` },
+        ], { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
+        side = to;
+        busy = false;
+        if (to) {
+          root.classList.add('is-open');
+          await wait(250);
+          root.classList.add('is-done');
+          $('[data-hint]').hidden = true;
+        }
+      }
+
+      $('[data-open]').addEventListener('click', () => flip(1));
+      $('[data-flip-back]').addEventListener('click', async () => {
+        await flip(0);
+        root.classList.remove('is-opening');
+        const hit = $('[data-open]');
+        hit.style.display = 'block';
+        hit.onclick = () => { hit.style.display = ''; flip(1); };
+      });
+      $('[data-skip]').addEventListener('click', () => {
+        inner.style.transform = 'rotateY(180deg)';
+        side = 1;
+        root.classList.add('is-opening', 'is-open', 'is-done');
+        $('[data-hint]').hidden = true;
+      });
+      if (new URLSearchParams(location.search).has('auto')) setTimeout(() => flip(1), 900);
+    })();
+  </script>
+</body>
+</html>

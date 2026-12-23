@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pedro &amp; Sara · 17.07.2027 · Formosa</title>
+  <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
+  <meta property="og:title" content="Pedro & Sara · 17.07.2027">
+  <meta property="og:description" content="Você está convidado · You're invited · Estás invitado">
+  <meta property="og:image" content="/img/site/hero.jpg">
+  <meta name="theme-color" content="#a6b3bc">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/conceitos/base.css">
+  <style>
+    :root {
+      /* the letter's width = final card width; short screens keep the whole open letter plus buttons in view */
+      --cw: min(88vw, 392px, calc((100svh - 190px) / 1.8));
+      --ph: calc(var(--cw) * .6);          /* one third of the letter */
+      --ew: calc(var(--cw) / .92);         /* envelope width */
+      --eh: calc(var(--ew) * .68);         /* envelope height */
+      --env: #eee6d6;
+      --paper: #f6f2e9;
+    }
+
+    /* ---------- envelope ---------- */
+    .env-wrap {
+      position: fixed;
+      left: 50%;
+      top: calc(50% + var(--ph) * .36);
+      width: var(--ew);
+      translate: -50% -50%;
+      z-index: 2;
+      display: grid;
+      gap: 26px;
+      justify-items: center;
+    }
+    .env {
+      position: relative;
+      width: var(--ew);
+      height: var(--eh);
+      border: 0;
+      padding: 0;
+      background: none;
+      animation: float 3.4s var(--ease-in-out) infinite;
+    }
+    .is-opening .env { animation-play-state: paused; }
+    @keyframes float { 50% { transform: translateY(-5px) rotate(-.4deg); } }
+    .env__hit { position: absolute; inset: -6%; z-index: 8; border: 0; background: none; border-radius: 6px; }
+    .env__hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .is-opening .env__hit { display: none; }
+
+    .env__shadow {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: -9%;
+      height: 22%;
+      background: radial-gradient(closest-side, rgb(30 34 30 / .38), transparent);
+      filter: blur(6px);
+      z-index: -1;
+    }
+    .env > svg, .env__flap { position: absolute; left: 0; top: 0; width: 100%; }
+    .env__back { height: 100%; z-index: 0; }
+    .env__clip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: -400%;
+      overflow: hidden;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .env__front { height: 100%; z-index: 3; pointer-events: none; }
+    .env__to {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      right: 0;
+      bottom: 13%;
+      margin: 0;
+      text-align: center;
+      font-style: italic;
+      font-size: calc(var(--ew) * .052);
+      color: var(--on-env, #4c4a40);
+      pointer-events: none;
+    }
+    .env__to small { display: block; font-size: .62em; letter-spacing: .18em; text-transform: uppercase; font-style: normal; color: var(--on-env, #8a8576); margin-bottom: 2px; }
+
+    .env__flap {
+      height: calc(var(--eh) * 42 / 68);
+      z-index: 4;
+      transform-origin: 50% 0;
+      transform-style: preserve-3d;
+      transform: perspective(1100px) rotateX(0deg);
+      pointer-events: none;
+    }
+    .env__flap svg { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; overflow: visible; }
+    .env__flap .inner { transform: rotateY(180deg); }
+    .env__flap .shade { position: absolute; inset: 0; opacity: 0; backface-visibility: hidden; }
+
+    .seal {
+      position: absolute;
+      z-index: 6;
+      width: calc(var(--ew) * .18);
+      aspect-ratio: 1;
+      left: 50%;
+      top: calc(var(--eh) * 38 / 68);
+      translate: -50% -50%;
+      pointer-events: none;
+    }
+    .seal__half { position: absolute; inset: 0; }
+    .seal__half img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1.5px 1.5px rgb(30 25 10 / .45)) drop-shadow(0 4px 6px rgb(30 25 10 / .2)); }
+    .seal__half--l { clip-path: none; } /* whole until it cracks: no hairline seam */
+    .is-opening .seal__half--l { clip-path: polygon(0 0, 53% 0, 47% 17%, 56% 33%, 46% 51%, 55% 68%, 47% 85%, 52% 100%, 0 100%); }
+    .seal__half--r { clip-path: polygon(53% 0, 100% 0, 100% 100%, 52% 100%, 47% 85%, 55% 68%, 46% 51%, 56% 33%, 47% 17%); }
+
+    /* ---------- the letter, folded in thirds ---------- */
+    .letter {
+      position: absolute;
+      width: var(--cw);
+      height: var(--ph);
+      left: 4%;
+      bottom: calc(var(--ew) * .035);
+      transform-style: preserve-3d;
+      perspective: 1600px;
+      perspective-origin: 50% 100%;
+      container-type: inline-size;
+    }
+    .panel {
+      position: absolute;
+      inset: 0;
+      height: var(--ph);
+      backface-visibility: hidden;
+      padding: 5cqi 6cqi;
+      display: grid;
+      align-content: center;
+      text-align: center;
+      box-shadow: inset 0 0 0 1px rgb(80 70 50 / .06);
+    }
+    .panel { box-shadow: 0 1px 1.5px rgb(40 36 24 / .1), 0 10px 26px -14px rgb(30 30 20 / .35), inset 0 0 0 1px rgb(80 70 50 / .05); }
+    .fold {
+      position: absolute;
+      left: 0;
+      top: 100%;
+      width: 100%;
+      height: var(--ph);
+      transform-origin: 50% 0;
+      transform-style: preserve-3d;
+      visibility: hidden;
+    }
+    .fold--2 { transform: translateZ(-1px) rotateX(-180deg); }
+    .fold--3 { transform: translateZ(-1px) rotateX(-180deg); }
+    .is-unfolding .fold { visibility: visible; }
+    .back { transform: rotateY(180deg); }
+    /* the crease shadow that lifts as a panel lies flat */
+    .crease {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgb(60 50 30 / .28), rgb(60 50 30 / 0) 22%);
+      opacity: 0;
+    }
+    .fold .crease { opacity: .9; }
+
+    .kicker { margin: 0; font-style: italic; font-size: 5.4cqi; color: var(--muted); }
+    .names {
+      margin: 1.2cqi 0 0;
+      font-family: var(--display);
+      font-weight: 400;
+      font-size: 15.5cqi;
+      line-height: .92;
+      letter-spacing: .01em;
+    }
+    .names em { font-family: var(--serif); font-style: italic; font-size: .55em; color: var(--link, var(--accent)); padding: 0 .08em; vertical-align: .14em; }
+    .rule { width: 18cqi; height: 1px; margin: 3cqi auto 2.4cqi; background: currentColor; opacity: .35; }
+    .line { margin: 0; font-style: italic; font-size: 5cqi; }
+
+    .date { margin: 0; font-family: var(--display); font-size: 16cqi; line-height: .95; letter-spacing: .02em; }
+    .date-long { margin: .6cqi 0 3.2cqi; font-size: 4.6cqi; }
+    .places { display: grid; grid-template-columns: 1fr 1px 1fr; gap: 3cqi; text-align: center; }
+    .places i { background: currentColor; opacity: .2; }
+    .place b { display: block; font-family: var(--display); font-weight: 400; font-size: 5.4cqi; letter-spacing: .06em; }
+    .place span { display: block; font-size: 4.1cqi; line-height: 1.25; color: var(--muted); }
+    .place a { font-size: 3.9cqi; color: var(--link, var(--accent)); text-underline-offset: 2px; }
+
+    .panel--3 .rsvp { gap: 2.6cqi; }
+    .panel--3 .rsvp__q { margin: 0; font-size: 6.4cqi; }
+    .panel--3 .rsvp__seats { font-size: 4.3cqi; }
+    .panel--3 .btn { min-height: 12.5cqi; font-size: 4.6cqi; }
+    .panel--3 .rsvp__deadline { font-size: 3.7cqi; }
+    .panel--3 .rsvp__done h3 { font-size: 6.4cqi; }
+    .panel--3 .rsvp__done p { font-size: 4.2cqi; }
+
+    /* where the open letter comes to rest */
+    .slot-col {
+      position: relative;
+      z-index: 3;
+      width: var(--cw);
+      margin: 0 auto;
+      opacity: 0;
+      pointer-events: none; /* invisible until the letter lands: never steal the tap meant for the seal */
+    }
+    .is-open .slot-col { opacity: 1; pointer-events: auto; }
+    .slot { position: relative; width: var(--cw); height: calc(var(--ph) * 3); }
+    .slot .letter { left: 0; top: 0; bottom: auto; }
+    .stage { place-items: start center; align-content: center; }
+
+    .replay { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; }
+    /* the envelope sits on a washed blue linen tablecloth */
+    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), var(--photo, url(/conceitos/img/linen-640w.jpg)) center / 420px 420px, var(--ground); }
+  </style>
+</head>
+<body data-opening="envelope">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- liner: ipê flowers and leaves on olive -->
+      <pattern id="liner" width="34" height="34" patternUnits="userSpaceOnUse">
+        <image href="/conceitos/img/liner-640w.jpg" width="34" height="34" preserveAspectRatio="none"/>
+      </pattern>
+      <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <!-- photographed cotton paper, softened to half strength, multiplied into the shape -->
+        <feImage href="/conceitos/img/paper-800w.jpg" preserveAspectRatio="xMidYMid slice" result="photo"/>
+        <feComponentTransfer in="photo" result="soft"><feFuncR type="linear" slope=".55" intercept=".45"/><feFuncG type="linear" slope=".55" intercept=".45"/><feFuncB type="linear" slope=".55" intercept=".45"/></feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="soft" mode="multiply" result="m"/>
+        <feComposite in="m" in2="SourceGraphic" operator="in"/>
+      </filter>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
+      <linearGradient id="g-side-l" x1="0" x2="1"><stop offset="0" stop-color="#f3ecdf" data-env-tone="#f3ecdf"/><stop offset="1" stop-color="#e4dac6" data-env-tone="#e4dac6"/></linearGradient>
+      <linearGradient id="g-side-r" x1="1" x2="0"><stop offset="0" stop-color="#efe7d8" data-env-tone="#efe7d8"/><stop offset="1" stop-color="#ded3be" data-env-tone="#ded3be"/></linearGradient>
+      <linearGradient id="g-bottom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e0ce" data-env-tone="#e9e0ce"/><stop offset=".5" stop-color="#f1eadd" data-env-tone="#f1eadd"/><stop offset="1" stop-color="#f4eee3" data-env-tone="#f4eee3"/></linearGradient>
+      <linearGradient id="g-flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eee2" data-env-tone="#f4eee2"/><stop offset="1" stop-color="#e8dfcd" data-env-tone="#e8dfcd"/></linearGradient>
+      <linearGradient id="g-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cfbb" data-env-tone="#d9cfbb"/><stop offset="1" stop-color="#e3dac8" data-env-tone="#e3dac8"/></linearGradient>
+    </defs>
+  </svg>
+
+  <div class="bar">
+    <a class="bar__btn" href="/conceitos/">← Conceitos</a>
+    <button class="bar__btn" type="button" data-skip data-i18n="open.skip">Pular</button>
+  </div>
+
+  <main class="stage" data-tint="ground|/conceitos/img/linen-640w.jpg">
+    <div class="env-wrap" data-env-wrap>
+      <div class="env" data-env>
+        <span class="env__shadow"></span>
+        <svg class="env__back" viewBox="0 0 100 68" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="100" height="68" fill="url(#g-back)" filter="url(#grain)"/>
+          <rect x="3" y="0" width="94" height="40" fill="url(#liner)"/>
+          <rect x="3" y="0" width="94" height="40" fill="url(#g-back)" opacity=".18"/>
+        </svg>
+
+        <span class="env__clip">
+          <!-- the letter lives here while it is inside the envelope -->
+          <div class="letter" data-letter>
+            <section class="panel panel--1 paper">
+              <p class="kicker"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
+              <h1 class="names"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
+              <div class="rule"></div>
+              <p class="line" data-i18n="open.line">vão se casar e querem você lá.</p>
+            </section>
+            <div class="fold fold--2" data-fold>
+              <section class="panel panel--2 paper">
+                <span class="crease"></span>
+                <p class="date" data-bind="shortDate">17.07.2027</p>
+                <p class="date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
+                <div class="places">
+                  <div class="place">
+                    <b><span data-i18n="open.ceremony" style="display:inline;font:inherit;color:inherit">Cerimônia</span> · <span data-bind="ceremonyTime" style="display:inline;font:inherit;color:inherit">16h</span></b>
+                    <span data-bind="ceremonyPlace">Espaço Somnium</span>
+                    <a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
+                  </div>
+                  <i></i>
+                  <div class="place">
+                    <b><span data-i18n="open.reception" style="display:inline;font:inherit;color:inherit">Recepção</span> · <span data-bind="partyTime" style="display:inline;font:inherit;color:inherit">18h</span></b>
+                    <span data-bind="partyPlace">Espaço Somnium</span>
+                    <a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
+                  </div>
+                </div>
+              </section>
+              <div class="panel back paper"></div>
+              <div class="fold fold--3" data-fold>
+                <section class="panel panel--3 paper">
+                  <span class="crease"></span>
+                  <div class="rsvp">
+                    <div data-rsvp-ask class="rsvp">
+                      <p class="rsvp__q" data-i18n="open.question">Vocês vêm?</p>
+                      <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> <span data-i18n="open.forYou">para vocês</span></p>
+                      <div class="rsvp__buttons">
+                        <button class="btn btn--yes" type="button" data-rsvp="yes"><svg viewBox="0 0 24 24"><path d="M4.5 12.5l4.5 4.5L19.5 7"/></svg><span data-i18n="open.yes">Vou, sim!</span></button>
+                        <button class="btn btn--no" type="button" data-rsvp="no" data-i18n="open.no">Não poderei ir</button>
+                      </div>
+                      <p class="rsvp__deadline" data-deadline>Responda até 17 de junho</p>
+                    </div>
+                    <div data-rsvp-done class="rsvp__done" hidden>
+                      <h3 data-done-title>Presença confirmada!</h3>
+                      <p data-done-text></p>
+                      <button class="rsvp__change" type="button" data-rsvp-change data-i18n="rsvp.change">Mudar resposta</button>
+                    </div>
+                  </div>
+                </section>
+                <div class="panel back paper"></div>
+              </div>
+            </div>
+          </div>
+        </span>
+
+        <svg class="env__front" viewBox="0 0 100 68" preserveAspectRatio="none" aria-hidden="true">
+          <g filter="url(#grain)">
+            <path d="M0,0 L45.5,36 Q50,39.6 45.5,43 L0,68 Z" fill="url(#g-side-l)"/>
+            <path d="M100,0 L54.5,36 Q50,39.6 54.5,43 L100,68 Z" fill="url(#g-side-r)"/>
+          </g>
+          <!-- the bottom flap's thickness throws a soft shadow on the side flaps -->
+          <path d="M0,68.5 L43.6,33.6 Q50,28.8 56.4,33.6 L100,68.5" fill="none" stroke="#5a4f3a" stroke-opacity=".22" stroke-width="1.3" filter="url(#soft)" transform="translate(0 .6)"/>
+          <path d="M0,68 L43.6,33.6 Q50,28.8 56.4,33.6 L100,68 Z" fill="url(#g-bottom)" filter="url(#grain)"/>
+          <path d="M0,68 L43.6,33.6 Q50,28.8 56.4,33.6 L100,68" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".25"/>
+        </svg>
+        <p class="env__to"><small data-i18n="open.to">Para</small><span data-bind="to">você</span></p>
+
+        <span class="env__flap" data-flap>
+          <svg class="outer" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,.5 L100,.5 L56.4,37.4 Q50,42 43.6,37.4 Z" fill="#5a4f3a" opacity=".22" filter="url(#soft)" transform="translate(0 1)"/>
+            <path d="M0,0 L100,0 L56.4,37.4 Q50,42 43.6,37.4 Z" fill="url(#g-flap)" filter="url(#grain)"/>
+            <path d="M0,0 L43.6,37.4 Q50,42 56.4,37.4 L100,0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".25"/>
+          </svg>
+          <svg class="inner" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,0 L100,0 L56.4,37.4 Q50,42 43.6,37.4 Z" fill="#e6dccb" data-env-tone="#e6dccb" filter="url(#grain)"/>
+            <path d="M3.5,0 L96.5,0 L55.2,34.4 Q50,38.4 44.8,34.4 Z" fill="url(#liner)"/>
+          </svg>
+          <span class="shade" data-shade style="background:linear-gradient(#000 0,#000 100%);clip-path:polygon(0 0,100% 0,56% 89%,50% 100%,44% 89%)"></span>
+        </span>
+
+        <span class="seal" data-seal>
+          <span class="seal__half seal__half--l" data-seal-half></span>
+          <span class="seal__half seal__half--r" data-seal-half></span>
+        </span>
+        <button class="env__hit" type="button" data-open aria-label="Abrir o convite" data-i18n-label="open.hintSeal"></button>
+      </div>
+      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintSeal">Toque no lacre para abrir</span></p>
+    </div>
+
+    <div class="slot-col">
+      <div class="slot" data-slot></div>
+      <div class="after">
+        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
+        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
+        <a class="btn btn--ghost" data-site data-i18n="open.site">Ver o site completo →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/conceitos/base.js"></script>
+  <script src="/music.js" defer></script>
+  <script src="/conceitos/seal.js"></script>
+  <script>
+    (async () => {
+      const { $, $$, anim, wait, reduced } = Convite;
+      const root = document.body;
+      const env = $('[data-env]');
+      const wrap = $('[data-env-wrap]');
+      const flap = $('[data-flap]');
+      const shade = $('[data-shade]');
+      const letter = $('[data-letter]');
+      const [fold2, fold3] = $$('[data-fold]');
+      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" data-tint="seal|/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
+
+      await Convite.ready();
+      let started = false;
+
+      async function open() {
+        if (started) return;
+        started = true;
+        root.classList.add('is-opening');
+        navigator.vibrate?.(12);
+        const [left, right] = $$('[data-seal-half]');
+
+        // 1. press and crack the wax
+        await anim($('[data-seal]'), [{ transform: 'scale(1)' }, { transform: 'scale(.93)' }], { duration: 130, easing: 'cubic-bezier(.4,0,.2,1)' });
+        anim(left, [{ transform: 'none', opacity: 1 }, { transform: 'translate(-14px, 26px) rotate(-22deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.9,.6)' });
+        anim(right, [{ transform: 'none', opacity: 1 }, { transform: 'translate(16px, 30px) rotate(19deg)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.5,0,.9,.6)' });
+        await wait(180);
+
+        // 2. the flap swings up; halfway it passes behind the letter
+        const flapAnim = anim(flap, [{ transform: 'perspective(1100px) rotateX(0deg)' }, { transform: 'perspective(1100px) rotateX(180deg)' }], { duration: 820, easing: 'cubic-bezier(.62,0,.32,1)' });
+        anim(shade, [{ opacity: 0 }, { opacity: .22, offset: .45 }, { opacity: 0 }], { duration: 820 });
+        wait(410).then(() => { flap.style.zIndex = 1; });
+        await wait(640);
+
+        // 3. the letter slides out, with a slight sway
+        const lift = letter.getBoundingClientRect().bottom - env.getBoundingClientRect().top + 4;
+        await anim(letter, [
+          { transform: 'translateY(0) rotate(0deg)' },
+          { transform: `translateY(${-lift * .55}px) rotate(-1.2deg)`, offset: .55 },
+          { transform: `translateY(${-lift}px) rotate(.4deg)` },
+        ], { duration: 950, easing: 'cubic-bezier(.3,.1,.25,1)' });
+        await flapAnim;
+
+        // 4. hand the letter from the envelope to the page, and let the envelope fall away
+        const from = letter.getBoundingClientRect();
+        const slot = $('[data-slot]');
+        root.classList.add('is-open');
+        slot.append(letter);
+        letter.style.transform = '';
+        const to = letter.getBoundingClientRect();
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        anim(wrap, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${innerHeight * .55}px) rotate(5deg)`, opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.55,0,.8,.3)' })
+          .then(() => { wrap.hidden = true; });
+        anim(letter, [
+          { transform: `translate(${dx}px, ${dy}px) rotate(.4deg)` },
+          { transform: 'translate(0, 0) rotate(0deg)' },
+        ], { duration: 760, easing: 'cubic-bezier(.65,0,.35,1)' });
+
+        await wait(600);
+
+        // 5. unfold: middle third, then the reply third (starts as the letter settles)
+        root.classList.add('is-unfolding');
+        const creases = $$('.crease');
+        anim(fold2, [{ transform: 'translateZ(-1px) rotateX(-180deg)' }, { transform: 'translateZ(0) rotateX(0deg)' }], { duration: 820, easing: 'cubic-bezier(.45,0,.2,1)' });
+        anim(creases[0], [{ opacity: .9 }, { opacity: .12 }], { duration: 820 });
+        await wait(470);
+        await anim(fold3, [{ transform: 'translateZ(-1px) rotateX(-180deg)' }, { transform: 'translateZ(0) rotateX(0deg)' }], { duration: 820, easing: 'cubic-bezier(.45,0,.2,1)' });
+        anim(creases[1], [{ opacity: .9 }, { opacity: .12 }], { duration: 500 });
+        letter.style.transformStyle = 'flat'; // flat again: crisper text, cheaper to scroll
+        root.classList.add('is-done');
+        $('[data-rsvp="yes"]').focus({ preventScroll: true });
+      }
+
+      $('[data-open]').addEventListener('click', open);
+      $('[data-skip]').addEventListener('click', async () => {
+        if (started) return;
+        // no choreography: show the open letter straight away
+        started = true;
+        root.classList.add('is-opening', 'is-open', 'is-unfolding', 'is-done');
+        $('[data-slot]').append(letter);
+        letter.style.transform = '';
+        fold2.style.transform = fold3.style.transform = 'none';
+        wrap.hidden = true;
+      });
+      if (new URLSearchParams(location.search).has('auto')) setTimeout(open, 900);
+    })();
+  </script>
+</body>
+</html>

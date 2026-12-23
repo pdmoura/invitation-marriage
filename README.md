@@ -2,18 +2,47 @@
 
 Wedding website with:
 
-- **Envelope intro**: each guest's personal link (`…/c/<code>`) opens with a sealed envelope addressed to them. One tap breaks the wax seal, the flap lifts, the invitation slides out, and the site appears.
+- **An opening per guest**: each guest's personal link (`…/c/<code>`) opens with the invitation the couple chose in the admin (see *Opening concepts* below), addressed to that guest. The main address (`/`) goes straight to the site, with no intro; the footer's "Abrir o convite de novo" plays the guest's opening again.
 - **Three languages per guest**: Portuguese, English or Spanish, chosen per invite in the admin. Dates, buttons and gifts all follow it. A small PT · EN · ES switch in the footer lets guests change it.
 - **One-tap RSVP**: the invite shows the exact number of people you reserved (e.g. *Joana e família — 4*). Guests only tap **Confirmar presença** or **Não poderei ir**.
 - **Gifts as contributions** (you're moving to Mexico, so no physical gifts). Per invite, choose:
-  - **Lista de presentes**: 11 light-hearted gifts with photos plus "valor livre". Tapping **Presentear** opens one window with the gift, name and **Pix** or **card** right away, with no cart.
+  - **Lista de presentes**: light-hearted gifts with photos plus "valor livre", edited in the admin (name, description, photo, price, order). A family can get its own price for any item. Tapping **Presentear** opens one window with the gift, name and **Pix** or **card** right away, with no cart.
   - **Só contribuição**: a single card explaining the move to Mexico, with one button. It opens the same window with suggested amounts (R$ 100 … R$ 1.000), Pix or card, then the thank-you page.
-- **Couple's admin panel** at `/admin`: guests, language and gift style per invite, who opened, who confirmed, and money received.
+- **Public gift page** at `/presentes`: the same list with Pix and card, for anyone, including people who weren't invited. It has its own WhatsApp preview title.
+- **Couple's admin panel** at `/admin`: guests (families grouped into one invite and one link), language and gift style per invite, who opened, who confirmed, the gift list, and money received.
 - **Smooth, subtle motion**: Lenis smooth scrolling on desktop (native on phones), gentle reveals, image wipes, light parallax, a word-by-word statement. All of it is off for people who prefer reduced motion.
 
-![Envelope](docs/screenshots/01-envelope.png)
+![Convite](docs/screenshots/01-convite.jpg)
 
 More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/inspiration.md`](docs/inspiration.md).
+
+## Opening concepts (branch `research`)
+
+`/conceitos` shows three ways to open the invitation, side by side in phone frames. Each opens on the guest's own link (`/conceitos/envelope?c=<code>`), shows the date and both venues right after the reveal, asks for the RSVP in one tap, then offers Pix, "save to calendar" and the full site:
+
+- **A · Envelope com lacre** (`/conceitos/envelope`): the wax seal cracks, the flap swings up over an ipê liner, the letter slides out and unfolds in thirds (names → date and venues → RSVP).
+- **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
+- **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details and the RSVP.
+
+**Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
+
+**Its colours.** Under the openings, **Cores da abertura** has ready-made sets (Oliva, Terracota, Vinho, Marinho, Rosa antigo, Lavanda) and one picker per colour: background, envelope, paper, wax seal, buttons and ribbon. The preview changes while you choose; guests see it once you save. One palette serves the three openings (`public/conceitos/colors.js`): photographed pieces (linen, wax, satin) are repainted keeping their light and shade, and text colours follow on their own so everything stays readable.
+
+Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
+
+The stationery is photographed or painted, not drawn in CSS. The optimized images in `public/conceitos/img/` are what the pages load (1.2 MB in all); the full-size originals stay in `img/src/`, which git ignores.
+
+| Image | Made with | Used in |
+|---|---|---|
+| `paper-800w.jpg` (cotton rag paper) | ChatGPT image (imagegen MCP) | every letter and card, and the envelope in A |
+| `linen-640w.jpg` (blue linen tablecloth) | ChatGPT image | the table under A |
+| `liner-640w.jpg` (ipê flowers on olive) | ChatGPT image | the envelope liner in A |
+| `seal-360w.png` (olive wax seal, "P&S") | ChatGPT image | the seal in A, split in two when it cracks |
+| `bow-cut-640w.png` (terracotta satin bow) | ChatGPT image on chroma green, cut out locally | the bow in B |
+| `stamp-320w.png` (ipê stamp, "BRASIL R$ 1,00") | ChatGPT image | the stamp in C |
+| `posy-flow-edit-420w.png` (dried capim-dourado and sempre-vivas) | Google Flow (Nano Banana 3), then edited in Flow: terracotta thread and an ipê flower | tucked under the ribbon in B |
+
+![Generated stationery in the concepts](docs/screenshots/conceitos/05-imagens-geradas.jpg)
 
 ## Run locally
 
@@ -27,27 +56,40 @@ npm run dev            # site: http://localhost:3000 · admin: http://localhost:
 npm test
 ```
 
-Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`). Use it for previews only.
+Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`, `/c/silva`, `/c/vobia`) with a few answers, gifts and one special price (Joana's family pays R$ 300 for the flights share). Use it for previews only.
 
 ## How the couple uses it
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`.
-2. Add an invite: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (🇧🇷 / 🇺🇸 / 🇪🇸) and **gifts** (🎁 list or 💛 contribution only).
-   Or **Importar lista**: one per line, `Nome; pessoas; telefone; idioma; presentes` (e.g. `John and Mary; 2; +1 555 123 4567; en; simples`).
-3. Click **Enviar no WhatsApp** for each invite. It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
-4. Follow along:
-   - **Presença confirmada**: confirmed people vs. invited people.
-   - **Convites**: who opened their link, who hasn't answered (filters: *Confirmados / Aguardando / Não vão / Não abriram*).
-   - **Arrecadado**: money received (card + Pix + other), and per invite.
-   - **Pix a conferir**: guests who tapped "Já fiz o Pix". Check your bank app, then **Confirmar recebimento**.
-5. **Presentes** tab: every gift with name and message. **Registrar presente** adds gifts given outside the site.
-6. **Exportar CSV** for the venue, buffet or seating.
+2. In **Convidados**, tap **Novo convite**: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (PT / EN / ES) and **gifts** (list or contribution only). When it is created, its sheet opens with the link and the WhatsApp button ready.
+   Or **Importar lista**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
+   Already imported people one by one? In **Convidados** tap **Juntar família** (the arrows icon on a phone), then the invites of the same family: the first one's link stays, the others stop working. Tapping an invite opens everything about it for editing.
+3. Tap **Enviar** on the invite (or **Link** to copy it). It opens WhatsApp with a ready message, in the guest's language, containing their personal link.
+4. Follow along in **Início**:
+   - **Para fazer** lists what needs you now (a Pix to check, invites to send or remind, missing photos, venues or music); each line opens the right place.
+   - **Respostas** shows who is waiting, coming or not coming. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
+   - **Novidades** has the latest answers and gifts.
+5. **Convidados** has search, sorting and filters (*Confirmados / Aguardando / Não vão / Não abriram*), and **Baixar CSV** for the venue, buffet or seating.
+6. **Presentes** tab: tap a gift to edit it, or (name, description, photo, price, "em cotas", highlight, English/Spanish text), and use the arrows to reorder., photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → (tap the family) → Preços deste convite**: that family sees and pays that price, everyone else keeps the normal one. The same sheet sets the invite's **currency** (reais or dollars; English invites start in dollars) and the prices are typed in it. Dollar invites without their own price use **Cotação do dólar**, set in this tab, rounded to whole dollars. **Ver a lista como este convidado** shows the result without marking the invite as opened. Totals are always computed on the server.
+7. **Recebidos** tab: every gift with name and message. A Pix the guest says they sent waits on top: check your bank app, then **Confirmar que chegou**. **Registrar presente** adds gifts given outside the site.
+8. **Site** tab, everything the guests see:
+   - **Textos**: every text of the invitation and the site, in the three languages; *Texto original* puts one back.
+   - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos.
+   - **Ordem**: move the parts of the site up or down, or switch one off.
+   - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
+   - **Data e locais**, and **Abertura**.
+
+   On a wide screen a phone preview beside it shows the site as a guest sees it, refreshed on every save.
+
+A visitor without a personal link sees the site with no mention of invitations or RSVP.
 
 ## Personalize
 
+Most of this is in the admin's **Site** tab. The files below hold the defaults it starts from:
+
 | What | Where |
 |---|---|
-| Names, date, venues, dress code, WhatsApp, RSVP deadline | `public/config.js` (venue names/addresses are still placeholders) |
+| Names, date, venues, dress code, WhatsApp, RSVP deadline | `public/config.js` (the wedding is at Espaço Somnium, Formosa) |
 | All texts in PT / EN / ES | `public/i18n.js` |
 | Gifts: titles, descriptions (3 languages), prices | `data/gifts.json`; photo = `public/img/gifts/<id>.jpg` |
 | Site photos | `public/img/site/*.jpg`. Replace `hero.jpg` with your own couple photo (landscape, ~2000px wide) |
@@ -58,8 +100,8 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 ## Payments
 
 - **Prices are computed on the server** from `data/gifts.json`, so nobody can change an amount in the browser.
-- **Pix**: static BR Code with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
-- **Card**: Stripe Checkout in BRL, in the guest's language. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
+- **Pix**: static BR Code, always in reais (dollar invites see the converted amount), with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
+- **Card**: Stripe Checkout in the invite's currency (BRL or USD), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Tried end to end with a Brazilian account's test keys on 2026-12-23: a US$ 120.50 charge settled in reais with 3.99% + R$ 0.39, plus a 2% conversion fee. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
 - Every gift made from a personal link is attached to that invite.
 
 ### Stripe setup
@@ -73,7 +115,7 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 
 Render's free web services don't keep files between deploys, so production data must live in Postgres:
 
-1. **Supabase**: create a project → Project Settings → Database → copy the *Session pooler* connection string → `DATABASE_URL`. Tables are created automatically on first start.
+1. **Supabase**: create a project → Project Settings → Database → copy the *Session pooler* connection string → `DATABASE_URL`. Tables are created automatically on first start. Every table has row level security on with no policies, so Supabase's own web API can't read the guests' data; the site connects as the owner and isn't affected. Set `SEED_DEMO=false` (or remove it) **before** connecting the database, or the demo guests are saved for good.
 2. **Render**: New → Blueprint → this repo (`render.yaml`), then fill `PUBLIC_URL`, `ADMIN_PASSWORD`, `DATABASE_URL`, `PIX_KEY` and the Stripe keys.
 
 Requires Node 22.13+.
