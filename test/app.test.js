@@ -159,6 +159,7 @@ test('card checkout is priced on the server and recorded once paid', async () =>
   assert.equal(checkoutParams.locale, 'en'); // the invite's language
   assert.equal(checkoutParams.line_items[0].price_data.product_data.name, 'Spider-Man pants for the groom');
   assert.equal(checkoutParams.line_items[0].price_data.currency, 'brl');
+  assert.deepEqual([checkoutParams.allowed_payment_method_types, checkoutParams.payment_method_types], [['card'], undefined]); // Stripe removed the old name
   assert.equal(checkoutParams.metadata.invite_token, invite.token);
 
   await call('/api/checkout/confirm?session_id=cs_test_123');
