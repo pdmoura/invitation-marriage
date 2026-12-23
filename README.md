@@ -99,7 +99,7 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 
 - **Prices are computed on the server** from `data/gifts.json`, so nobody can change an amount in the browser.
 - **Pix**: static BR Code, always in reais (dollar invites see the converted amount), with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
-- **Card**: Stripe Checkout in the invite's currency (BRL or USD), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Not yet tried with a real Brazilian Stripe account: test a USD checkout with test keys before going live. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
+- **Card**: Stripe Checkout in the invite's currency (BRL or USD), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Tried end to end with a Brazilian account's test keys on 2026-12-23: a US$ 120.50 charge settled in reais with 3.99% + R$ 0.39, plus a 2% conversion fee. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
 - Every gift made from a personal link is attached to that invite.
 
 ### Stripe setup

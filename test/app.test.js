@@ -358,6 +358,7 @@ test('an invite in dollars sees and pays dollars, with its own prices or the cou
   assert.equal(checkoutParams.line_items[0].price_data.currency, 'usd');
   assert.equal(checkoutParams.line_items[0].price_data.unit_amount, 12050);
   assert.deepEqual(checkoutParams.adaptive_pricing, { enabled: false });
+  assert.deepEqual([checkoutParams.allowed_payment_method_types, checkoutParams.payment_method_types], [['card'], undefined]); // Stripe removed the old name
   assert.equal(checkoutParams.metadata.brl_cents, String(24100 * 5.5));
   // Pix only exists in reais: the same gift at the couple's rate.
   assert.equal((await call('/api/pix', { method: 'POST', body: cart })).data.total, 1325.5);
