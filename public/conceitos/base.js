@@ -254,7 +254,9 @@
       });
       return s;
     }
-    $$('[data-pix-open]').forEach((b) => b.addEventListener('click', open));
+    // The quick Pix is in reais: an invite in dollars goes to its gifts, priced in dollars, on the site.
+    const go = invite.currency === 'USD' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
+    $$('[data-pix-open]').forEach((b) => b.addEventListener('click', go));
   }
 
   let toastEl;

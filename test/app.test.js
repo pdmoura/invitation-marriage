@@ -7,6 +7,7 @@ let server;
 let base;
 let cookie = '';
 let checkoutParams;
+let stripeSession = {}; // extra fields for the next session read back from Stripe
 
 const fakeStripe = {
   checkout: {
@@ -20,7 +21,8 @@ const fakeStripe = {
           id,
           payment_status: 'paid',
           amount_total: 9900,
-          metadata: { guest_name: 'Tia Cláudia', message: 'Felicidades!', invite_token: checkoutParams.metadata.invite_token, items: '1× Pantalones' },
+          metadata: { ...checkoutParams.metadata, guest_name: 'Tia Cláudia', message: 'Felicidades!', items: '1× Pantalones' },
+          ...stripeSession,
         };
       },
     },
@@ -74,7 +76,7 @@ test('admin API requires login', async () => {
 let invite;
 
 test('admin creates and imports invites with personalized links', async () => {
-  const created = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Família Souza', seats: 4, phone: '61 99999-1111', lang: 'en' } });
+  const created = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Família Souza', seats: 4, phone: '61 99999-1111', lang: 'en', currency: 'BRL' } });
   assert.equal(created.data.lang, 'en');
   assert.equal(created.data.gift_mode, 'items');
   assert.equal((await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'X', lang: 'fr' } })).status, 400);
@@ -324,6 +326,61 @@ test('one family can get its own price for a gift', async () => {
   await call(`/api/admin/invites/${fam.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: '' } } });
   assert.equal(await priceFor(fam.token), normal);
   for (const id of [fam.id, other.id]) await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
+});
+
+test('an invite in dollars sees and pays dollars, with its own prices or the couple\'s rate', async () => {
+  const add = async (body) => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { seats: 2, ...body } })).data;
+  const john = await add({ name: 'John & Mary', lang: 'en' });
+  const ana = await add({ name: 'Ana' });
+  assert.deepEqual([john.currency, ana.currency], ['USD', 'BRL']); // English starts in dollars
+  assert.equal((await add({ name: 'Kate', lang: 'en', currency: 'BRL' })).currency, 'BRL');
+  assert.equal((await call(`/api/admin/invites/${ana.id}`, { method: 'PATCH', auth: true, body: { currency: 'EUR' } })).status, 400);
+
+  // The rate turns normal prices into whole dollars.
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { usd_rate: 'abc' } })).status, 400);
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { usd_rate: '5,50' } })).data.usd_rate, 5.5);
+  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening, 'envelope'); // untouched
+  const listFor = async (token) => (await call(`/api/gifts${token ? `?invite=${token}` : ''}`)).data;
+  const price = (list, id) => list.items.find((i) => i.id === id).price;
+  let list = await listFor(john.token);
+  assert.equal(list.currency, 'USD');
+  assert.equal(price(list, 'passagens'), 91); // 500 / 5.50
+  assert.deepEqual(list.customAmount, { min: 2, max: 9091 });
+  assert.equal((await listFor(null)).currency, 'BRL');
+  assert.equal(price(await listFor(ana.token), 'passagens'), 500);
+
+  // The couple's own dollar price for this invite is what is shown and charged.
+  assert.deepEqual((await call(`/api/admin/invites/${john.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: '120.50' } } })).data, { passagens: 120.5 });
+  list = await listFor(john.token);
+  assert.equal(price(list, 'passagens'), 120.5);
+  const cart = { items: [{ id: 'passagens', qty: 2 }], invite: john.token, name: 'John' };
+  await call('/api/checkout', { method: 'POST', body: cart });
+  assert.equal(checkoutParams.line_items[0].price_data.currency, 'usd');
+  assert.equal(checkoutParams.line_items[0].price_data.unit_amount, 12050);
+  assert.deepEqual(checkoutParams.adaptive_pricing, { enabled: false });
+  assert.equal(checkoutParams.metadata.brl_cents, String(24100 * 5.5));
+  // Pix only exists in reais: the same gift at the couple's rate.
+  assert.equal((await call('/api/pix', { method: 'POST', body: cart })).data.total, 1325.5);
+
+  // Recorded in dollars, counted in reais.
+  const before = (await call('/api/admin/summary', { auth: true })).data.money.cardCents;
+  stripeSession = { currency: 'usd', amount_total: 24100 };
+  await call('/api/checkout/confirm?session_id=cs_test_usd');
+  stripeSession = {};
+  const gift = (await call('/api/admin/gifts', { auth: true })).data.find((g) => g.reference === 'cs_test_usd');
+  assert.deepEqual([gift.paid_currency, Number(gift.paid_cents), Number(gift.amount_cents)], ['USD', 24100, 132550]);
+  assert.equal((await call('/api/admin/summary', { auth: true })).data.money.cardCents, before + 132550);
+
+  // Moving the invite to reais never reads its dollar prices as reais.
+  await call(`/api/admin/invites/${john.id}`, { method: 'PATCH', auth: true, body: { currency: 'BRL' } });
+  list = await listFor(john.token);
+  assert.deepEqual([list.currency, price(list, 'passagens')], ['BRL', 500]);
+  assert.equal((await call('/api/admin/invites', { auth: true })).data.find((i) => i.id === john.id).special_prices, 0);
+
+  for (const i of (await call('/api/admin/invites', { auth: true })).data) {
+    if (['John & Mary', 'Ana', 'Kate'].includes(i.name)) await call(`/api/admin/invites/${i.id}`, { method: 'DELETE', auth: true });
+  }
+  await call(`/api/admin/gifts/${gift.id}`, { method: 'DELETE', auth: true });
 });
 
 test('the gift list has its own public page', async () => {

@@ -37,10 +37,12 @@
   const dayLabel = () => fmtDate({ day: 'numeric', month: 'long' }).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
   const deadlineLabel = () => fmtDate({ day: 'numeric', month: 'long' }, deadline).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
   const shortDate = () => fmtDate({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.');
-  // Money is always Brazilian reais ("R$ 200"), whatever the page language.
-  const brl = (value) => new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL', minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2,
+  // Reais ("R$ 200"), or dollars for the invites the couple set to dollars. Pix is always in reais.
+  const inMoney = (value, currency) => new Intl.NumberFormat(currency === 'USD' && lang === 'en' ? 'en-US' : 'pt-BR', {
+    style: 'currency', currency, minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2,
   }).format(value);
+  const brl = (value) => inMoney(value, 'BRL');
+  const money = (value) => inMoney(value, catalog?.currency || 'BRL');
   const seatsLabel = (n) => `${n} ${n === 1 ? t('seat') : t('seats')}`;
   const pick = (obj) => (obj && typeof obj === 'object' ? obj[lang] || obj.pt : obj);
 
@@ -212,6 +214,8 @@
     $('.hero__lead').dataset.i18n = 'giftpage.lead';
   }
   const inviteToken = giftPage ? null : pathToken || storage.get('wedding-invite', null);
+  const previewToken = !pathToken && params.get('preview');
+  const giftToken = previewToken || (params.has('preview') ? null : inviteToken); // whose prices to show
   if (pathToken) storage.set('wedding-invite', pathToken);
   let invite = null;
   let rsvpShown = false;
@@ -240,6 +244,11 @@
 
   async function loadInvite() {
     // /?preview (from the admin): the site as a guest sees it, with a made-up invite and no saving.
+    // /?preview=<code>: the same for a real invite, with its name, language and prices.
+    if (previewToken) {
+      const res = await fetch(`/api/invite/${encodeURIComponent(previewToken)}?preview`).catch(() => null);
+      if (res?.ok) { invite = { ...(await res.json()), preview: true }; if (LANGS.includes(invite.lang)) lang = invite.lang; return; }
+    }
     if (params.has('preview') && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
     if (!inviteToken) return;
     const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`).catch(() => null);
@@ -324,7 +333,7 @@
     $$('[data-gift-list]').forEach((el) => { el.hidden = simple; });
     if (!simple) {
       const tiles = catalog.items.map((item, idx) => tile({
-        image: item.image, title: pick(item.title), price: brl(item.price),
+        image: item.image, title: pick(item.title), price: money(item.price),
         badge: item.tag ? t(`tag.${item.tag}`) : null, onClick: () => openDonate(item), idx,
       }));
       tiles.push(tile({ image: SITE.photos?.mexico || '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
@@ -340,19 +349,22 @@
   const errorEl = $('[data-donate-error]');
   const amountInput = $('[data-donate-amount]');
   const donate = { item: null, qty: 1, txid: null };
-  const SUGGESTED = [100, 200, 300, 500, 1000];
+  const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500] };
 
+  const usd = () => catalog?.currency === 'USD';
   const donateTotal = () => (donate.item ? donate.item.price * donate.qty : Math.round(Number(amountInput.value || 0) * 100) / 100);
   function refreshTotal() {
     $('[data-donate-qty]').textContent = donate.qty;
-    $('[data-donate-total]').textContent = brl(donateTotal());
+    $('[data-donate-total]').textContent = money(donateTotal());
+    // Paying a dollar gift by Pix: say how much it is in reais before the tap.
+    $('[data-pay="pix"] span', form).textContent = t('donate.pix') + (usd() && donateTotal() ? ` (${brl(Math.round(donateTotal() * catalog.usdRate * 100) / 100)})` : '');
   }
   function renderAmounts() {
-    $('[data-amounts]').replaceChildren(...SUGGESTED.map((v) => {
+    $('[data-amounts]').replaceChildren(...SUGGESTED[catalog.currency].map((v) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'amount';
-      b.textContent = brl(v);
+      b.textContent = money(v);
       b.dataset.value = v;
       b.addEventListener('click', () => {
         amountInput.value = v;
@@ -379,6 +391,14 @@
     $('[data-donate-amount-row]').hidden = Boolean(item);
     amountInput.value = '';
     amountInput.min = catalog.customAmount.min;
+    amountInput.setAttribute('aria-label', t('donate.other'));
+    $('[data-donate-symbol]').textContent = usd() ? 'US$' : 'R$';
+    // Abroad the card is the way to pay, so it comes first.
+    const [first, second] = usd() && payments.card ? ['card', 'pix'] : ['pix', 'card'];
+    const pay = (m) => $(`[data-pay="${m}"]`, form);
+    pay(first).after(pay(second));
+    pay(first).classList.replace('btn--ghost', 'btn--accent');
+    pay(second).classList.replace('btn--accent', 'btn--ghost');
     if (!item) renderAmounts();
     $$('[data-pay]', form).forEach((b) => { b.hidden = !payments[b.dataset.pay]; b.disabled = false; });
     $('[data-donate-note]').textContent = payments.pix || payments.card ? (payments.pix ? t('donate.pixNote') : '') : t('donate.unavailable');
@@ -414,7 +434,7 @@
   const payload = () => ({
     items: donate.item ? [{ id: donate.item.id, qty: donate.qty }] : [],
     customAmount: donate.item ? undefined : Number(amountInput.value),
-    name: form.name.value, message: form.message.value, invite: inviteToken || undefined, lang,
+    name: form.name.value, message: form.message.value, invite: giftToken || undefined, lang,
   });
 
   form.addEventListener('submit', async (e) => {
@@ -424,7 +444,7 @@
     if (!donate.item) {
       const v = Number(amountInput.value);
       const { min, max } = catalog.customAmount;
-      if (!(v >= min && v <= max)) { errorEl.textContent = t('donate.amountError', { min: brl(min), max: brl(max) }); amountInput.focus(); return; }
+      if (!(v >= min && v <= max)) { errorEl.textContent = t('donate.amountError', { min: money(min), max: money(max) }); amountInput.focus(); return; }
     }
     if (!form.name.value.trim()) { form.name.focus(); form.name.reportValidity(); return; }
     try { sessionStorage.setItem('wedding-guest', JSON.stringify({ name: form.name.value, message: form.message.value })); } catch { /* ignore */ }
@@ -461,6 +481,7 @@
     toast(t('pix.copied'));
   });
   $('[data-pix-done]').addEventListener('click', async (e) => {
+    if (invite?.preview) { closeDonate(); return; } // the couple trying it out: nothing to record
     e.currentTarget.disabled = true;
     try { await post('/api/pix/sent', { ...payload(), txid: donate.txid }); } catch { /* the Pix itself already happened */ }
     location.href = `/obrigado?metodo=pix&lang=${lang}`;
@@ -469,7 +490,7 @@
   /* ---------------- boot ---------------- */
   (async () => {
     // With the invite's code the list comes with that family's own prices, if any.
-    const giftsReq = fetch(`/api/gifts${inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : ''}`).then((r) => r.json()).catch(() => null);
+    const giftsReq = fetch(`/api/gifts${giftToken ? `?invite=${encodeURIComponent(giftToken)}` : ''}`).then((r) => r.json()).catch(() => null);
     await loadInvite();
     const data = await giftsReq;
     if (data) { catalog = data; payments = data.payments; }

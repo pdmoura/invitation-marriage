@@ -68,7 +68,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
    - **Respostas** shows who is waiting, coming or not coming. Pending guests who already opened their link come first, with a **Lembrar** button that opens WhatsApp with a reminder in their language.
    - **Novidades** has the latest answers and gifts.
 5. **Convidados** has search, sorting and filters (*Confirmados / Aguardando / Não vão / Não abriram*), and **Baixar CSV** for the venue, buffet or seating.
-6. **Presentes** tab: tap a gift to edit it, or (name, description, photo, price, "em cotas", highlight, English/Spanish text), and use the arrows to reorder., photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → (tap the family) → Preços especiais**: that family sees and pays that price, everyone else keeps the normal one. Totals are always computed on the server.
+6. **Presentes** tab: tap a gift to edit it, or (name, description, photo, price, "em cotas", highlight, English/Spanish text), and use the arrows to reorder., photo, price, "em cotas", highlight, English/Spanish text), reorder or remove gifts. Changes show on the site at once. **Copiar link da lista** copies the public `/presentes` page. To give one family a different price, open **Convidados → (tap the family) → Preços deste convite**: that family sees and pays that price, everyone else keeps the normal one. The same sheet sets the invite's **currency** (reais or dollars; English invites start in dollars) and the prices are typed in it. Dollar invites without their own price use **Cotação do dólar**, set in this tab, rounded to whole dollars. **Ver a lista como este convidado** shows the result without marking the invite as opened. Totals are always computed on the server.
 7. **Recebidos** tab: every gift with name and message. A Pix the guest says they sent waits on top: check your bank app, then **Confirmar que chegou**. **Registrar presente** adds gifts given outside the site.
 8. **Site** tab, everything the guests see:
    - **Textos**: every text of the invitation and the site, in the three languages; *Texto original* puts one back.
@@ -98,8 +98,8 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 ## Payments
 
 - **Prices are computed on the server** from `data/gifts.json`, so nobody can change an amount in the browser.
-- **Pix**: static BR Code with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
-- **Card**: Stripe Checkout in BRL, in the guest's language. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
+- **Pix**: static BR Code, always in reais (dollar invites see the converted amount), with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
+- **Card**: Stripe Checkout in the invite's currency (BRL or USD), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Not yet tried with a real Brazilian Stripe account: test a USD checkout with test keys before going live. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
 - Every gift made from a personal link is attached to that invite.
 
 ### Stripe setup

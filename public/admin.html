@@ -27,6 +27,7 @@
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
     <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-circle-dollar-sign" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></symbol>
     <symbol id="i-clipboard-paste" viewBox="0 0 24 24"><path d="M12 14h8"/><path d="M16 4h2a2 2 0 0 1 2 2v2.37"/><path d="m17 17 3-3-3-3"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
@@ -246,6 +247,12 @@
           </div>
         </header>
         <p class="tip"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span>A lista aparece no convite e também em <a data-giftpage-link target="_blank" rel="noopener">/presentes</a>, aberta para qualquer pessoa.</span></p>
+        <form class="card rate" data-rate-form>
+          <span class="ico ico--yes"><svg class="i" aria-hidden="true"><use href="#i-circle-dollar-sign"/></svg></span>
+          <div><b>Cotação do dólar</b><p>Converte os preços nos convites em dólar. Cada convite também pode ter preços próprios.</p></div>
+          <label class="input-group"><i>US$ 1 = R$</i><input name="rate" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um dólar" data-rate></label>
+          <button class="btn" data-rate-save disabled>Salvar</button>
+        </form>
         <ul class="goods" data-catalog><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li></ul>
         <div class="card empty" data-catalog-empty hidden>
           <span class="empty__icon"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg></span>
@@ -431,6 +438,10 @@
           <label><input type="radio" name="gift_mode" value="items" checked><span><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Lista completa</span></label>
           <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
         </div></fieldset>
+        <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
+          <label><input type="radio" name="currency" value="BRL" checked><span>Real (R$)</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+        </div></fieldset>
         <p class="form-error" data-add-error role="alert"></p>
       </div>
       <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Criar convite</button></footer>
@@ -475,15 +486,20 @@
           <label><input type="radio" name="gift_mode" value="items"><span><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Lista completa</span></label>
           <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
         </div></fieldset>
-        <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
-        <label class="field"><span>Anotações de vocês</span><input name="notes" placeholder="Padrinhos, mesa 3…" autocomplete="off"></label>
+        <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
+          <label><input type="radio" name="currency" value="BRL"><span>Real (R$)</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+        </div><small class="hint" data-currency-hint></small></fieldset>
         <details class="fold" data-special>
-          <summary><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Preços especiais</span><b class="count" data-special-count></b><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Preços deste convite</span><b class="count" data-special-count></b><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="fold__body">
-            <p class="hint">Este convite vê e paga o preço que vocês colocarem. Em branco, vale o normal.</p>
+            <p class="hint">O convidado vê e paga o valor que vocês colocarem. Em branco, vale o normal.</p>
             <div class="special" data-special-list></div>
           </div>
         </details>
+        <a class="link" data-edit-gifts target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a lista como este convidado</a>
+        <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
+        <label class="field"><span>Anotações de vocês</span><input name="notes" placeholder="Padrinhos, mesa 3…" autocomplete="off"></label>
         <p class="form-error" data-edit-error role="alert"></p>
       </div>
       <footer class="sheet__foot">

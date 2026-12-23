@@ -526,6 +526,20 @@ select { appearance: none; padding-right: 36px; background: var(--surface) url("
 .folds { display: grid; gap: 10px; }
 .special { display: grid; }
 .special__row { display: grid; grid-template-columns: 1fr 128px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.35; }
+/* dollar rate, above the gift list */
+.rate { display: grid; grid-template-columns: auto 1fr auto; gap: 12px 14px; align-items: center; padding: 14px 16px; margin: 12px 0 16px; }
+.rate p { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.rate > div { grid-column: 2 / -1; }
+.rate .input-group { grid-column: 1 / 3; }
+@media (min-width: 720px) {
+  .rate { grid-template-columns: auto minmax(0, 1fr) 190px auto; }
+  .rate > div, .rate .input-group { grid-column: auto; }
+}
+.input-group > i { white-space: nowrap; }
+.good__price small { margin-left: 8px; color: var(--muted); font-size: 13.5px; font-weight: 500; }
+.gifts__amount small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+[data-currency-hint] { display: block; margin-top: 6px; }
+[data-currency-hint]:empty { display: none; }
 .special__row small { display: block; color: var(--muted); font-size: 13px; }
 
 .drop { display: grid; justify-items: center; gap: 4px; padding: 28px 18px; border: 1.5px dashed var(--line-2); border-radius: 16px; text-align: center; cursor: pointer; background: #fafafb; transition: border-color var(--fast), background-color var(--fast); }

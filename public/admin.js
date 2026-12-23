@@ -6,6 +6,8 @@
 
   const brl = (cents) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  const usd = (cents) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
   const people = (n) => `${n} ${Number(n) === 1 ? 'pessoa' : 'pessoas'}`;
   const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const phoneFmt = (digits) => {
@@ -354,7 +356,8 @@
     list.replaceChildren(...rows.map((inv) => {
       const open = () => (selecting ? toggleSelect(inv) : editInvite(inv));
       const extra = [
-        inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço especial', 'preços especiais')) : null,
+        inv.currency === 'USD' ? h('span', {}, icon('circle-dollar-sign'), 'Em dólar') : null,
+        inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço próprio', 'preços próprios')) : null,
         inv.gift_cents ? h('span', {}, icon('gift'), `Deu ${brl(inv.gift_cents)}`) : null,
       ].filter(Boolean);
       return h('li', {
@@ -480,9 +483,16 @@
   const addForm = $('[data-add-invite]');
   $$('[data-open-add]').forEach((b) => b.addEventListener('click', () => {
     addForm.reset();
+    currencyPicked = false;
     $('[data-add-error]').textContent = '';
     openSheet(addDialog, addForm.elements.name);
   }));
+  // English starts in dollars, the rest in reais, until the couple picks one.
+  let currencyPicked = false;
+  addForm.addEventListener('change', (e) => {
+    if (e.target.name === 'currency') currencyPicked = true;
+    if (e.target.name === 'lang' && !currencyPicked) addForm.elements.currency.value = e.target.value === 'en' ? 'USD' : 'BRL';
+  });
   addForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = addForm.elements;
@@ -490,7 +500,7 @@
       try {
         const inv = await api('/api/admin/invites', {
           method: 'POST',
-          body: { name: f.name.value, guests: f.guests.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value },
+          body: { name: f.name.value, guests: f.guests.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value, currency: f.currency.value },
         });
         await refresh();
         addDialog.close();
@@ -570,6 +580,7 @@
   ];
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
   let defaultOpening = 'envelope';
+  let usdRate = 0; // reais per dollar
 
   function renderOpenings() {
     $('[data-openings]').replaceChildren(...OPENINGS.map((o) => h('label', { className: 'card opening' },
@@ -590,7 +601,8 @@
     $('[data-opening-overrides]').textContent = own.length ? `Com abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.` : '';
   }
   async function loadOpening() {
-    ({ opening: defaultOpening } = await api('/api/admin/settings'));
+    ({ opening: defaultOpening, usd_rate: usdRate } = await api('/api/admin/settings'));
+    renderRate();
     renderOpenings();
   }
   async function saveOpening(id) {
@@ -629,6 +641,9 @@
     f.notes.value = inv.notes || '';
     f.lang.value = inv.lang || 'pt';
     f.gift_mode.value = inv.gift_mode || 'items';
+    f.currency.value = inv.currency;
+    specialCurrency = inv.currency;
+    ownPrices = { BRL: {}, USD: {} };
     f.opening.value = inv.opening || '';
     f.status.value = inv.status;
     f.guests.value = joinNames(inv.guests || []);
@@ -639,13 +654,15 @@
     $('[data-edit-avatar]').dataset.tone = tone(inv.name);
     $('[data-edit-link]').value = inv.link;
     $('[data-edit-open]').href = `/conceitos/${inv.opening || defaultOpening}?embed&lang=${inv.lang || 'pt'}`;
+    $('[data-edit-gifts]').href = `/?preview=${inv.token}#presentes`;
     renderShare();
-    renderSpecial({});
+    renderSpecial();
     openSheet(dialog);
     api(`/api/admin/invites/${inv.id}/prices`).then((prices) => {
       if (editing !== inv || !Object.keys(prices).length) return;
       const clean = dialog._snap === snapshot(dialog);
-      renderSpecial(prices);
+      ownPrices[inv.currency] = { ...prices, ...typedPrices() };
+      if (specialCurrency === inv.currency) renderSpecial();
       if (clean) dialog._snap = snapshot(dialog);
     }).catch(() => {});
   }
@@ -654,12 +671,37 @@
   $('[data-edit-copy]').addEventListener('click', () => copy(editing.link, 'Link copiado'));
   $('[data-edit-link]').addEventListener('focus', (e) => e.target.select());
 
-  // One input per gift: empty = normal price.
-  function renderSpecial(prices) {
+  // One input per gift, in the invite's currency: empty = normal price. Each currency keeps what was typed.
+  let ownPrices = { BRL: {}, USD: {} };
+  let specialCurrency = 'BRL';
+  const typedPrices = () => Object.fromEntries($$('[data-special-list] input').filter((i) => i.value !== '').map((i) => [i.dataset.item, i.value]));
+  function renderCurrency() {
+    const f = editForm.elements;
+    const dollars = f.currency.value === 'USD';
+    const simple = f.gift_mode.value === 'simple';
+    $('[data-special]').hidden = simple;
+    $('[data-currency-hint]').textContent = simple
+      ? `O convidado escolhe quanto dar, em ${dollars ? 'dólares' : 'reais'}.`
+      : dollars ? `Sem preço próprio, vale a cotação: US$ 1 = R$ ${rateText()}.` : '';
+  }
+  editForm.addEventListener('change', (e) => {
+    if (e.target.name === 'currency') {
+      ownPrices[specialCurrency] = typedPrices();
+      specialCurrency = e.target.value;
+      renderSpecial();
+      $('[data-special]').open = true;
+    }
+    if (e.target.name === 'gift_mode') renderCurrency();
+  });
+  function renderSpecial() {
+    const prices = ownPrices[specialCurrency];
+    const dollars = specialCurrency === 'USD';
+    const normal = (item) => (dollars ? item.price_usd : item.price);
+    renderCurrency();
     $('[data-special-list]').replaceChildren(...catalog.map((item) => h('label', { className: 'special__row' },
-      h('span', {}, item.title, h('small', { textContent: `Normal ${brl(Math.round(item.price * 100))}` })),
-      h('span', { className: 'input-group' }, h('i', { textContent: 'R$' }),
-        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(item.price), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço especial de ${item.title}` })))));
+      h('span', {}, item.title, h('small', { textContent: `Normal ${(dollars ? usd : brl)(Math.round(normal(item) * 100))}` })),
+      h('span', { className: 'input-group' }, h('i', { textContent: dollars ? 'US$' : 'R$' }),
+        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(normal(item)), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço de ${item.title} neste convite, em ${dollars ? 'dólares' : 'reais'}` })))));
     const n = Object.keys(prices).length;
     $('[data-special-count]').textContent = n || '';
     $('[data-special]').open = n > 0;
@@ -671,7 +713,7 @@
       try {
         await api(`/api/admin/invites/${editing.id}`, {
           method: 'PATCH',
-          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'opening', 'status', 'guests'].map((k) => [k, f[k].value])),
+          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests'].map((k) => [k, f[k].value])),
         });
         const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
         if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
@@ -741,7 +783,7 @@
           g.message ? h('p', { className: 'gifts__msg', textContent: g.message }) : null,
           h('div', { className: 'gifts__meta' }, h('span', { textContent: `${m.label}, ${dayFmt.format(new Date(g.created_at))}` }),
             g.invite_name && g.invite_name !== g.guest_name ? h('span', { textContent: `Convite: ${g.invite_name}` }) : null)),
-        h('span', { className: 'gifts__amount', textContent: brl(Number(g.amount_cents)) }),
+        h('span', { className: 'gifts__amount' }, g.paid_currency === 'USD' ? [usd(Number(g.paid_cents)), h('small', { textContent: `≈ ${brl(Number(g.amount_cents))}` })] : brl(Number(g.amount_cents))),
         h('div', { className: 'gifts__act' },
           paid ? h('span', { className: 'pill pill--yes' }, icon('check'), 'Recebido')
             : h('button', { className: 'btn btn--sm btn--primary', type: 'button', onclick: (e) => busy(e.currentTarget, () => setGift(g, 'paid')) }, icon('check'), 'Confirmar que chegou'),
@@ -786,6 +828,21 @@
   $('[data-copy-giftpage]').addEventListener('click', () => copy(giftPageUrl, 'Link da lista copiado'));
   const TAG_LABEL = { popular: 'Mais pedido', cheap: 'Barato e útil' };
 
+  // The dollar rate: turns normal prices into dollars for the invites in dollars.
+  const rateText = () => usdRate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  function renderRate() { $('[data-rate]').value = rateText(); $('[data-rate-save]').disabled = true; }
+  $('[data-rate]').addEventListener('input', (e) => { $('[data-rate-save]').disabled = e.target.value.trim() === rateText(); });
+  $('[data-rate-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy($('[data-rate-save]'), async () => {
+      try {
+        ({ usd_rate: usdRate } = await api('/api/admin/settings', { method: 'PUT', body: { usd_rate: $('[data-rate]').value } }));
+        await loadCatalog();
+        toast('Cotação salva. Os convites em dólar já estão atualizados.');
+      } catch (err) { toast(err.message); }
+    }).then(() => { $('[data-rate-save]').disabled = $('[data-rate]').value.trim() === rateText(); });
+  });
+
   async function loadCatalog() {
     catalog = await api('/api/admin/catalog');
     renderCatalog();
@@ -797,8 +854,8 @@
         item.tag ? h('span', { className: 'pill' }, TAG_LABEL[item.tag] || item.tag) : null,
         h('span', { className: 'good__text' },
           h('b', { textContent: item.title }),
-          h('span', { className: 'good__price', textContent: brl(Math.round(item.price * 100)) }),
-          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço especial', 'preços especiais') : ''].filter(Boolean).join(' · ') }))),
+          h('span', { className: 'good__price' }, brl(Math.round(item.price * 100)), h('small', { textContent: usd(item.price_usd * 100) })),
+          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço próprio', 'preços próprios') : ''].filter(Boolean).join(' · ') }))),
       h('div', { className: 'good__foot' }, h('span', { textContent: `${idx + 1}º da lista` }),
         h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar ${item.title} antes`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('chevron-left')),
         h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar depois', 'aria-label': `Mostrar ${item.title} depois`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }, icon('chevron-right'))))));
@@ -865,7 +922,7 @@
   $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; itemDialog._touched = true; showPhoto(null); });
   $('[data-item-delete]').addEventListener('click', async () => {
     const item = editingItem;
-    if (!(await ask({ title: `Tirar “${item.title}” da lista?`, text: `${item.special_prices ? 'Os preços especiais dele também saem. ' : ''}Não dá para desfazer.`, yes: 'Tirar da lista', no: 'Manter', danger: true }))) return;
+    if (!(await ask({ title: `Tirar “${item.title}” da lista?`, text: `${item.special_prices ? 'Os preços próprios dele nos convites também saem. ' : ''}Não dá para desfazer.`, yes: 'Tirar da lista', no: 'Manter', danger: true }))) return;
     try {
       await api(`/api/admin/catalog/${item.id}`, { method: 'DELETE' });
       itemDialog.close();
