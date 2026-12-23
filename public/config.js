@@ -1,5 +1,4 @@
 // ✏️ Edit this file to personalize the invitation.
-// Venue names/addresses below are placeholders — replace them with the real ones.
 // Dates are written once (ISO) and formatted automatically in Portuguese, English or Spanish.
 window.WEDDING = {
   couple: { first: 'Pedro', second: 'Sara' },
@@ -9,15 +8,15 @@ window.WEDDING = {
   cityShort: 'Formosa, GO',
   ceremony: {
     time: '16h',
-    place: 'Local da cerimônia',
-    address: 'Endereço a confirmar — Formosa, GO',
-    mapsUrl: 'https://maps.google.com/?q=Formosa+GO',
+    place: 'Espaço Somnium',
+    address: 'Via 18, 300, Chácara St. Sul, Formosa, GO',
+    mapsUrl: 'https://maps.app.goo.gl/K8z4R4vAFTibRzS39',
   },
   party: {
     time: '18h',
-    place: 'Local da recepção',
-    address: 'Endereço a confirmar — Formosa, GO',
-    mapsUrl: 'https://maps.google.com/?q=Formosa+GO',
+    place: 'Espaço Somnium',
+    address: 'Via 18, 300, Chácara St. Sul, Formosa, GO',
+    mapsUrl: 'https://maps.app.goo.gl/K8z4R4vAFTibRzS39',
   },
   dressCode: {
     pt: 'Esporte fino — tons claros liberados, branco só para a noiva.',

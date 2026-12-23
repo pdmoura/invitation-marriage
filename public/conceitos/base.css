@@ -95,7 +95,7 @@ a { color: inherit; }
   background: none;
   font-size: 15px;
   letter-spacing: .02em;
-  color: var(--muted);
+  color: var(--on-ground, var(--muted));
   text-decoration: underline;
   text-underline-offset: 3px;
   padding: 8px 4px;
@@ -111,7 +111,7 @@ a { color: inherit; }
   justify-content: center;
   margin: 0;
   font-size: 17px;
-  color: var(--ink);
+  color: var(--on-ground, var(--ink));
   transition: opacity .4s ease;
 }
 .hint svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; animation: tap 1.8s var(--ease-in-out) infinite; }

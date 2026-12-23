@@ -437,6 +437,33 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
 });
 
+test('the opening colours are saved, checked and put back', async () => {
+  assert.deepEqual((await siteConfig()).SITE.colors, {});
+  const saved = await call('/api/admin/site', { method: 'PUT', auth: true, body: { colors: { ground: '#5B2433', seal: '#7c1f35', nope: '#000000', accent: '' } } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await siteConfig()).SITE.colors, { ground: '#5b2433', seal: '#7c1f35' });
+  for (const bad of ['red', '#fff', '#12345g', 'url(x)']) {
+    assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { colors: { ground: bad } } })).status, 400);
+  }
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { hidden: [] } }); // other edits leave the colours alone
+  assert.equal((await siteConfig()).SITE.colors.ground, '#5b2433');
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { colors: {} } });
+  assert.deepEqual((await siteConfig()).SITE.colors, {});
+
+  // the lists in the browser and in the server are the same, and the ready-made sets stay readable
+  const window = {};
+  new Function('window', await (await fetch(`${base}/conceitos/colors.js`)).text())(window);
+  const { KEYS, PALETTES, contrast, inkOn, HEX } = window.OpeningColors;
+  const { COLOR_KEYS } = await import('../lib/site.js');
+  assert.deepEqual(KEYS.map((k) => k.key), COLOR_KEYS);
+  for (const { name, colors } of PALETTES) {
+    assert.deepEqual(Object.keys(colors), COLOR_KEYS, name);
+    assert.ok(Object.values(colors).every((c) => HEX.test(c)), name);
+    assert.ok(contrast(colors.accent, inkOn(colors.accent)) >= 4.5, `${name}: button text`);
+    assert.ok(contrast(colors.ground, inkOn(colors.ground)) >= 4.5, `${name}: text on the background`);
+  }
+});
+
 test('a site photo can be changed and put back', async () => {
   await login();
   assert.equal((await call('/api/admin/site/photo', { method: 'POST', auth: true, body: { slot: 'nope', image_data: PNG } })).status, 400);

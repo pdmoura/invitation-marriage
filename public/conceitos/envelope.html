@@ -85,10 +85,10 @@
       text-align: center;
       font-style: italic;
       font-size: calc(var(--ew) * .052);
-      color: #4c4a40;
+      color: var(--on-env, #4c4a40);
       pointer-events: none;
     }
-    .env__to small { display: block; font-size: .62em; letter-spacing: .18em; text-transform: uppercase; font-style: normal; color: #8a8576; margin-bottom: 2px; }
+    .env__to small { display: block; font-size: .62em; letter-spacing: .18em; text-transform: uppercase; font-style: normal; color: var(--on-env, #8a8576); margin-bottom: 2px; }
 
     .env__flap {
       height: calc(var(--eh) * 42 / 68);
@@ -175,7 +175,7 @@
       line-height: .92;
       letter-spacing: .01em;
     }
-    .names em { font-family: var(--serif); font-style: italic; font-size: .55em; color: var(--accent); padding: 0 .08em; vertical-align: .14em; }
+    .names em { font-family: var(--serif); font-style: italic; font-size: .55em; color: var(--link, var(--accent)); padding: 0 .08em; vertical-align: .14em; }
     .rule { width: 18cqi; height: 1px; margin: 3cqi auto 2.4cqi; background: currentColor; opacity: .35; }
     .line { margin: 0; font-style: italic; font-size: 5cqi; }
 
@@ -185,7 +185,7 @@
     .places i { background: currentColor; opacity: .2; }
     .place b { display: block; font-family: var(--display); font-weight: 400; font-size: 5.4cqi; letter-spacing: .06em; }
     .place span { display: block; font-size: 4.1cqi; line-height: 1.25; color: var(--muted); }
-    .place a { font-size: 3.9cqi; color: var(--accent); text-underline-offset: 2px; }
+    .place a { font-size: 3.9cqi; color: var(--link, var(--accent)); text-underline-offset: 2px; }
 
     .panel--3 .rsvp { gap: 2.6cqi; }
     .panel--3 .rsvp__q { margin: 0; font-size: 6.4cqi; }
@@ -211,10 +211,10 @@
 
     .replay { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; }
     /* the envelope sits on a washed blue linen tablecloth */
-    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), url(/conceitos/img/linen-640w.jpg) center / 420px 420px, var(--ground); }
+    .stage { background: radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .16), transparent 60%), radial-gradient(140% 110% at 50% 110%, rgb(40 55 65 / .35), transparent 70%), var(--photo, url(/conceitos/img/linen-640w.jpg)) center / 420px 420px, var(--ground); }
   </style>
 </head>
-<body>
+<body data-opening="envelope">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <!-- liner: ipê flowers and leaves on olive -->
@@ -229,11 +229,11 @@
         <feComposite in="m" in2="SourceGraphic" operator="in"/>
       </filter>
       <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
-      <linearGradient id="g-side-l" x1="0" x2="1"><stop offset="0" stop-color="#f3ecdf"/><stop offset="1" stop-color="#e4dac6"/></linearGradient>
-      <linearGradient id="g-side-r" x1="1" x2="0"><stop offset="0" stop-color="#efe7d8"/><stop offset="1" stop-color="#ded3be"/></linearGradient>
-      <linearGradient id="g-bottom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e0ce"/><stop offset=".5" stop-color="#f1eadd"/><stop offset="1" stop-color="#f4eee3"/></linearGradient>
-      <linearGradient id="g-flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eee2"/><stop offset="1" stop-color="#e8dfcd"/></linearGradient>
-      <linearGradient id="g-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cfbb"/><stop offset="1" stop-color="#e3dac8"/></linearGradient>
+      <linearGradient id="g-side-l" x1="0" x2="1"><stop offset="0" stop-color="#f3ecdf" data-env-tone="#f3ecdf"/><stop offset="1" stop-color="#e4dac6" data-env-tone="#e4dac6"/></linearGradient>
+      <linearGradient id="g-side-r" x1="1" x2="0"><stop offset="0" stop-color="#efe7d8" data-env-tone="#efe7d8"/><stop offset="1" stop-color="#ded3be" data-env-tone="#ded3be"/></linearGradient>
+      <linearGradient id="g-bottom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e0ce" data-env-tone="#e9e0ce"/><stop offset=".5" stop-color="#f1eadd" data-env-tone="#f1eadd"/><stop offset="1" stop-color="#f4eee3" data-env-tone="#f4eee3"/></linearGradient>
+      <linearGradient id="g-flap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4eee2" data-env-tone="#f4eee2"/><stop offset="1" stop-color="#e8dfcd" data-env-tone="#e8dfcd"/></linearGradient>
+      <linearGradient id="g-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cfbb" data-env-tone="#d9cfbb"/><stop offset="1" stop-color="#e3dac8" data-env-tone="#e3dac8"/></linearGradient>
     </defs>
   </svg>
 
@@ -242,7 +242,7 @@
     <button class="bar__btn" type="button" data-skip data-i18n="open.skip">Pular</button>
   </div>
 
-  <main class="stage">
+  <main class="stage" data-tint="ground|/conceitos/img/linen-640w.jpg">
     <div class="env-wrap" data-env-wrap>
       <div class="env" data-env>
         <span class="env__shadow"></span>
@@ -269,13 +269,13 @@
                 <div class="places">
                   <div class="place">
                     <b><span data-i18n="open.ceremony" style="display:inline;font:inherit;color:inherit">Cerimônia</span> · <span data-bind="ceremonyTime" style="display:inline;font:inherit;color:inherit">16h</span></b>
-                    <span data-bind="ceremonyPlace">Local da cerimônia</span>
+                    <span data-bind="ceremonyPlace">Espaço Somnium</span>
                     <a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
                   </div>
                   <i></i>
                   <div class="place">
                     <b><span data-i18n="open.reception" style="display:inline;font:inherit;color:inherit">Recepção</span> · <span data-bind="partyTime" style="display:inline;font:inherit;color:inherit">18h</span></b>
-                    <span data-bind="partyPlace">Local da recepção</span>
+                    <span data-bind="partyPlace">Espaço Somnium</span>
                     <a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a>
                   </div>
                 </div>
@@ -326,7 +326,7 @@
             <path d="M0,0 L43.6,37.4 Q50,42 56.4,37.4 L100,0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".25"/>
           </svg>
           <svg class="inner" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0,0 L100,0 L56.4,37.4 Q50,42 43.6,37.4 Z" fill="#e6dccb" filter="url(#grain)"/>
+            <path d="M0,0 L100,0 L56.4,37.4 Q50,42 43.6,37.4 Z" fill="#e6dccb" data-env-tone="#e6dccb" filter="url(#grain)"/>
             <path d="M3.5,0 L96.5,0 L55.2,34.4 Q50,38.4 44.8,34.4 Z" fill="url(#liner)"/>
           </svg>
           <span class="shade" data-shade style="background:linear-gradient(#000 0,#000 100%);clip-path:polygon(0 0,100% 0,56% 89%,50% 100%,44% 89%)"></span>
@@ -353,6 +353,7 @@
 
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/conceitos/colors.js"></script>
   <script src="/conceitos/base.js"></script>
   <script src="/music.js" defer></script>
   <script src="/conceitos/seal.js"></script>
@@ -366,7 +367,7 @@
       const shade = $('[data-shade]');
       const letter = $('[data-letter]');
       const [fold2, fold3] = $$('[data-fold]');
-      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
+      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" data-tint="seal|/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
 
       await Convite.ready();
       let started = false;

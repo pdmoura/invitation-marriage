@@ -614,6 +614,7 @@
     } catch (err) { toast(err.message); } finally {
       box.classList.remove('is-saving');
       renderOpenings();
+      renderColors();
       updatePreview();
     }
   }
@@ -997,7 +998,7 @@
   let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], info: infoValues(s) });
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, info: infoValues(s) });
 
   function infoValues(s) {
     const base = clone(cfg); // config.js already carries the saved details
@@ -1018,7 +1019,7 @@
     renderSite();
   }
   function renderSite() {
-    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero();
+    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderColors();
     checkDirty();
   }
   function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
@@ -1043,6 +1044,7 @@
   /* live preview (wide screens): the real site as a guest sees it */
   const roomForPreview = matchMedia('(min-width: 1360px)');
   function updatePreview(force = false) {
+    if (currentTab === 'site' && siteTab === 'opening') showColorsPreview();
     if (currentTab !== 'site' || !roomForPreview.matches) return;
     const frame = $('[data-preview-frame]');
     const url = siteTab === 'opening' || siteTab === 'music' ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
@@ -1169,6 +1171,51 @@
     $('[data-order]').replaceChildren(fixed('Capa', 'house', 'Nomes, data e as fotos que se alternam'), ...rows, fixed('Despedida', 'heart', 'O fim da página'));
   }
 
+  /* the opening's colours: a ready-made set or one by one, seen live in the preview */
+  const { PALETTES, keysFor, original, contrast } = window.OpeningColors;
+  const colorNow = (key) => draft.colors[key] || original(defaultOpening, key);
+  function renderColors() {
+    if (!draft) return;
+    const keys = keysFor(defaultOpening);
+    $('[data-colors-note]').textContent = 'Escolha uma combinação e, se quiser, ajuste cada cor. Os convites mudam quando você salvar.';
+    const same = (colors) => keys.every(({ key }) => (draft.colors[key] || '') === (colors[key] || ''));
+    const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { draft.colors = { ...chosen }; changedColors(); } },
+      h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, keys.filter(({ key }) => key !== 'paper').slice(0, 4).map(({ key }) => h('i', { style: `background:${colors[key]}` }))),
+      h('span', { textContent: name }));
+    const originals = Object.fromEntries(keys.map(({ key }) => [key, original(defaultOpening, key)]));
+    const at = document.activeElement?.closest?.('[data-palettes]') ? $$('[data-palettes] button').indexOf(document.activeElement) : -1;
+    $('[data-palettes]').replaceChildren(palette('Original', originals, {}), ...PALETTES.map((p) => palette(p.name, p.colors, p.colors)));
+    if (at >= 0) $$('[data-palettes] button')[at].focus({ preventScroll: true });
+    $('[data-swatches]').replaceChildren(...keys.map(({ key, label }) => {
+      const id = `color-${key}`;
+      const input = h('input', { type: 'color', id, value: colorNow(key) });
+      const code = h('small', { textContent: colorNow(key) });
+      const row = h('li', { className: key in draft.colors ? 'is-own' : '' }, input,
+        h('label', { htmlFor: id }, label, code),
+        h('button', { className: 'icon-btn', type: 'button', 'aria-label': `Voltar ${label.toLowerCase()} à cor original`, onclick: () => { delete draft.colors[key]; changedColors(); $(`#${id}`).focus({ preventScroll: true }); } }, icon('undo-2')));
+      // while dragging: only this row and the preview move, so the picker stays open
+      input.addEventListener('input', () => { draft.colors[key] = input.value; code.textContent = input.value; row.classList.add('is-own'); sendColors(); checkDirty(); });
+      input.addEventListener('change', () => { renderColors(); $(`#${id}`).focus({ preventScroll: true }); });
+      return row;
+    }));
+    const faint = keys.some(({ key }) => key === 'accent') && contrast(colorNow('accent'), colorNow('paper')) < 1.6;
+    if (faint) $('[data-swatches]').append(h('li', { className: 'swatches__warn' }, 'O botão quase some no papel: escolha uma cor mais forte para os botões.'));
+  }
+  function changedColors() { renderColors(); sendColors(); checkDirty(); }
+  const colorFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
+  let colorTick = 0;
+  function sendColors() {
+    cancelAnimationFrame(colorTick);
+    colorTick = requestAnimationFrame(() => { if (draft) colorFrames().forEach((f) => f.contentWindow?.postMessage({ colors: draft.colors }, location.origin)); });
+  }
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'opening-ready') sendColors(); });
+  function showColorsPreview() {
+    if (roomForPreview.matches) return; // the big preview is on screen
+    const frame = $('[data-colors-preview] iframe');
+    const url = `/conceitos/${defaultOpening}?embed&lang=pt`;
+    if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
+  }
+
   /* music */
   let player = null;
   const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -1260,9 +1307,10 @@
   infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveSite(); });
 
   $('[data-site-discard]').addEventListener('click', async () => {
-    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, as cores, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
     draft = editable(site);
     renderSite();
+    sendColors();
   });
   $('[data-site-save]').addEventListener('click', saveSite);
   function saveSite() {
@@ -1273,7 +1321,7 @@
         draft = editable(site);
         renderSite();
         renderTodo();
-        updatePreview(true);
+        if (siteTab !== 'opening') updatePreview(true); // the colours are already on screen
         toast('Salvo. O site já está assim.');
       } catch (err) { toast(err.message); }
     });

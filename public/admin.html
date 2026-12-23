@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/admin.css">
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/conceitos/colors.js"></script>
   <script src="/admin-import.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
@@ -395,6 +396,15 @@
               <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. Vale para todos; dá para mudar em cada convite.</p></div>
               <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
               <p class="hint" data-opening-overrides></p>
+              <section class="card form-card colors" aria-labelledby="colors-title">
+                <div class="colors__head"><h3 id="colors-title">Cores da abertura</h3><p data-colors-note></p></div>
+                <div class="colors__preview" data-colors-preview><iframe title="Prévia da abertura com as cores" tabindex="-1" loading="lazy"></iframe></div>
+                <div class="colors__pick">
+                  <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
+                  <h4>Cor por cor</h4>
+                  <ul class="swatches" data-swatches></ul>
+                </div>
+              </section>
             </div>
           </div>
 

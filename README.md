@@ -26,6 +26,8 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 
 **Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site. Link previews in WhatsApp look the same whichever opening is chosen.
 
+**Its colours.** Under the openings, **Cores da abertura** has ready-made sets (Oliva, Terracota, Vinho, Marinho, Rosa antigo, Lavanda) and one picker per colour: background, envelope, paper, wax seal, buttons and ribbon. The preview changes while you choose; guests see it once you save. One palette serves the three openings (`public/conceitos/colors.js`): photographed pieces (linen, wax, satin) are repainted keeping their light and shade, and text colours follow on their own so everything stays readable.
+
 Add `&slow=4` to any concept to watch the motion four times slower. Research notes: [`docs/research-envelope.md`](docs/research-envelope.md).
 
 The stationery is photographed or painted, not drawn in CSS. The optimized images in `public/conceitos/img/` are what the pages load (1.2 MB in all); the full-size originals stay in `img/src/`, which git ignores.
@@ -87,7 +89,7 @@ Most of this is in the admin's **Site** tab. The files below hold the defaults i
 
 | What | Where |
 |---|---|
-| Names, date, venues, dress code, WhatsApp, RSVP deadline | `public/config.js` (venue names/addresses are still placeholders) |
+| Names, date, venues, dress code, WhatsApp, RSVP deadline | `public/config.js` (the wedding is at Espaço Somnium, Formosa) |
 | All texts in PT / EN / ES | `public/i18n.js` |
 | Gifts: titles, descriptions (3 languages), prices | `data/gifts.json`; photo = `public/img/gifts/<id>.jpg` |
 | Site photos | `public/img/site/*.jpg`. Replace `hero.jpg` with your own couple photo (landscape, ~2000px wide) |
@@ -113,7 +115,7 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 
 Render's free web services don't keep files between deploys, so production data must live in Postgres:
 
-1. **Supabase**: create a project → Project Settings → Database → copy the *Session pooler* connection string → `DATABASE_URL`. Tables are created automatically on first start.
+1. **Supabase**: create a project → Project Settings → Database → copy the *Session pooler* connection string → `DATABASE_URL`. Tables are created automatically on first start. Every table has row level security on with no policies, so Supabase's own web API can't read the guests' data; the site connects as the owner and isn't affected. Set `SEED_DEMO=false` (or remove it) **before** connecting the database, or the demo guests are saved for good.
 2. **Render**: New → Blueprint → this repo (`render.yaml`), then fill `PUBLIC_URL`, `ADMIN_PASSWORD`, `DATABASE_URL`, `PIX_KEY` and the Stripe keys.
 
 Requires Node 22.13+.
