@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/conceitos/base.css">
   <style>
     :root {
+      --cue-x: 70%; --cue-y: 60%; /* where the pointer clicks (.cue) */
       --ground: #d9c6aa;
       --ground-deep: #c3a986;
       --paper: #fbf8f1;
@@ -206,7 +207,7 @@
           <img class="posy" src="/conceitos/img/posy-flow-edit-420w.png" alt="" width="420" height="420" decoding="async" data-posy>
           <span class="ribbon__half ribbon__half--l" data-rl></span>
           <span class="ribbon__half ribbon__half--r" data-rr></span>
-          <div class="bow" data-bow>
+          <div class="bow cue-dip" data-bow>
             <img src="/conceitos/img/bow-cut-640w.png" data-tint="accent|/conceitos/img/bow-cut-640w.png" alt="" width="640" height="427" decoding="async">
           </div>
         </div>
@@ -217,7 +218,7 @@
         <button class="hit" type="button" data-open aria-label="Desamarrar a fita e abrir o convite" data-i18n-label="open.hintBow"></button>
       </div>
 
-      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintBow">Toque no laço para abrir</span></p>
+      <p class="hint" data-hint data-i18n="open.hintBow">Toque no laço para abrir</p>
       <div class="after">
         <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
         <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
