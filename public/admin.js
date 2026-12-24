@@ -6,8 +6,15 @@
 
   const brl = (cents) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
-  const usd = (cents) =>
-    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  // What guests abroad see and pay: dollars in English, Mexican pesos in Spanish.
+  const MONEY = {
+    BRL: { sign: 'R$', name: 'reais', price: (item) => item.price },
+    USD: { sign: 'US$', name: 'dólares', tag: 'Em dólar', price: (item) => item.price_usd },
+    MXN: { sign: 'MXN $', name: 'pesos mexicanos', tag: 'Em peso mexicano', price: (item) => item.price_mxn },
+  };
+  const LANG_MONEY = { pt: 'BRL', en: 'USD', es: 'MXN' };
+  const inMoney = (cents, currency) => (currency === 'BRL' ? brl(cents)
+    : `${MONEY[currency].sign}\u00a0${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100)}`);
   const people = (n) => `${n} ${Number(n) === 1 ? 'pessoa' : 'pessoas'}`;
   const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const phoneFmt = (digits) => {
@@ -84,7 +91,8 @@
   const couple = `${cfg.couple.first} & ${cfg.couple.second}`;
   $$('[data-couple]').forEach((el) => (el.textContent = couple));
   const weddingDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(new Date(cfg.date));
-  const days = Math.ceil((new Date(cfg.date) - Date.now()) / 864e5);
+  const calendarDay = (d) => Date.parse(new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }));
+  const days = (calendarDay(cfg.date) - calendarDay(Date.now())) / 864e5;
   $('[data-hero-date]').textContent = [weddingDay, cfg.cityShort].filter(Boolean).join(' · ');
   $('[data-hero-title]').textContent = days > 1 ? `Faltam ${days} dias` : days === 1 ? 'É amanhã!' : days === 0 ? 'É hoje!' : couple;
   $('[data-days]').textContent = days > 1 ? `Faltam ${days} dias` : weddingDay;
@@ -163,6 +171,7 @@
     busy(e.submitter, async () => {
       try {
         await api('/api/admin/login', { method: 'POST', body: { password: form.password.value } });
+        if (window.SITE?.guest === false) { location.reload(); return; } // the wedding's details only come after the password
         form.reset();
         await boot();
       } catch (error) { err.textContent = error.message; form.password.select(); }
@@ -356,7 +365,8 @@
     list.replaceChildren(...rows.map((inv) => {
       const open = () => (selecting ? toggleSelect(inv) : editInvite(inv));
       const extra = [
-        inv.currency === 'USD' ? h('span', {}, icon('circle-dollar-sign'), 'Em dólar') : null,
+        MONEY[inv.currency]?.tag ? h('span', {}, icon('circle-dollar-sign'), MONEY[inv.currency].tag) : null,
+        inv.letter_text ? h('span', {}, icon('sticky-note'), 'Carta própria') : null,
         inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço próprio', 'preços próprios')) : null,
         inv.gift_cents ? h('span', {}, icon('gift'), `Deu ${brl(inv.gift_cents)}`) : null,
       ].filter(Boolean);
@@ -487,11 +497,11 @@
     $('[data-add-error]').textContent = '';
     openSheet(addDialog, addForm.elements.name);
   }));
-  // English starts in dollars, the rest in reais, until the couple picks one.
+  // Each language starts in its own currency, until the couple picks one.
   let currencyPicked = false;
   addForm.addEventListener('change', (e) => {
     if (e.target.name === 'currency') currencyPicked = true;
-    if (e.target.name === 'lang' && !currencyPicked) addForm.elements.currency.value = e.target.value === 'en' ? 'USD' : 'BRL';
+    if (e.target.name === 'lang' && !currencyPicked) addForm.elements.currency.value = LANG_MONEY[e.target.value];
   });
   addForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -581,7 +591,7 @@
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
   let defaultOpening = 'envelope';
   let replyPlace = 'letter'; // where the guest replies: on the opening, or only on the site
-  let usdRate = 0; // reais per dollar
+  let rates = { USD: 0, MXN: 0 }; // reais per dollar and per Mexican peso
 
   function renderOpenings() {
     $('[data-openings]').replaceChildren(...OPENINGS.map((o) => h('label', { className: 'card opening' },
@@ -602,7 +612,9 @@
     $('[data-opening-overrides]').textContent = own.length ? `Com abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.` : '';
   }
   async function loadOpening() {
-    ({ opening: defaultOpening, opening_reply: replyPlace, usd_rate: usdRate } = await api('/api/admin/settings'));
+    const s = await api('/api/admin/settings');
+    ({ opening: defaultOpening, opening_reply: replyPlace } = s);
+    rates = { USD: s.usd_rate, MXN: s.mxn_rate };
     renderReplyPlace();
     renderRate();
     renderOpenings();
@@ -668,7 +680,7 @@
     f.gift_mode.value = inv.gift_mode || 'items';
     f.currency.value = inv.currency;
     specialCurrency = inv.currency;
-    ownPrices = { BRL: {}, USD: {} };
+    ownPrices = { BRL: {}, USD: {}, MXN: {} };
     f.opening.value = inv.opening || '';
     f.status.value = inv.status;
     f.guests.value = joinNames(inv.guests || []);
@@ -685,6 +697,12 @@
     f.share_photo.value = '';
     ownPhoto = inv.share_image || null;
     $('[data-own-share]').open = Boolean(inv.share_title || inv.share_text || inv.share_image);
+    f.letter_own.value = inv.letter_text ? 'own' : '';
+    f.letter_title.value = inv.letter_title || '';
+    f.letter_text.value = inv.letter_text || '';
+    $('[data-own-letter]').open = Boolean(inv.letter_text);
+    $('[data-letter-see]').href = `/?preview=${inv.token}#historia`;
+    renderOwnLetter();
     renderOwnShare();
     renderShare();
     renderSpecial();
@@ -698,6 +716,28 @@
     }).catch(() => {});
   }
   editForm.addEventListener('input', () => { renderShare(); paintOwnShare(); });
+
+  // This invite's own letter. Choosing it starts from the site's letter, in the invite's language.
+  const siteText = (l, key) => site?.texts?.[l]?.[key] ?? window.I18N[l][key];
+  const siteLetter = (l) => ['letter.p1', 'letter.p2', 'letter.p3'].map((k) => siteText(l, k)).join('\n\n');
+  function renderOwnLetter() {
+    const f = editForm.elements;
+    const own = f.letter_own.value === 'own';
+    $('[data-letter-fields]').hidden = !own;
+    $('[data-letter-standard]').hidden = own;
+    $('[data-letter-standard]').textContent = siteLetter(f.lang.value);
+    f.letter_title.placeholder = siteText(f.lang.value, 'letter.title');
+    $('[data-letter-state]').textContent = own ? 'Própria' : 'Padrão';
+  }
+  editForm.addEventListener('change', (e) => {
+    if (e.target.name === 'letter_own') {
+      const f = editForm.elements;
+      if (e.target.value === 'own' && !f.letter_text.value.trim()) f.letter_text.value = siteLetter(f.lang.value);
+      renderOwnLetter();
+      if (e.target.value === 'own') f.letter_text.focus();
+    }
+    if (e.target.name === 'lang') renderOwnLetter();
+  });
 
   // This invite's own link preview. Empty fields follow the general one (Site › Prévia do link).
   let ownPhoto = null; // the photo on the card: a saved path, a new data URL, or null for the general one
@@ -728,17 +768,17 @@
   $('[data-edit-link]').addEventListener('focus', (e) => e.target.select());
 
   // One input per gift, in the invite's currency: empty = normal price. Each currency keeps what was typed.
-  let ownPrices = { BRL: {}, USD: {} };
+  let ownPrices = { BRL: {}, USD: {}, MXN: {} };
   let specialCurrency = 'BRL';
   const typedPrices = () => Object.fromEntries($$('[data-special-list] input').filter((i) => i.value !== '').map((i) => [i.dataset.item, i.value]));
   function renderCurrency() {
     const f = editForm.elements;
-    const dollars = f.currency.value === 'USD';
+    const money = MONEY[f.currency.value];
     const simple = f.gift_mode.value === 'simple';
     $('[data-special]').hidden = simple;
     $('[data-currency-hint]').textContent = simple
-      ? `O convidado escolhe quanto dar, em ${dollars ? 'dólares' : 'reais'}.`
-      : dollars ? `Sem preço próprio, vale a cotação: US$ 1 = R$ ${rateText()}.` : '';
+      ? `O convidado escolhe quanto dar, em ${money.name}.`
+      : money.tag ? `Sem preço próprio, vale a cotação: ${money.sign} 1 = R$ ${rateText(f.currency.value)}.` : '';
   }
   editForm.addEventListener('change', (e) => {
     if (e.target.name === 'currency') {
@@ -751,13 +791,12 @@
   });
   function renderSpecial() {
     const prices = ownPrices[specialCurrency];
-    const dollars = specialCurrency === 'USD';
-    const normal = (item) => (dollars ? item.price_usd : item.price);
+    const { sign, name, price: normal } = MONEY[specialCurrency];
     renderCurrency();
     $('[data-special-list]').replaceChildren(...catalog.map((item) => h('label', { className: 'special__row' },
-      h('span', {}, item.title, h('small', { textContent: `Normal ${(dollars ? usd : brl)(Math.round(normal(item) * 100))}` })),
-      h('span', { className: 'input-group' }, h('i', { textContent: dollars ? 'US$' : 'R$' }),
-        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(normal(item)), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço de ${item.title} neste convite, em ${dollars ? 'dólares' : 'reais'}` })))));
+      h('span', {}, item.title, h('small', { textContent: `Normal ${inMoney(Math.round(normal(item) * 100), specialCurrency)}` })),
+      h('span', { className: 'input-group' }, h('i', { textContent: sign }),
+        h('input', { type: 'number', min: 1, step: '0.01', inputMode: 'decimal', name: `price-${item.id}`, placeholder: String(normal(item)), value: prices[item.id] ?? '', dataset: { item: item.id }, 'aria-label': `Preço de ${item.title} neste convite, em ${name}` })))));
     const n = Object.keys(prices).length;
     $('[data-special-count]').textContent = n || '';
     $('[data-special]').open = n > 0;
@@ -769,7 +808,7 @@
       try {
         await api(`/api/admin/invites/${editing.id}`, {
           method: 'PATCH',
-          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests', 'share_title', 'share_text'].map((k) => [k, f[k].value])),
+          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests', 'share_title', 'share_text', 'letter_title', 'letter_text'].map((k) => [k, k.startsWith('letter_') && f.letter_own.value !== 'own' ? '' : f[k].value])),
         });
         const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
         if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
@@ -841,7 +880,7 @@
           g.message ? h('p', { className: 'gifts__msg', textContent: g.message }) : null,
           h('div', { className: 'gifts__meta' }, h('span', { textContent: `${m.label}, ${dayFmt.format(new Date(g.created_at))}` }),
             g.invite_name && g.invite_name !== g.guest_name ? h('span', { textContent: `Convite: ${g.invite_name}` }) : null)),
-        h('span', { className: 'gifts__amount' }, g.paid_currency === 'USD' ? [usd(Number(g.paid_cents)), h('small', { textContent: `≈ ${brl(Number(g.amount_cents))}` })] : brl(Number(g.amount_cents))),
+        h('span', { className: 'gifts__amount' }, MONEY[g.paid_currency]?.tag ? [inMoney(Number(g.paid_cents), g.paid_currency), h('small', { textContent: `≈ ${brl(Number(g.amount_cents))}` })] : brl(Number(g.amount_cents))),
         h('div', { className: 'gifts__act' },
           paid ? h('span', { className: 'pill pill--yes' }, icon('check'), 'Recebido')
             : h('button', { className: 'btn btn--sm btn--primary', type: 'button', onclick: (e) => busy(e.currentTarget, () => setGift(g, 'paid')) }, icon('check'), 'Confirmar que chegou'),
@@ -886,19 +925,23 @@
   $('[data-copy-giftpage]').addEventListener('click', () => copy(giftPageUrl, 'Link da lista copiado'));
   const TAG_LABEL = { popular: 'Mais pedido', cheap: 'Barato e útil' };
 
-  // The dollar rate: turns normal prices into dollars for the invites in dollars.
-  const rateText = () => usdRate.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  function renderRate() { $('[data-rate]').value = rateText(); $('[data-rate-save]').disabled = true; }
-  $('[data-rate]').addEventListener('input', (e) => { $('[data-rate-save]').disabled = e.target.value.trim() === rateText(); });
+  // The rates: turn normal prices into dollars and pesos for whoever reads in English or Spanish.
+  const rateText = (currency) => rates[currency].toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  const rateInput = (currency) => $(`[data-rate="${currency}"]`);
+  const sameRates = () => ['USD', 'MXN'].every((c) => rateInput(c).value.trim() === rateText(c));
+  function renderRate() { for (const c of ['USD', 'MXN']) rateInput(c).value = rateText(c); $('[data-rate-save]').disabled = true; }
+  $('[data-rate-form]').addEventListener('input', () => { $('[data-rate-save]').disabled = sameRates(); });
   $('[data-rate-form]').addEventListener('submit', (e) => {
     e.preventDefault();
     busy($('[data-rate-save]'), async () => {
       try {
-        ({ usd_rate: usdRate } = await api('/api/admin/settings', { method: 'PUT', body: { usd_rate: $('[data-rate]').value } }));
+        const s = await api('/api/admin/settings', { method: 'PUT', body: { usd_rate: rateInput('USD').value, mxn_rate: rateInput('MXN').value } });
+        rates = { USD: s.usd_rate, MXN: s.mxn_rate };
+        renderRate();
         await loadCatalog();
-        toast('Cotação salva. Os convites em dólar já estão atualizados.');
+        toast('Cotação salva. Os preços em dólar e em peso já estão atualizados.');
       } catch (err) { toast(err.message); }
-    }).then(() => { $('[data-rate-save]').disabled = $('[data-rate]').value.trim() === rateText(); });
+    }).then(() => { $('[data-rate-save]').disabled = sameRates(); });
   });
 
   async function loadCatalog() {
@@ -912,7 +955,7 @@
         item.tag ? h('span', { className: 'pill' }, TAG_LABEL[item.tag] || item.tag) : null,
         h('span', { className: 'good__text' },
           h('b', { textContent: item.title }),
-          h('span', { className: 'good__price' }, brl(Math.round(item.price * 100)), h('small', { textContent: usd(item.price_usd * 100) })),
+          h('span', { className: 'good__price' }, brl(Math.round(item.price * 100)), h('small', { textContent: `${inMoney(item.price_usd * 100, 'USD')} · ${inMoney(item.price_mxn * 100, 'MXN')}` })),
           h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço próprio', 'preços próprios') : ''].filter(Boolean).join(' · ') }))),
       h('div', { className: 'good__foot' }, h('span', { textContent: `${idx + 1}º da lista` }),
         h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar ${item.title} antes`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('chevron-left')),
@@ -1031,7 +1074,7 @@
       ['open.question', 'Pergunta'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'],
       ['open.doneNoText', 'Depois que alguém diz que não vai'], ['open.pixText', 'Texto do presente em Pix']]],
     ['Capa', 'house', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
-    ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p3', 'Terceiro parágrafo']]],
+    ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p2Public', 'Segundo parágrafo no site aberto, para quem não tem convite'], ['letter.p3', 'Terceiro parágrafo']]],
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
     ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],

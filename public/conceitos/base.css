@@ -40,6 +40,20 @@ body.is-open { overflow-y: auto; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
 
+/* Scrollbar: slim and rounded, in the page's own colours. Only with a mouse: phones keep theirs. */
+@media not all and (pointer: coarse) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: var(--ground); }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent) 72%, transparent); background-clip: padding-box; border: 3px solid transparent; border-radius: 99px; min-height: 48px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+/* Firefox has its own way; given to Chrome, it would switch off the one above */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 72%, transparent) transparent; }
+}
+
 /* A soft table-top light so the paper has somewhere to sit. */
 .stage {
   overflow: clip; /* ribbon ends fly off the table: they must not widen the page on phones */
@@ -75,8 +89,7 @@ a { color: inherit; }
     var(--ground);
 }
 .has-texture .stage::after { opacity: 0; }
-.has-texture :is(.hint, .bar__btn) { background: color-mix(in srgb, var(--ground) 90%, transparent); border-radius: 99px; padding: 8px 16px; }
-.has-texture .hint { width: max-content; max-width: 100%; justify-self: center; }
+.has-texture .bar__btn { background: color-mix(in srgb, var(--ground) 90%, transparent); border-radius: 99px; padding: 8px 16px; }
 
 /* Paper: a base colour, a fibre layer and grain. Any element with .paper gets it. */
 .paper {
@@ -117,23 +130,77 @@ a { color: inherit; }
 .is-guest .bar__btn[href="/conceitos/"] { visibility: hidden; }
 .is-open [data-skip] { visibility: hidden; }
 
+/* What to do, in words: a label under the envelope, ribbon or postcard. It opens the invitation too. */
 .hint {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: center;
+  position: relative;
+  justify-self: center;
+  width: max-content;
+  max-width: 100%;
   margin: 0;
-  font-size: 17px;
-  color: var(--on-ground, var(--ink));
+  padding: 11px 24px 12px;
+  border-radius: 99px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(20 20 16 / .18), 0 10px 24px -12px rgb(20 20 16 / .5);
+  font-size: clamp(21px, 5.6vw, 25px);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
   transition: opacity .4s ease;
+  animation: cue-dip 2.6s var(--ease-in-out) infinite;
 }
-.hint svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; animation: tap 1.8s var(--ease-in-out) infinite; }
-@keyframes tap {
-  0%, 100% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-3px) scale(1.04); }
-  55% { transform: translateY(1px) scale(.96); }
+
+/* And shown: a hand cursor resting on the end of that label, giving it a light click now and then.
+   The origin of .cue is the fingertip (base.js puts it inside the label). */
+.cue {
+  position: absolute;
+  right: 40px;
+  bottom: 7px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
-.is-opening .hint { opacity: 0; }
+.cue__hand {
+  position: absolute;
+  left: -14px;
+  top: -3.5px;
+  width: 42px;
+  height: 42px;
+  overflow: visible;
+  fill: #fff;
+  stroke: #1d1d1a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 3px rgb(20 20 16 / .35));
+  transform-origin: 14px 3.5px;
+  animation: cue-press 2.6s var(--ease-in-out) infinite;
+}
+.cue__ring {
+  position: absolute;
+  inset: -20px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: cue-ring 2.6s ease-out infinite;
+}
+@keyframes cue-press {
+  0%, 30%, 62%, 100% { transform: translate(2px, 5px); }
+  42% { transform: scale(.88); }
+  50% { transform: none; }
+}
+@keyframes cue-ring {
+  0%, 41% { opacity: 0; transform: scale(.2); }
+  45% { opacity: .7; }
+  70%, 100% { opacity: 0; transform: scale(1); }
+}
+/* the label gives in with the click */
+@keyframes cue-dip {
+  0%, 36%, 52%, 100% { scale: 1; }
+  43% { scale: .975; }
+}
+.is-opening .hint { pointer-events: none; opacity: 0; }
 
 /* ---------- the reply panel content, shared by every concept ---------- */
 .rsvp { display: grid; gap: 10px; text-align: center; }

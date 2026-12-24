@@ -8,6 +8,9 @@
   const fromPath = location.pathname.match(/^\/c\/([^/?#]+)/);
   const token = fromPath ? decodeURIComponent(fromPath[1]) : params.get('c') || '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Without a valid invite there is no place or time to show: on to the site. (The couple, logged in
+  // to the admin, see every opening with a made-up guest.)
+  if (window.SITE?.guest === false) location.replace(token && !fromPath ? `/c/${encodeURIComponent(token)}` : '/');
   if (window.self !== window.top) document.documentElement.classList.add('in-frame');
   if (fromPath || params.has('embed')) document.documentElement.classList.add('is-guest'); // no "← Conceitos" for guests or in the admin preview
 
@@ -52,6 +55,13 @@
     if (window.self !== window.top) window.parent.postMessage('opening-ready', location.origin);
   }
 
+  // How to open it, shown: a hand cursor clicking the label (base.css). The label opens the
+  // invitation as well.
+  const mouse = !matchMedia('(pointer: coarse)').matches;
+  $('[data-hint]').insertAdjacentHTML('beforeend', `<span class="cue" aria-hidden="true"><span class="cue__ring"></span>
+    <svg class="cue__hand" viewBox="0 0 24 24"><path d="M7 15l-1-1V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82Z"/><path d="M10 9v2.5M14 10v1.5M18 11v1" fill="none"/></svg></span>`);
+  $('[data-hint]').addEventListener('click', () => $('[data-open]').click());
+
   const DEMO = { name: 'Joana e família', seats: 4, status: 'pending', demo: true };
   let invite = DEMO;
 
@@ -71,7 +81,7 @@
   // every [data-i18n] with the text in the guest's language, and the couple's photos.
   function bind() {
     document.documentElement.lang = locale();
-    $$('[data-i18n]').forEach((el) => { el.innerText = t(el.dataset.i18n); });
+    $$('[data-i18n]').forEach((el) => { el.innerText = t(mouse ? el.dataset.i18n.replace('open.hint', 'open.click') : el.dataset.i18n); });
     $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
     $$('[data-deadline]').forEach((el) => { el.textContent = t('open.deadline', { deadline: deadline() }); });
     for (const [slot, src] of Object.entries(SITE.photos || {})) {
@@ -328,8 +338,8 @@
       });
       return s;
     }
-    // The quick Pix is in reais: an invite in dollars goes to its gifts, priced in dollars, on the site.
-    const go = invite.currency === 'USD' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
+    // The quick Pix is in reais: an invite in dollars or pesos goes to its gifts, priced like that, on the site.
+    const go = !invite.demo && invite.currency !== 'BRL' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
     $$('[data-pix-open]').forEach((b) => b.addEventListener('click', go));
   }
 

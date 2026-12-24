@@ -19,9 +19,9 @@ window.WEDDING = {
     mapsUrl: 'https://maps.app.goo.gl/K8z4R4vAFTibRzS39',
   },
   dressCode: {
-    pt: 'Esporte fino — tons claros liberados, branco só para a noiva.',
-    en: 'Smart casual — light colors welcome, white is for the bride.',
-    es: 'Formal ligero — colores claros bienvenidos, el blanco es para la novia.',
+    pt: 'Esporte fino e colorido: venha com a sua cor favorita. O branco fica só para a noiva.',
+    en: 'Smart casual and colorful: wear your favorite color. White is just for the bride.',
+    es: 'Formal ligero y con color: ven con tu color favorito. El blanco es solo para la novia.',
   },
   // WhatsApp number for guests' questions and gift notes. This file is public on GitHub: set it as
   // WHATSAPP on the server or in the admin instead. Without a number, the links don't show.

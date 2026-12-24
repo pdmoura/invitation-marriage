@@ -31,7 +31,6 @@
     }
     .stage::after { opacity: .5; mix-blend-mode: soft-light; }
     .bar__btn { color: var(--on-ground, #c9cbbd); }
-    .hint { color: var(--on-ground, #e9e6d9); }
     .btn--ghost { color: var(--ink); }
     .scene { display: grid; justify-items: center; gap: 24px; }
 
@@ -229,7 +228,7 @@
         <button class="hit" type="button" data-open aria-label="Virar o postal" data-i18n-label="open.hintPostal"></button>
       </div>
 
-      <p class="hint" data-hint><svg viewBox="0 0 24 24"><path d="M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0-.6V3.6a1.6 1.6 0 0 1 3.2 0V10m0-4.4a1.6 1.6 0 0 1 3.2 0v8.2c0 4-2.6 6.7-6.4 6.7-2.6 0-4.2-1.1-5.6-3.2L3.8 13a1.6 1.6 0 0 1 2.6-1.8L9 14"/></svg><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
+      <p class="hint" data-hint><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
       <div class="after">
         <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
         <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>

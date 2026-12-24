@@ -26,6 +26,12 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 
 **Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening ends with "Ver o site completo" (`/c/<code>?noenvelope`), which goes to the full site.
 
+**What people without an invite see.** The main address shows only the names, the day, the letter and the gift list. The place, the times, the dress code and anything about replying are left out of the page and also of `/config.js`, which sends them only with a valid invite code (`/config.js?c=<code>`) or to the logged-in admin.
+
+**The letter.** Everyone reads the same one (Site → Textos), unless an invite has its own: **Convidados → (invite) → Carta para este convidado**. Blank lines split paragraphs and `{nome}` becomes the invite's name.
+
+**Currencies.** Prices are kept in reais and shown in the currency of the language on screen: reais in Portuguese, dollars in English, Mexican pesos in Spanish, at the rates in the **Presentes** tab. An invite can be set to another currency; that choice holds while it is read in its own language. Guests are charged what they saw.
+
 **The bird in the corner.** On the full site, guests with an invite see a small joão-de-barro holding an envelope, with a short question (editable in Site → Textos). A tap opens the reply right there; after it the bird goes into its nest and stays closed, one tap away to change the answer. It never shows to people without an invite, and steps aside at the reply section.
 
 **Where guests reply.** The switch **Confirmar presença já na abertura** (Site → Abertura) is on by default: the reply buttons come with the open invitation. Off, the invitation shows only names, date and place, and after 5 seconds it leads to the full site, where the guest replies. The letter turns into the card at the top of the site (a view transition between the two pages; older browsers get a simple fade). The time stops while the guest touches the letter or looks at the map, and phones set to reduce motion wait for the tap.
@@ -111,7 +117,7 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 
 - **Prices are computed on the server** from `data/gifts.json`, so nobody can change an amount in the browser.
 - **Pix**: static BR Code, always in reais (dollar invites see the converted amount), with the exact total and a `PRESENTE…` reference. Static Pix has no automatic confirmation, so it shows as *Conferir no banco* until you confirm it.
-- **Card**: Stripe Checkout in the invite's currency (BRL or USD), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Tried end to end with a Brazilian account's test keys on 2026-12-23: a US$ 120.50 charge settled in reais with 3.99% + R$ 0.39, plus a 2% conversion fee. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
+- **Card**: Stripe Checkout in the currency shown (BRL, USD or MXN), in the guest's language. A dollar gift is recorded in dollars and added to the totals in reais at the rate of that moment (Stripe's own payout rate will differ a little). Tried end to end with a Brazilian account's test keys on 2026-12-23: a US$ 120.50 charge settled in reais with 3.99% + R$ 0.39, plus a 2% conversion fee. Recorded automatically via the webhook (`/api/stripe/webhook`) and when the guest reaches the thank-you page.
 - Every gift made from a personal link is attached to that invite.
 
 ### Stripe setup

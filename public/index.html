@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Pedro &amp; Sara · 17.07.2027 · Formosa</title>
-  <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
+  <title>Pedro &amp; Sara · 17.07.2027 </title>
+  <meta name="description" content="Pedro & Sara · 17 de julho de 2027">
   <meta name="theme-color" content="#a6b3bc">
   <meta property="og:title" content="Pedro & Sara · 17.07.2027">
-  <meta property="og:description" content="17 de julho de 2027 · Formosa, Goiás">
+  <meta property="og:description" content="17 de julho de 2027">
   <meta property="og:image" content="/img/site/hero.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,7 +53,7 @@
   <header class="nav" data-nav>
     <a class="nav__brand" href="#top">P &amp; S</a>
     <nav class="nav__links" aria-label="Seções">
-      <a href="#o-dia" data-nav="day" data-i18n="nav.day">O grande dia</a>
+      <a href="#o-dia" data-nav="day" data-guest-only data-i18n="nav.day">O grande dia</a>
       <a href="#presentes" data-nav="gifts" data-i18n="nav.gifts">Presentes</a>
       <a class="btn btn--accent btn--sm" href="#rsvp" data-nav="rsvp" data-guest-only data-i18n="nav.rsvp">Confirmar presença</a>
     </nav>
@@ -69,10 +69,10 @@
           <h1 class="hero__names"><span data-bind="first">Pedro</span> <span class="amp">&amp;</span> <span data-bind="second">Sara</span></h1>
           <p class="hero__lead" data-i18n="hero.lead">vão se casar e querem você lá.</p>
           <p class="hero__date" data-short-date>17.07.2027</p>
-          <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><br><span data-i18n="hero.where">Cerimônia às 16h · Formosa, Goiás</span></p>
+          <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><span data-guest-only><br></span><span data-guest-only data-i18n="hero.where">Cerimônia às 16h · Formosa, Goiás</span></p>
           <p class="hero__count" data-countdown-line></p>
-          <a class="btn btn--accent btn--lg giftpage__cta" href="#presentes" data-i18n="giftpage.cta">Ver a lista</a>
-          <nav class="actions" aria-label="Ações">
+          <a class="btn btn--accent btn--lg giftpage__cta" href="#presentes" data-nav="gifts" data-i18n="rsvp.seeGifts">Ver lista de presentes</a>
+          <nav class="actions" data-guest-only aria-label="Ações">
             <a class="action" href="#rsvp" data-nav="rsvp" data-guest-only>
               <span class="action__icon"><svg aria-hidden="true"><use href="#i-check"/></svg></span>
               <span data-i18n="action.rsvp">Confirmar presença</span>
@@ -100,10 +100,8 @@
     <section class="letter" id="historia" data-section="letter" aria-labelledby="letter-title">
       <figure class="tipped tipped--left" data-reveal><img data-photo="story1" src="/img/site/story-1.jpg" alt="" width="1300" height="1625" loading="lazy"><figcaption data-i18n="photo.cap1">2019</figcaption></figure>
       <article class="letter__sheet" data-reveal>
-        <h2 id="letter-title" class="letter__title" data-i18n="letter.title">Uma carta para você</h2>
-        <p data-i18n="letter.p1"></p>
-        <p data-i18n="letter.p2"></p>
-        <p data-i18n="letter.p3" data-guest-only></p>
+        <h2 id="letter-title" class="letter__title">Uma carta para você</h2>
+        <div class="letter__text" data-letter></div>
         <p class="letter__sign"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span></p>
         <div class="letter__stub" data-guest-only>
           <span data-rsvp-deadline-line></span>
@@ -114,7 +112,7 @@
     </section>
 
     <!-- THE DAY: cards that fold into spines -->
-    <section class="day" id="o-dia" data-section="day" aria-labelledby="day-title" data-deck>
+    <section class="day" id="o-dia" data-section="day" data-guest-only aria-labelledby="day-title" data-deck>
       <div class="day__stage">
         <h2 id="day-title" class="day__title" data-reveal data-day-title>17 de julho, em Formosa</h2>
         <div class="deck" data-deck-track>
@@ -209,7 +207,7 @@
 
   <!-- The joao-de-barro that keeps the reply at hand while the guest looks around (app.js, "the bird") -->
   <aside class="nudge" data-nudge data-guest-only hidden>
-    <div class="nudge__card" data-nudge-card role="dialog" aria-labelledby="nudge-title" hidden>
+    <div class="nudge__card" data-nudge-card role="dialog" aria-labelledby="nudge-title">
       <button class="nudge__close" type="button" data-nudge-close data-i18n-label="open.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="nudge-title" data-nudge-title></h2>
       <p data-nudge-text></p>
@@ -221,11 +219,11 @@
       <p class="form-error" data-nudge-error role="alert"></p>
     </div>
     <div class="nudge__bubble" data-nudge-bubble>
-      <button class="nudge__say" type="button" data-nudge-open data-i18n="nudge.ask">Já confirmou sua presença?</button>
+      <button class="nudge__say" type="button" data-nudge-open>Já confirmou sua presença?</button>
       <button class="nudge__hush" type="button" data-nudge-hush data-i18n-label="nudge.hide"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <button class="nudge__bird" type="button" data-nudge-bird aria-expanded="false">
-      <span class="nudge__poses" aria-hidden="true"><img data-pose="ask" src="/img/passarinho/ask.webp" alt="" width="300" height="300"><img data-pose="happy" src="/img/passarinho/happy.webp" alt="" width="300" height="300"><img data-pose="home" src="/img/passarinho/nest.webp" alt="" width="300" height="300"></span>
+      <span class="nudge__poses" aria-hidden="true"><img data-pose="ask" src="/img/passarinho/ask.webp?v=2" alt="" width="300" height="300"><img data-pose="happy" src="/img/passarinho/happy.webp?v=2" alt="" width="300" height="300"><img data-pose="sad" src="/img/passarinho/sad.webp?v=2" alt="" width="300" height="300"><img data-pose="home" src="/img/passarinho/nest.webp?v=2" alt="" width="300" height="300"></span>
       <span class="nudge__check" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
     </button>
   </aside>
@@ -249,15 +247,15 @@
               <circle cx="26" cy="44" r="6"/><circle cx="19" cy="38" r="5"/><circle cx="62" cy="30" r="5.5"/><circle cx="68" cy="24" r="5"/>
               <circle cx="64" cy="66" r="5.5"/><circle cx="71" cy="60" r="5"/><circle cx="58" cy="60" r="4.5"/>
             </g>
-            <text x="45" y="112" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="11" fill="#2c3620" letter-spacing=".5">FORMOSA · GO</text>
+            <text x="45" y="112" text-anchor="middle" font-family="Bebas Neue, sans-serif" font-size="11" fill="#2c3620" letter-spacing=".5" data-stamp>BRASIL</text>
           </svg>
         </div>
-        <a data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.ceremony">Cerimônia</span> · <span data-bind="ceremony.place"></span></a>
-        <a data-href="party.mapsUrl" data-party-link target="_blank" rel="noopener"><span data-i18n="day.reception">Recepção</span> · <span data-bind="party.place"></span></a>
+        <a data-href="ceremony.mapsUrl" data-guest-only target="_blank" rel="noopener"><span data-i18n="day.ceremony">Cerimônia</span> · <span data-bind="ceremony.place"></span></a>
+        <a data-href="party.mapsUrl" data-party-link data-guest-only target="_blank" rel="noopener"><span data-i18n="day.reception">Recepção</span> · <span data-bind="party.place"></span></a>
         <a data-whatsapp-couple data-guest-only target="_blank" rel="noopener">WhatsApp</a>
         <a data-reopen data-i18n="footer.reopen" hidden>Abrir o convite de novo</a>
       </div>
-      <p class="back__imprint"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span> · <span data-short-date>17.07.2027</span> · Formosa, Goiás · <span data-i18n="footer.photos">Fotos: Unsplash</span></p>
+      <p class="back__imprint"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span> · <span data-short-date>17.07.2027</span><span data-guest-only> · Formosa, Goiás</span> · <span data-i18n="footer.photos">Fotos: Unsplash</span></p>
     </div>
     <p class="back__name" aria-hidden="true">Pedro &amp; Sara</p>
   </footer>
