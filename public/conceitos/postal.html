@@ -17,7 +17,6 @@
   <link rel="stylesheet" href="/conceitos/base.css">
   <style>
     :root {
-      --cue-x: 52%; --cue-y: 42%; --cue-edge: rgb(0 0 0 / .3); --cue-dip: .985; /* where the pointer clicks (.cue) */
       --ground: #252c21;
       --ground-deep: #161b13;
       --paper: #f4efe3;
@@ -179,7 +178,7 @@
     <div class="scene">
       <div class="postcard" data-card data-vt="letter">
         <span class="postcard__shadow" data-shadow></span>
-        <div class="postcard__inner cue-dip" data-inner>
+        <div class="postcard__inner" data-inner>
           <div class="face front">
             <div class="front__photo" data-photo-bg="postal">
               <div class="front__title">
@@ -229,7 +228,7 @@
         <button class="hit" type="button" data-open aria-label="Virar o postal" data-i18n-label="open.hintPostal"></button>
       </div>
 
-      <p class="hint" data-hint data-i18n="open.hintPostal">Toque para virar o postal</p>
+      <p class="hint" data-hint><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
       <div class="after">
         <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
         <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>

@@ -16,7 +16,6 @@
   <link rel="stylesheet" href="/conceitos/base.css">
   <style>
     :root {
-      --cue-x: 54%; --cue-y: 51%; --cue: #2f3a22; /* where the pointer clicks (.cue) */
       /* the letter's width = final card width; short screens keep the whole open letter plus buttons in view */
       --cw: min(88vw, 392px, calc((100svh - 190px) / 1.8));
       --ph: calc(var(--cw) * .6);          /* one third of the letter */
@@ -340,13 +339,13 @@
           <span class="shade" data-shade style="background:linear-gradient(#000 0,#000 100%);clip-path:polygon(0 0,100% 0,56% 89%,50% 100%,44% 89%)"></span>
         </span>
 
-        <span class="seal cue-dip" data-seal>
+        <span class="seal" data-seal>
           <span class="seal__half seal__half--l" data-seal-half></span>
           <span class="seal__half seal__half--r" data-seal-half></span>
         </span>
         <button class="env__hit" type="button" data-open aria-label="Abrir o convite" data-i18n-label="open.hintSeal"></button>
       </div>
-      <p class="hint" data-hint data-i18n="open.hintSeal">Toque no lacre para abrir</p>
+      <p class="hint" data-hint><span data-i18n="open.hintSeal">Toque no lacre para abrir</span></p>
     </div>
 
     <div class="slot-col">

@@ -132,6 +132,7 @@ a { color: inherit; }
 
 /* What to do, in words: a label under the envelope, ribbon or postcard. It opens the invitation too. */
 .hint {
+  position: relative;
   justify-self: center;
   width: max-content;
   max-width: 100%;
@@ -147,71 +148,59 @@ a { color: inherit; }
   text-align: center;
   cursor: pointer;
   transition: opacity .4s ease;
+  animation: cue-dip 2.6s var(--ease-in-out) infinite;
 }
 
-/* And shown: a pointer comes to the seal (or bow, or photo) and clicks it, over and over. A finger on
-   phones, the mouse arrow on computers. The origin of .cue is the point being clicked (base.js). */
+/* And shown: a hand cursor resting on the end of that label, giving it a light click now and then.
+   The origin of .cue is the fingertip (base.js puts it inside the label). */
 .cue {
   position: absolute;
-  left: var(--cue-x, 50%);
-  top: var(--cue-y, 50%);
-  z-index: 9;
+  right: 40px;
+  bottom: 7px;
   width: 0;
   height: 0;
   pointer-events: none;
-  transition: opacity .2s ease;
-  animation: cue-in .5s .6s ease backwards;
+}
+.cue__hand {
+  position: absolute;
+  left: -14px;
+  top: -3.5px;
+  width: 42px;
+  height: 42px;
+  overflow: visible;
+  fill: #fff;
+  stroke: #1d1d1a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 3px rgb(20 20 16 / .35));
+  transform-origin: 14px 3.5px;
+  animation: cue-press 2.6s var(--ease-in-out) infinite;
 }
 .cue__ring {
   position: absolute;
-  inset: -46px;
-  border: 4px solid var(--cue, #fff);
+  inset: -20px;
+  border: 2px solid var(--accent);
   border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--cue-edge, rgb(255 255 255 / .75)), inset 0 0 0 1.5px var(--cue-edge, rgb(255 255 255 / .75));
   opacity: 0;
-  animation: cue-ring 2.4s cubic-bezier(.2, .6, .35, 1) infinite;
+  animation: cue-ring 2.6s ease-out infinite;
 }
-.cue__ring + .cue__ring { animation-delay: .18s; }
-.cue__hand { position: absolute; animation: cue-press 2.4s var(--ease-in-out) infinite; }
-.cue svg { position: absolute; display: block; overflow: visible; stroke-linejoin: round; stroke-linecap: round; }
-.cue__finger, .cue__arrow { fill: #fff; stroke: #1d1d1a; stroke-width: 1.5; filter: drop-shadow(0 3px 4px rgb(20 20 16 / .4)); }
-.cue__finger { width: 66px; height: 66px; left: -22px; top: -5.5px; rotate: -18deg; transform-origin: 22px 5.5px; }
-.cue .cue__arrow { width: 62px; height: 62px; left: -10.3px; top: -5.2px; display: none; }
-.cue__sparks { width: 60px; height: 60px; left: -30px; top: -30px; fill: none; animation: cue-sparks 2.4s ease-out infinite; }
-.cue__sparks path:first-child { stroke: #1d1d1a; stroke-width: 6; }
-.cue__sparks path:last-child { stroke: #fff; stroke-width: 3; }
-@media not all and (pointer: coarse) {
-  .cue .cue__finger { display: none; }
-  .cue .cue__arrow { display: block; }
-}
-@keyframes cue-in { from { opacity: 0; } }
 @keyframes cue-press {
-  0%, 100% { transform: translate(30px, 6px); }
-  34%, 40% { transform: none; }
-  47% { transform: scale(.84); }
-  56%, 78% { transform: none; }
+  0%, 30%, 62%, 100% { transform: translate(2px, 5px); }
+  42% { transform: scale(.88); }
+  50% { transform: none; }
 }
 @keyframes cue-ring {
-  0%, 46% { opacity: 0; transform: scale(.15); }
-  50% { opacity: 1; }
-  64% { opacity: .85; }
-  86%, 100% { opacity: 0; transform: scale(1); }
+  0%, 41% { opacity: 0; transform: scale(.2); }
+  45% { opacity: .7; }
+  70%, 100% { opacity: 0; transform: scale(1); }
 }
-@keyframes cue-sparks {
-  0%, 45% { opacity: 0; transform: scale(.55); }
-  50%, 64% { opacity: 1; transform: scale(1); }
-  76%, 100% { opacity: 0; transform: scale(1.12); }
-}
-/* what is being clicked gives in with it */
-.cue-dip { animation: cue-dip 2.4s var(--ease-in-out) infinite; }
+/* the label gives in with the click */
 @keyframes cue-dip {
-  0%, 40%, 58%, 100% { scale: 1; }
-  47% { scale: var(--cue-dip, .92); }
+  0%, 36%, 52%, 100% { scale: 1; }
+  43% { scale: .975; }
 }
-.is-opening .cue { opacity: 0; animation: none; }
-.is-opening .cue-dip { animation: none; }
-.is-opening .hint { pointer-events: none; }
-.is-opening .hint { opacity: 0; }
+.is-opening .hint { pointer-events: none; opacity: 0; }
 
 /* ---------- the reply panel content, shared by every concept ---------- */
 .rsvp { display: grid; gap: 10px; text-align: center; }

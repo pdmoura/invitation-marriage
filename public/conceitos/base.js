@@ -55,16 +55,11 @@
     if (window.self !== window.top) window.parent.postMessage('opening-ready', location.origin);
   }
 
-  // How to open it, shown: a pointer clicking on the seal, bow or photo (base.css). The words under
-  // it open the invitation as well.
+  // How to open it, shown: a hand cursor clicking the label (base.css). The label opens the
+  // invitation as well.
   const mouse = !matchMedia('(pointer: coarse)').matches;
-  $('[data-open]').insertAdjacentHTML('afterend', `<span class="cue" aria-hidden="true">
-    <span class="cue__ring"></span><span class="cue__ring"></span>
-    <span class="cue__hand">
-      <svg class="cue__sparks" viewBox="-30 -30 60 60">${'<path d="M-4 -17L-7 -27M-15 -9L-24 -14M8 -16L13 -25"/>'.repeat(2)}</svg>
-      <svg class="cue__finger" viewBox="0 0 24 24"><path d="M7 15l-1-1V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82Z"/><path d="M10 9v2.5M14 10v1.5M18 11v1" fill="none"/></svg>
-      <svg class="cue__arrow" viewBox="0 0 24 24"><path d="M4 2v17.6l4.5-4 2.9 6.6 3-1.3-2.9-6.5 6-.5Z"/></svg>
-    </span></span>`);
+  $('[data-hint]').insertAdjacentHTML('beforeend', `<span class="cue" aria-hidden="true"><span class="cue__ring"></span>
+    <svg class="cue__hand" viewBox="0 0 24 24"><path d="M7 15l-1-1V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82Z"/><path d="M10 9v2.5M14 10v1.5M18 11v1" fill="none"/></svg></span>`);
   $('[data-hint]').addEventListener('click', () => $('[data-open]').click());
 
   const DEMO = { name: 'Joana e família', seats: 4, status: 'pending', demo: true };
