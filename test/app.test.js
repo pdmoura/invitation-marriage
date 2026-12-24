@@ -437,6 +437,24 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
 });
 
+test('the reply can be on the opening or only on the site', async () => {
+  const put = (body, auth = true) => call('/api/admin/settings', { method: 'PUT', auth, body });
+  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening_reply, 'letter');
+  assert.equal((await siteConfig()).SITE.reply, 'letter');
+
+  assert.equal((await put({ opening_reply: 'site' }, false)).status, 401);
+  assert.equal((await put({ opening_reply: 'nowhere' })).status, 400);
+  const saved = await put({ opening_reply: 'site' });
+  assert.equal(saved.data.opening_reply, 'site');
+  assert.equal(saved.data.opening, 'envelope'); // the rest stays
+  assert.equal((await siteConfig()).SITE.reply, 'site');
+
+  // Saving the site's texts doesn't touch it.
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
+  assert.equal((await siteConfig()).SITE.reply, 'site');
+  assert.equal((await put({ opening_reply: 'letter' })).data.opening_reply, 'letter');
+});
+
 test('the couple\'s number comes from the server, and the party follows the ceremony without a time', async () => {
   const put = (info) => call('/api/admin/site', { method: 'PUT', auth: true, body: { info } });
   await put({});

@@ -27,6 +27,7 @@
       --cw: min(86vw, 380px);
       --ch: calc(var(--cw) * 1.42);
     }
+    .reply-on-site { --ch: calc(var(--cw) * 1.27); } /* the reply is on the site: no empty paper */
     .stage { place-items: center; }
     .scene { display: grid; justify-items: center; gap: 22px; }
 
@@ -164,11 +165,11 @@
 
   <main class="stage">
     <div class="scene">
-      <div class="card" data-card>
+      <div class="card" data-card data-vt="letter">
         <article class="card__paper paper">
           <header>
             <p class="to"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
-            <h1 class="names"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
+            <h1 class="names" data-vt="couple"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
             <p class="invite-line" data-i18n="open.fitaLine">têm a alegria de convidar para o seu casamento</p>
           </header>
           <div class="when">
@@ -232,7 +233,7 @@
   <script src="/music.js" defer></script>
   <script>
     (async () => {
-      const { $, anim, wait } = Convite;
+      const { $, anim, wait, opened } = Convite;
       const root = document.body;
       await Convite.ready();
       let started = false;
@@ -276,6 +277,7 @@
         root.classList.add('is-open');
         await wait(500);
         root.classList.add('is-done');
+        opened();
       }
 
       $('[data-open]').addEventListener('click', open);
@@ -284,6 +286,7 @@
         started = true;
         ['[data-vellum]', '[data-ribbon]', '[data-tag]', '[data-hint]'].forEach((s) => { $(s).hidden = true; });
         root.classList.add('is-opening', 'is-open', 'is-done');
+        opened();
       });
       if (new URLSearchParams(location.search).has('auto')) setTimeout(open, 900);
     })();

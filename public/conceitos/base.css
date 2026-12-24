@@ -167,6 +167,16 @@ a { color: inherit; }
 }
 .is-done .after { opacity: 1; transform: none; pointer-events: auto; }
 
+/* The reply lives on the full site: the letter shows only its first parts and one way on. */
+.reply-on-site :is(.rsvp, [data-pix-open], [data-calendar]) { display: none; }
+.after [data-site] { position: relative; overflow: hidden; }
+.after__count { position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* On the way to the site, the letter becomes the card at its top (styles.css has the other half). */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+.is-leaving [data-vt='letter'] { view-transition-name: letter; }
+.is-leaving [data-vt='couple'] { view-transition-name: couple; }
+
 /* ---------- Pix sheet ---------- */
 .sheet {
   position: fixed;

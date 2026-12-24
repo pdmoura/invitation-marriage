@@ -14,6 +14,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/img/site/hero.jpg">
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    // Coming from the invitation, its letter turns into this page's card ("from the letter" in styles.css).
+    addEventListener('pagereveal', (e) => {
+      let from = null;
+      try { from = sessionStorage.getItem('from-letter'); sessionStorage.removeItem('from-letter'); } catch { /* private mode */ }
+      const vt = e.viewTransition;
+      if (!vt) return;
+      vt.ready.catch(() => {});
+      if (!from) { vt.skipTransition(); return; }
+      const page = document.documentElement.classList;
+      page.add('from-letter', 'is-arriving');
+      vt.finished.finally(() => page.remove('is-arriving'));
+    });
+    addEventListener('pageswap', (e) => e.viewTransition?.skipTransition());
+  </script>
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>

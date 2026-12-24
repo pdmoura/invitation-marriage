@@ -25,6 +25,11 @@
       --paper: #f6f2e9;
     }
 
+    /* two thirds are enough when the reply is on the site */
+    .reply-on-site { --cw: min(88vw, 392px, calc((100svh - 150px) / 1.2)); }
+    .reply-on-site .fold--3 { display: none; }
+    .reply-on-site .slot { height: calc(var(--ph) * 2); }
+
     /* ---------- envelope ---------- */
     .env-wrap {
       position: fixed;
@@ -259,7 +264,7 @@
           <div class="letter" data-letter>
             <section class="panel panel--1 paper">
               <p class="kicker"><span data-i18n="open.to">Para</span> <span data-bind="to">você</span></p>
-              <h1 class="names"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
+              <h1 class="names" data-vt="couple"><span data-bind="first">Pedro</span><em>&amp;</em><span data-bind="second">Sara</span></h1>
               <div class="rule"></div>
               <p class="line" data-i18n="open.line">vão se casar e querem você lá.</p>
             </section>
@@ -344,7 +349,7 @@
     </div>
 
     <div class="slot-col">
-      <div class="slot" data-slot></div>
+      <div class="slot" data-slot data-vt="letter"></div>
       <div class="after">
         <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
         <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
@@ -361,7 +366,7 @@
   <script src="/conceitos/seal.js"></script>
   <script>
     (async () => {
-      const { $, $$, play, anim, wait, reduced } = Convite;
+      const { $, $$, play, anim, wait, reduced, replyOnSite, opened } = Convite;
       const root = document.body;
       const env = $('[data-env]');
       const wrap = $('[data-env-wrap]');
@@ -381,6 +386,7 @@
         letter.style.transformStyle = 'flat';
         fold2.style.transform = fold3.style.transform = 'none';
         wrap.hidden = true;
+        opened();
       }
 
       // One continuous move: each step starts while the one before is still going, and nothing stops
@@ -447,18 +453,22 @@
         play(env, [{ transform: 'none', opacity: 1 }, { transform: 'rotate(4deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.4,0,.8,.6)' })
           .finished.then(() => { wrap.hidden = true; });
 
-        // 5. unfold while it is still settling: middle third, then the reply third
+        // 5. unfold while it is still settling: middle third, then the reply third (if it's here)
         const creases = $$('.crease');
         const unfold = { duration: 880, easing: 'cubic-bezier(.4,0,.15,1)' };
         const flat = [{ transform: 'translateZ(-1px) rotateX(-180deg)' }, { transform: 'translateZ(0) rotateX(0deg)' }];
         const light = [{ opacity: .9 }, { opacity: .12 }];
-        anim(fold2, flat, { ...unfold, delay: 80 });
+        const middle = anim(fold2, flat, { ...unfold, delay: 80 });
         anim(creases[0], light, { ...unfold, delay: 80 });
-        anim(creases[1], light, { ...unfold, delay: 440 });
-        await anim(fold3, flat, { ...unfold, delay: 440, fill: 'both' });
+        if (replyOnSite) await middle;
+        else {
+          anim(creases[1], light, { ...unfold, delay: 440 });
+          await anim(fold3, flat, { ...unfold, delay: 440, fill: 'both' });
+        }
         letter.style.transformStyle = 'flat'; // flat again: crisper text, cheaper to scroll
         root.classList.add('is-done');
-        $('[data-rsvp="yes"]').focus({ preventScroll: true });
+        if (replyOnSite) opened();
+        else $('[data-rsvp="yes"]').focus({ preventScroll: true });
       }
 
       $('[data-open]').addEventListener('click', open);

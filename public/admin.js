@@ -580,6 +580,7 @@
   ];
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
   let defaultOpening = 'envelope';
+  let replyPlace = 'letter'; // where the guest replies: on the opening, or only on the site
   let usdRate = 0; // reais per dollar
 
   function renderOpenings() {
@@ -601,7 +602,8 @@
     $('[data-opening-overrides]').textContent = own.length ? `Com abertura própria: ${own.map((i) => `${i.name} (${openingName(i.opening)})`).join(', ')}.` : '';
   }
   async function loadOpening() {
-    ({ opening: defaultOpening, usd_rate: usdRate } = await api('/api/admin/settings'));
+    ({ opening: defaultOpening, opening_reply: replyPlace, usd_rate: usdRate } = await api('/api/admin/settings'));
+    renderReplyPlace();
     renderRate();
     renderOpenings();
   }
@@ -618,6 +620,28 @@
       updatePreview();
     }
   }
+
+  /* where the guest replies */
+  const replySwitch = $('[data-reply-switch]');
+  function renderReplyPlace() {
+    replySwitch.checked = replyPlace === 'letter';
+    $('[data-reply-note]').textContent = replySwitch.checked
+      ? 'Os botões “Vou, sim!” e “Não poderei ir” aparecem assim que o convite abre.'
+      : 'O convite mostra só os nomes, a data e o local. Depois de 5 segundos ele leva ao site completo, e a pessoa confirma lá.';
+  }
+  replySwitch.addEventListener('change', async () => {
+    replySwitch.disabled = true;
+    try {
+      ({ opening_reply: replyPlace } = await api('/api/admin/settings', { method: 'PUT', body: { opening_reply: replySwitch.checked ? 'letter' : 'site' } }));
+      toast(replyPlace === 'letter' ? 'A confirmação aparece na abertura' : 'A confirmação fica só no site completo');
+    } catch (err) { toast(err.message); } finally {
+      replySwitch.disabled = false;
+      renderReplyPlace();
+      replySwitch.focus({ preventScroll: true });
+      // both previews start again from the closed invitation (they may have gone on to the site)
+      colorFrames().forEach((f) => { if (f.dataset.url?.startsWith('/conceitos/')) f.src = f.dataset.url; });
+    }
+  });
 
   /* ---------- one invite: send it, change it ---------- */
   const dialog = $('[data-edit-dialog]');
