@@ -1035,7 +1035,7 @@
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
     ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
-    ['Resposta e fim da página', 'heart', [['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
+    ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta do passarinho no canto'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
   ];
   const PHOTO_GROUPS = [
     ['Capa', [['hero1', 'Primeira foto', '/img/site/hero.jpg'], ['hero2', 'Segunda foto', '/img/site/story-2.jpg'], ['hero3', 'Terceira foto', '/img/site/rings.jpg'], ['hero4', 'Quarta foto', '/img/site/story-3.jpg']]],
@@ -1055,7 +1055,7 @@
   let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, share: shareValues(s.share), info: infoValues(s) });
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, texture: s.texture || '', share: shareValues(s.share), info: infoValues(s) });
 
   function infoValues(s) {
     const base = clone(cfg); // config.js already carries the saved details
@@ -1238,12 +1238,26 @@
   }
 
   /* the opening's colours: a ready-made set or one by one, seen live in the preview */
-  const { PALETTES, keysFor, original, contrast } = window.OpeningColors;
-  const colorNow = (key) => draft.colors[key] || original(defaultOpening, key);
+  const { PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, contrast } = window.OpeningColors;
+  const colorNow = (key) => draft.colors[key] || (key === 'ground' && textureOf(draft.texture)?.tone) || original(defaultOpening, key);
+  function renderTextures() {
+    const pick = (id, name, look) => h('button', { className: 'texture', type: 'button', 'aria-pressed': String(draft.texture === id), dataset: { texture: id }, onclick: () => {
+      draft.texture = id;
+      delete draft.colors.ground; // a new background comes in its own colour
+      changedColors();
+      $(`[data-textures] [data-texture="${id}"]`).focus({ preventScroll: true });
+    } }, h('i', { style: look, 'aria-hidden': 'true' }), h('span', { textContent: name }));
+    // the envelope's own background is the linen
+    const list = TEXTURES.filter((x) => x.id !== 'linho' || defaultOpening !== 'envelope' || draft.texture === 'linho');
+    const first = defaultOpening === 'envelope' ? `background-image:url(${textureSrc('linho', true)})` : `background:${original(defaultOpening, 'ground')}`;
+    $('[data-textures]').replaceChildren(pick('', 'Original', first), ...list.map((x) => pick(x.id, x.name, `background-image:url(${textureSrc(x.id, true)})`)));
+    $('[data-texture-note]').textContent = 'Para pintar o fundo de outra cor, escolha uma combinação ou mude “Fundo” em Cor por cor.';
+  }
   function renderColors() {
     if (!draft) return;
+    renderTextures();
     const keys = keysFor(defaultOpening);
-    $('[data-colors-note]').textContent = 'Escolha uma combinação e, se quiser, ajuste cada cor. Os convites mudam quando você salvar.';
+    $('[data-colors-note]').textContent = 'Vale para todos os convites, que mudam quando você salvar.';
     const same = (colors) => keys.every(({ key }) => (draft.colors[key] || '') === (colors[key] || ''));
     const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { draft.colors = { ...chosen }; changedColors(); } },
       h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, keys.filter(({ key }) => key !== 'paper').slice(0, 4).map(({ key }) => h('i', { style: `background:${colors[key]}` }))),
@@ -1272,7 +1286,7 @@
   let colorTick = 0;
   function sendColors() {
     cancelAnimationFrame(colorTick);
-    colorTick = requestAnimationFrame(() => { if (draft) colorFrames().forEach((f) => f.contentWindow?.postMessage({ colors: draft.colors }, location.origin)); });
+    colorTick = requestAnimationFrame(() => { if (draft) colorFrames().forEach((f) => f.contentWindow?.postMessage({ colors: draft.colors, texture: draft.texture }, location.origin)); });
   }
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'opening-ready') sendColors(); });
   function showColorsPreview() {

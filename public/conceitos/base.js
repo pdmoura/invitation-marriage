@@ -45,10 +45,10 @@
   const seatsShort = (n) => `${n} ${t(n === 1 ? 'seat' : 'seats')}`;
 
   // The couple's colours. In the admin's preview they change while the couple is choosing.
-  const paint = (colors) => window.OpeningColors?.apply(document.body.dataset.opening, colors);
-  paint(SITE.colors);
+  const paint = () => window.OpeningColors?.apply(document.body.dataset.opening, SITE.colors, SITE.texture);
+  paint();
   if (params.has('embed')) {
-    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.colors) { SITE.colors = e.data.colors; paint(e.data.colors); } });
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.colors) { SITE.colors = e.data.colors; SITE.texture = e.data.texture; paint(); } });
     if (window.self !== window.top) window.parent.postMessage('opening-ready', location.origin);
   }
 
@@ -352,7 +352,7 @@
   async function ready() {
     await Promise.all([loadInvite(), document.fonts?.ready]);
     bind();
-    paint(SITE.colors); // pieces a page adds by script (the seal)
+    paint(); // pieces a page adds by script (the seal)
     setupRsvp(document);
     setupPix();
     setupReplay();

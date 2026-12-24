@@ -65,6 +65,19 @@ a { color: inherit; }
   z-index: -1;
 }
 
+/* A photographed background chosen in the admin (colors.js), under the same soft light. Words that
+   sit straight on it get a quiet label, so they read over lace or flowers too. */
+.has-texture body .stage {
+  background:
+    radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .1), transparent 60%),
+    radial-gradient(140% 110% at 50% 110%, rgb(20 20 16 / .28), transparent 70%),
+    var(--texture, none) center / var(--texture-size, cover),
+    var(--ground);
+}
+.has-texture .stage::after { opacity: 0; }
+.has-texture :is(.hint, .bar__btn) { background: color-mix(in srgb, var(--ground) 90%, transparent); border-radius: 99px; padding: 8px 16px; }
+.has-texture .hint { width: max-content; max-width: 100%; justify-self: center; }
+
 /* Paper: a base colour, a fibre layer and grain. Any element with .paper gets it. */
 .paper {
   position: relative;

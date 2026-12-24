@@ -50,6 +50,7 @@
     root.lang = locale();
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
     $$('[data-long-date-weekday]').forEach((el) => { el.textContent = fmtDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); });
     $$('[data-short-date]').forEach((el) => { el.textContent = shortDate(); });
     $('[data-day-title]').textContent = t('day.title', { day: dayLabel() });
@@ -249,6 +250,7 @@
     if (!nameInput.value) nameInput.value = invite.name;
     renderReplyAside();
     if (!rsvpShown) { showRsvp(invite.status === 'pending' ? 'pending' : invite.status); rsvpShown = true; }
+    renderNudge();
   }
 
   async function loadInvite() {
@@ -270,26 +272,99 @@
     if (pathToken && LANGS.includes(invite.lang) && !params.get('lang') && storage.get(`wedding-lang-override-${pathToken}`, null) == null) lang = invite.lang;
   }
 
-  $$('[data-answer]').forEach((btn) => btn.addEventListener('click', async () => {
-    const errorEl = $('[data-rsvp-error]');
-    $$('[data-answer]').forEach((b) => (b.disabled = true));
+  // The reply, from the section at the end of the page or from the bird: both always say the same.
+  async function sendAnswer(answer, errorEl) {
+    const buttons = $$('[data-answer], [data-nudge-answer]');
+    buttons.forEach((b) => (b.disabled = true));
     errorEl.textContent = '';
     try {
-      if (invite.preview) { invite.status = btn.dataset.answer; showRsvp(btn.dataset.answer); return; }
-      const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attending: btn.dataset.answer }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t('rsvp.error'));
-      invite.status = data.status;
-      showRsvp(data.status);
+      if (!invite.preview) {
+        const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attending: answer }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || t('rsvp.error'));
+        invite.status = data.status;
+      } else invite.status = answer;
+      showRsvp(invite.status);
+      nudgeAnswered();
     } catch (err) {
-      errorEl.textContent = err.message;
+      errorEl.textContent = err instanceof TypeError ? t('rsvp.error') : err.message; // TypeError: no connection
     } finally {
-      $$('[data-answer]').forEach((b) => (b.disabled = false));
+      buttons.forEach((b) => (b.disabled = false));
     }
-  }));
+  }
+  $$('[data-answer]').forEach((btn) => btn.addEventListener('click', () => sendAnswer(btn.dataset.answer, $('[data-rsvp-error]'))));
   $$('[data-change-answer]').forEach((b) => b.addEventListener('click', () => showRsvp('pending')));
+
+  /* ---------------- the bird: keeps the reply at hand while the guest looks around ---------------- */
+  // It waits in the corner with the envelope and a small question. After the reply it celebrates and
+  // goes home: closed, but one tap away for whoever wants to change the answer.
+  const nudge = $('[data-nudge]');
+  const nudgeCard = $('[data-nudge-card]');
+  const nudgeBird = $('[data-nudge-bird]');
+  let nudgeAsking = false; // changing an answer already given
+  let nudgeTimer = 0;
+  const answered = () => invite && invite.status !== 'pending';
+  const pose = (name) => { nudge.dataset.pose = name; };
+
+  function renderNudge() {
+    const done = answered() && !nudgeAsking;
+    nudge.classList.toggle('is-yes', invite.status === 'yes');
+    $('[data-nudge-title]').textContent = !done ? t(invite.seats === 1 ? 'nudge.one' : 'open.question') : t(invite.status === 'yes' ? 'rsvp.yesTitle' : 'rsvp.noTitle');
+    $('[data-nudge-text]').textContent = !done ? (invite.seats === 1 ? t('nudge.oneText') : t('rsvp.reserved', { seats: seatsLabel(invite.seats) }))
+      : invite.status === 'yes' ? $('[data-yes-text]').textContent : t('open.doneNoText');
+    $('[data-nudge-ask]').hidden = done;
+    $('[data-nudge-change]').hidden = !done;
+    nudgeBird.setAttribute('aria-label', t(answered() ? 'nudge.see' : 'nudge.open'));
+  }
+  function openNudge(open, { focus = true } = {}) {
+    clearTimeout(nudgeTimer);
+    if (!open) nudgeAsking = false;
+    renderNudge();
+    nudgeCard.hidden = !open;
+    nudge.classList.toggle('is-open', open);
+    nudgeBird.setAttribute('aria-expanded', String(open));
+    if (answered() && !nudge.classList.contains('is-cheering')) pose('home');
+    if (focus) (open ? $$('button:not([data-nudge-close])', nudgeCard).find((b) => b.offsetParent) : nudgeBird).focus({ preventScroll: true });
+  }
+  function nudgeAnswered() {
+    const wasOpen = !nudgeCard.hidden;
+    nudgeAsking = false;
+    clearTimeout(nudgeTimer);
+    const home = () => { nudge.classList.remove('is-cheering'); pose('home'); if (wasOpen) openNudge(false, { focus: nudgeCard.contains(document.activeElement) }); };
+    if (invite.status === 'yes') { nudge.classList.add('is-cheering'); pose('happy'); }
+    renderNudge();
+    nudge.classList.add('is-answered');
+    if (wasOpen) $('[data-nudge-close]').focus({ preventScroll: true });
+    nudgeTimer = setTimeout(home, invite.status === 'yes' ? 4200 : wasOpen ? 3600 : 0);
+  }
+  function startNudge() {
+    pose(answered() ? 'home' : 'ask');
+    nudge.classList.toggle('is-answered', answered());
+    root.classList.add('has-nudge'); // the music button moves to the other corner
+    nudge.hidden = false;
+    // On phones it speaks once the guest leaves the first screen, which already has the reply button.
+    const speak = () => nudge.classList.toggle('is-quiet', innerWidth <= 720 && scrollY < innerHeight * .3);
+    speak();
+    addEventListener('scroll', speak, { passive: true });
+    // It comes in once the first screen has settled, and steps aside where the page itself asks.
+    setTimeout(() => nudge.classList.add('is-in'), answered() ? 600 : 2200);
+    new IntersectionObserver(([e]) => {
+      nudge.classList.toggle('is-away', e.isIntersecting);
+      if (e.isIntersecting && !nudgeCard.hidden) openNudge(false, { focus: false });
+    }, { rootMargin: '-25% 0px -25% 0px' }).observe($('#rsvp'));
+  }
+  nudgeBird.addEventListener('click', () => openNudge(nudgeCard.hidden));
+  $('[data-nudge-open]').addEventListener('click', () => openNudge(true));
+  $('[data-nudge-close]').addEventListener('click', () => openNudge(false));
+  $('[data-nudge-hush]').addEventListener('click', () => {
+    nudge.classList.add('is-hushed'); // until the next visit
+    nudgeBird.focus({ preventScroll: true });
+  });
+  $('[data-nudge-change]').addEventListener('click', () => { nudgeAsking = true; clearTimeout(nudgeTimer); nudge.classList.remove('is-cheering'); pose('ask'); renderNudge(); $('[data-nudge-answer]').focus({ preventScroll: true }); });
+  $$('[data-nudge-answer]').forEach((b) => b.addEventListener('click', () => sendAnswer(b.dataset.nudgeAnswer, $('[data-nudge-error]'))));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nudgeCard.hidden && !document.querySelector('dialog[open]')) openNudge(false); });
 
   /* ---------------- language switch (footer) ---------------- */
   $$('[data-langs] [data-lang]').forEach((b) => b.addEventListener('click', () => {
@@ -512,6 +587,7 @@
       reopen.href = `/c/${inviteToken}`;
       reopen.hidden = false;
     }
+    if (invite) startNudge();
     observeReveals();
     startLenis();
     onScroll();
