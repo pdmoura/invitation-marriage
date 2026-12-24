@@ -23,6 +23,22 @@ window.OpeningColors = (() => {
     { id: 'lavanda', name: 'Lavanda', colors: { ground: '#b9b4cf', envelope: '#eeeaf3', paper: '#faf8fc', seal: '#665a8c', accent: '#574b7d', highlight: '#dcb95c' } },
   ];
 
+  // Photographed backgrounds (img/fundos/<id>.jpg). `tone` is the photo's own colour: texts on the
+  // background follow it, until the couple paints the photo with another "Fundo".
+  const TEXTURES = [
+    { id: 'linho', name: 'Linho', tone: '#9ca8ae', tile: true },
+    { id: 'marmore', name: 'Mármore', tone: '#dfdddb' },
+    { id: 'madeira', name: 'Madeira', tone: '#c7af97' },
+    { id: 'folhas', name: 'Sombra de folhas', tone: '#e4ceb2' },
+    { id: 'flores', name: 'Flores secas', tone: '#ebd4bd' },
+    { id: 'azulejo', name: 'Azulejo', tone: '#c6c1c0' },
+    { id: 'renda', name: 'Renda', tone: '#bead9e' },
+    { id: 'barro', name: 'Barro', tone: '#cd7f5b' },
+    { id: 'veludo', name: 'Veludo', tone: '#0b2413' },
+  ];
+  const textureOf = (id) => TEXTURES.find((x) => x.id === id);
+  const textureSrc = (id, mini) => `/conceitos/img/fundos/${id}${mini ? '-mini' : ''}.jpg`;
+
   const HEX = /^#[0-9a-f]{6}$/i;
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const hex = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
@@ -83,16 +99,26 @@ window.OpeningColors = (() => {
 
   /* ---------- on the opening page ---------- */
   let turn = 0;
-  function apply(opening, colors = {}) {
+  function apply(opening, colors = {}, texture = '') {
     const mine = ++turn; // only the last choice wins while the couple drags the picker
     const root = document.documentElement;
     const own = Object.fromEntries(keysFor(opening).map((k) => k.key).filter((k) => HEX.test(colors[k] || '')).map((k) => [k, colors[k].toLowerCase()]));
     const val = (k) => own[k] || original(opening, k);
     const set = (name, value) => { if (value) root.style.setProperty(name, value); else root.style.removeProperty(name); };
 
-    set('--ground', own.ground);
-    set('--ground-deep', own.ground && mix(own.ground, '#000000', 0.2));
-    set('--on-ground', own.ground && inkOn(own.ground));
+    // the background: its photo, if they chose one, in its own colour or painted with theirs
+    const photoBack = textureOf(texture);
+    const ground = own.ground || photoBack?.tone;
+    root.classList.toggle('has-texture', Boolean(photoBack));
+    set('--texture-size', photoBack && (photoBack.tile ? '420px' : 'cover'));
+    const showTexture = (url) => set('--texture', url && `url("${url}")`);
+    if (!photoBack) showTexture('');
+    else if (!own.ground) showTexture(textureSrc(texture));
+    else repaint(textureSrc(texture), own.ground).then((url) => { if (mine === turn) showTexture(url); }, () => showTexture(textureSrc(texture)));
+
+    set('--ground', ground);
+    set('--ground-deep', ground && mix(ground, '#000000', 0.2));
+    set('--on-ground', ground && inkOn(ground));
     set('--paper', own.paper);
     set('--paper-edge', own.paper && mix(own.paper, '#000000', 0.08));
     set('--ink', own.paper && inkOn(own.paper));
@@ -127,8 +153,8 @@ window.OpeningColors = (() => {
     });
 
     const theme = document.querySelector('meta[name="theme-color"]');
-    if (theme && own.ground) theme.content = own.ground;
+    if (theme && ground) theme.content = ground;
   }
 
-  return { KEYS, PALETTES, keysFor, original, apply, contrast, inkOn, HEX };
+  return { KEYS, PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, apply, contrast, inkOn, HEX };
 })();

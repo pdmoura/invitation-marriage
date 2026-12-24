@@ -136,6 +136,13 @@
     .back__where b { display: block; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: 3.4cqi; }
     .back__where span { color: var(--muted); display: block; }
     .back__where a { color: var(--link, var(--accent)); font-style: italic; }
+    /* the reply is on the site: the words take the room it leaves */
+    .reply-on-site .back__names { font-size: 14cqi; }
+    .reply-on-site .back__line { font-size: 5.4cqi; margin-bottom: 6cqi; }
+    .reply-on-site .back__date { font-size: 12cqi; }
+    .reply-on-site .back__date-long { font-size: 5cqi; margin-bottom: 5.5cqi; }
+    .reply-on-site .back__where { font-size: 4.6cqi; }
+    .reply-on-site .back__where b { font-size: 3.8cqi; }
     .back .rsvp { gap: 2.4cqi; }
     .back .rsvp__seats { font-size: 4.3cqi; }
     .back .btn { min-height: 12cqi; font-size: 4.7cqi; }
@@ -170,7 +177,7 @@
 
   <main class="stage">
     <div class="scene">
-      <div class="postcard" data-card>
+      <div class="postcard" data-card data-vt="letter">
         <span class="postcard__shadow" data-shadow></span>
         <div class="postcard__inner" data-inner>
           <div class="face front">
@@ -193,7 +200,7 @@
               <div class="back__stamp" data-i18n="open.stamp">cole<br>um<br>abraço</div>
             </div>
             <div class="back__body">
-              <h2 class="back__names"><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h2>
+              <h2 class="back__names" data-vt="couple"><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h2>
               <p class="back__line" data-i18n="open.line">vão se casar e querem você lá</p>
               <p class="back__date" data-bind="shortDate">17.07.2027</p>
               <p class="back__date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
@@ -238,7 +245,7 @@
   <script src="/music.js" defer></script>
   <script>
     (async () => {
-      const { $, anim, wait } = Convite;
+      const { $, anim, wait, opened } = Convite;
       const root = document.body;
       const inner = $('[data-inner]');
       const shadow = $('[data-shadow]');
@@ -268,6 +275,7 @@
           await wait(250);
           root.classList.add('is-done');
           $('[data-hint]').hidden = true;
+          opened();
         }
       }
 
@@ -284,6 +292,7 @@
         side = 1;
         root.classList.add('is-opening', 'is-open', 'is-done');
         $('[data-hint]').hidden = true;
+        opened();
       });
       if (new URLSearchParams(location.search).has('auto')) setTimeout(() => flip(1), 900);
     })();

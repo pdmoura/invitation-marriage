@@ -14,6 +14,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/img/site/hero.jpg">
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    // Coming from the invitation, its letter turns into this page's card ("from the letter" in styles.css).
+    addEventListener('pagereveal', (e) => {
+      let from = null;
+      try { from = sessionStorage.getItem('from-letter'); sessionStorage.removeItem('from-letter'); } catch { /* private mode */ }
+      const vt = e.viewTransition;
+      if (!vt) return;
+      vt.ready.catch(() => {});
+      if (!from) { vt.skipTransition(); return; }
+      const page = document.documentElement.classList;
+      page.add('from-letter', 'is-arriving');
+      vt.finished.finally(() => page.remove('is-arriving'));
+    });
+    addEventListener('pageswap', (e) => e.viewTransition?.skipTransition());
+  </script>
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>
@@ -191,6 +206,29 @@
       </div>
     </section>
   </main>
+
+  <!-- The joao-de-barro that keeps the reply at hand while the guest looks around (app.js, "the bird") -->
+  <aside class="nudge" data-nudge data-guest-only hidden>
+    <div class="nudge__card" data-nudge-card role="dialog" aria-labelledby="nudge-title" hidden>
+      <button class="nudge__close" type="button" data-nudge-close data-i18n-label="open.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="nudge-title" data-nudge-title></h2>
+      <p data-nudge-text></p>
+      <div class="nudge__answers" data-nudge-ask>
+        <button class="btn btn--accent" type="button" data-nudge-answer="yes" data-i18n="open.yes">Vou, sim!</button>
+        <button class="btn btn--ghost" type="button" data-nudge-answer="no" data-i18n="open.no">Não poderei ir</button>
+      </div>
+      <button class="btn btn--text" type="button" data-nudge-change data-i18n="rsvp.change" hidden>Mudar resposta</button>
+      <p class="form-error" data-nudge-error role="alert"></p>
+    </div>
+    <div class="nudge__bubble" data-nudge-bubble>
+      <button class="nudge__say" type="button" data-nudge-open data-i18n="nudge.ask">Já confirmou sua presença?</button>
+      <button class="nudge__hush" type="button" data-nudge-hush data-i18n-label="nudge.hide"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <button class="nudge__bird" type="button" data-nudge-bird aria-expanded="false">
+      <span class="nudge__poses" aria-hidden="true"><img data-pose="ask" src="/img/passarinho/ask.webp" alt="" width="300" height="300"><img data-pose="happy" src="/img/passarinho/happy.webp" alt="" width="300" height="300"><img data-pose="home" src="/img/passarinho/nest.webp" alt="" width="300" height="300"></span>
+      <span class="nudge__check" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+    </button>
+  </aside>
 
   <!-- FOOTER: the back of the card -->
   <footer class="back">

@@ -45,10 +45,10 @@
   const seatsShort = (n) => `${n} ${t(n === 1 ? 'seat' : 'seats')}`;
 
   // The couple's colours. In the admin's preview they change while the couple is choosing.
-  const paint = (colors) => window.OpeningColors?.apply(document.body.dataset.opening, colors);
-  paint(SITE.colors);
+  const paint = () => window.OpeningColors?.apply(document.body.dataset.opening, SITE.colors, SITE.texture);
+  paint();
   if (params.has('embed')) {
-    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.colors) { SITE.colors = e.data.colors; paint(e.data.colors); } });
+    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.colors) { SITE.colors = e.data.colors; SITE.texture = e.data.texture; paint(); } });
     if (window.self !== window.top) window.parent.postMessage('opening-ready', location.origin);
   }
 
@@ -106,7 +106,8 @@
     $$('[data-party-at]').forEach((el) => { el.style.display = W.party.time ? 'inline' : 'none'; });
     $$('[data-party-after]').forEach((el) => { el.style.display = W.party.time ? 'none' : ''; });
     if (!W.party.time) $$('[data-i18n="open.receptionAt"]').forEach((el) => { el.textContent = t('open.reception'); });
-    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : '/'; });
+    // Without a real invite (the gallery, the admin's preview) the site shows the same made-up guest.
+    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : `/?preview${params.has('embed') ? '&embed' : ''}&lang=${lang}`; });
     $$('[data-calendar]').forEach((a) => { a.href = calendarUrl(); });
   }
 
@@ -121,6 +122,63 @@
       location: `${W.ceremony.place}, ${W.ceremony.address}`,
     });
     return `https://calendar.google.com/calendar/render?${q}`;
+  }
+
+  /* ---------- from the letter to the full site ---------- */
+  // The couple can leave the reply for the site: the letter then shows only names, date and place,
+  // and after a few seconds it leads there on its own.
+  const replyOnSite = SITE.reply === 'site';
+  if (replyOnSite) document.documentElement.classList.add('reply-on-site');
+  const PAUSE = 5000; // time to read the letter
+  let leaving = false;
+
+  // The letter turns into the card at the top of the site (a view transition between the two pages:
+  // see "from the letter" in styles.css). Where the browser can't, the letter fades and the site rises.
+  async function leave() {
+    if (leaving) return;
+    leaving = true;
+    document.body.classList.add('is-leaving');
+    try { sessionStorage.setItem('from-letter', '1'); } catch { /* private mode */ }
+    if (!reduced && !('PageRevealEvent' in window)) {
+      await play($('.stage'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 420, easing: 'ease-in' }).finished;
+    }
+    location.href = $('[data-site]').href;
+  }
+  addEventListener('pageswap', (e) => { if (e.viewTransition && !leaving) e.viewTransition.skipTransition(); });
+  addEventListener('pageshow', (e) => { // back from the site: the letter waits, open
+    if (!e.persisted) return;
+    leaving = false;
+    document.body.classList.remove('is-leaving');
+    $('.stage').getAnimations().forEach((a) => a.cancel());
+    $('[data-count]')?.remove();
+  });
+  function setupLeave() {
+    $$('[data-site]').forEach((a) => a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      leave();
+    }));
+  }
+
+  // Each opening calls this once the letter is open. The time runs in the button itself, and stops
+  // while the guest is touching the letter, is in another tab (the map) or moves by keyboard.
+  function opened() {
+    if (!replyOnSite) return;
+    $('[data-site]').focus({ preventScroll: true });
+    if (reduced || (window.self !== window.top && !params.has('embed'))) return;
+    const bar = Object.assign(document.createElement('span'), { className: 'after__count' });
+    bar.dataset.count = '';
+    $('[data-site]').append(bar);
+    const count = play(bar, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: PAUSE, easing: 'linear' });
+    let stopped = false;
+    const hold = () => { if (count.playState === 'running') count.pause(); };
+    const go = () => { if (!stopped && !document.hidden && count.playState === 'paused') count.play(); };
+    addEventListener('pointerdown', hold);
+    addEventListener('pointerup', go);
+    addEventListener('pointercancel', go);
+    document.addEventListener('visibilitychange', () => (document.hidden ? hold() : go()));
+    addEventListener('keydown', (e) => { if (e.key === 'Tab') { stopped = true; hold(); } });
+    count.finished.then(leave, () => { /* cancelled */ });
   }
 
   /* ---------- one-tap reply ---------- */
@@ -294,12 +352,13 @@
   async function ready() {
     await Promise.all([loadInvite(), document.fonts?.ready]);
     bind();
-    paint(SITE.colors); // pieces a page adds by script (the seal)
+    paint(); // pieces a page adds by script (the seal)
     setupRsvp(document);
     setupPix();
     setupReplay();
+    setupLeave();
     return invite;
   }
 
-  window.Convite = { ready, play, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
+  window.Convite = { ready, opened, replyOnSite, play, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
 })();

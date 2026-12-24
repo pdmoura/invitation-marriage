@@ -682,6 +682,14 @@ label.btn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .colors__head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .colors__preview { position: sticky; top: 72px; align-self: start; width: 128px; height: 277px; border-radius: 18px; padding: 4px; background: #17171b; overflow: hidden; }
 .colors__preview iframe { display: block; width: 390px; height: 875px; border: 0; border-radius: 44px; transform: scale(.3077); transform-origin: 0 0; pointer-events: none; }
+.colors h4.first { margin-top: 0; }
+.textures { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 8px; }
+.texture { display: grid; gap: 6px; padding: 0; border: 0; background: none; text-align: center; font-size: 13px; font-weight: 500; line-height: 1.25; align-content: start; }
+.texture i { display: block; aspect-ratio: 1; border-radius: var(--r-m); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgb(23 23 27 / .12); transition: box-shadow var(--fast); }
+.texture:hover i { box-shadow: inset 0 0 0 1px rgb(23 23 27 / .35); }
+.texture[aria-pressed='true'] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand); }
+.texture[aria-pressed='true'] { color: var(--brand); }
+.colors .hint { margin: 10px 0 0; font-size: 13.5px; }
 .palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .palette { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px 6px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); font-weight: 500; font-size: 14px; text-align: left; transition: border-color var(--fast), box-shadow var(--fast); }
 .palette:hover { border-color: var(--line-2); }

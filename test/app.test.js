@@ -437,6 +437,24 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
 });
 
+test('the reply can be on the opening or only on the site', async () => {
+  const put = (body, auth = true) => call('/api/admin/settings', { method: 'PUT', auth, body });
+  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening_reply, 'letter');
+  assert.equal((await siteConfig()).SITE.reply, 'letter');
+
+  assert.equal((await put({ opening_reply: 'site' }, false)).status, 401);
+  assert.equal((await put({ opening_reply: 'nowhere' })).status, 400);
+  const saved = await put({ opening_reply: 'site' });
+  assert.equal(saved.data.opening_reply, 'site');
+  assert.equal(saved.data.opening, 'envelope'); // the rest stays
+  assert.equal((await siteConfig()).SITE.reply, 'site');
+
+  // Saving the site's texts doesn't touch it.
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
+  assert.equal((await siteConfig()).SITE.reply, 'site');
+  assert.equal((await put({ opening_reply: 'letter' })).data.opening_reply, 'letter');
+});
+
 test('the couple\'s number comes from the server, and the party follows the ceremony without a time', async () => {
   const put = (info) => call('/api/admin/site', { method: 'PUT', auth: true, body: { info } });
   await put({});
@@ -453,6 +471,19 @@ test('the couple\'s number comes from the server, and the party follows the cere
   ({ WEDDING } = await siteConfig());
   assert.equal(WEDDING.whatsapp, '5561900000000');
   assert.equal(WEDDING.party.time, '');
+});
+
+test('the opening background is one of ours, and goes back to the original', async () => {
+  const put = (texture) => call('/api/admin/site', { method: 'PUT', auth: true, body: { texture } });
+  const { OpeningColors } = await (async () => { const w = {}; new Function('window', (await call('/conceitos/colors.js')).data)(w); return w; })();
+  assert.ok(OpeningColors.TEXTURES.length >= 8);
+  for (const { id } of OpeningColors.TEXTURES) { // every one in the admin exists, with its thumbnail
+    assert.equal((await put(id)).status, 200, id);
+    for (const mini of [false, true]) assert.equal((await fetch(base + OpeningColors.textureSrc(id, mini))).status, 200, id);
+  }
+  assert.equal((await siteConfig()).SITE.texture, OpeningColors.TEXTURES.at(-1).id);
+  for (const bad of ['nenhum', '../paper', 'linho-mini']) assert.equal((await put(bad)).status, 400, bad);
+  assert.equal((await put('')).data.texture, '');
 });
 
 test('the opening colours are saved, checked and put back', async () => {

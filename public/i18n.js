@@ -53,6 +53,8 @@ window.I18N = {
     'rsvp.noTitle': 'Que pena', 'rsvp.noText': 'Obrigado por avisar. Vamos sentir sua falta — e, se quiser, ainda dá para mandar um mimo.',
     'rsvp.change': 'Mudar resposta', 'rsvp.seeGifts': 'Ver lista de presentes',
     'rsvp.error': 'Não foi possível enviar. Tente de novo.',
+    'nudge.ask': 'Já confirmou sua presença?', 'nudge.one': 'Você vem?', 'nudge.oneText': 'Seu lugar está guardado.', 'nudge.hide': 'Esconder a pergunta',
+    'nudge.open': 'Confirmar presença', 'nudge.see': 'Ver minha resposta',
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em Formosa.',
@@ -133,6 +135,8 @@ window.I18N = {
     'rsvp.noTitle': "We'll miss you", 'rsvp.noText': 'Thanks for letting us know. If you like, you can still send us a little something.',
     'rsvp.change': 'Change my answer', 'rsvp.seeGifts': 'See the gift registry',
     'rsvp.error': 'Something went wrong. Please try again.',
+    'nudge.ask': 'Have you replied yet?', 'nudge.one': 'Will you come?', 'nudge.oneText': 'Your seat is saved.', 'nudge.hide': 'Hide the question',
+    'nudge.open': 'Reply to the invitation', 'nudge.see': 'See my reply',
     seat: 'seat', seats: 'seats',
 
     'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in Formosa.',
@@ -213,6 +217,8 @@ window.I18N = {
     'rsvp.noTitle': 'Qué pena', 'rsvp.noText': 'Gracias por avisar. Si quieres, todavía puedes enviarnos un detalle.',
     'rsvp.change': 'Cambiar respuesta', 'rsvp.seeGifts': 'Ver la lista de regalos',
     'rsvp.error': 'No se pudo enviar. Inténtalo de nuevo.',
+    'nudge.ask': '¿Ya confirmaste tu asistencia?', 'nudge.one': '¿Vienes?', 'nudge.oneText': 'Tu lugar está reservado.', 'nudge.hide': 'Ocultar la pregunta',
+    'nudge.open': 'Confirmar asistencia', 'nudge.see': 'Ver mi respuesta',
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en Formosa.',
