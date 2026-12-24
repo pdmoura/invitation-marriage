@@ -13,7 +13,7 @@ window.WEDDING = {
     mapsUrl: 'https://maps.app.goo.gl/K8z4R4vAFTibRzS39',
   },
   party: {
-    time: '18h',
+    time: '', // empty: right after the ceremony
     place: 'Espaço Somnium',
     address: 'Via 18, 300, Chácara St. Sul, Formosa, GO',
     mapsUrl: 'https://maps.app.goo.gl/K8z4R4vAFTibRzS39',
@@ -23,6 +23,7 @@ window.WEDDING = {
     en: 'Smart casual — light colors welcome, white is for the bride.',
     es: 'Formal ligero — colores claros bienvenidos, el blanco es para la novia.',
   },
-  // WhatsApp number (country + area code, digits only) for guests' questions and gift notes.
-  whatsapp: '5561999999999',
+  // WhatsApp number for guests' questions and gift notes. This file is public on GitHub: set it as
+  // WHATSAPP on the server or in the admin instead. Without a number, the links don't show.
+  whatsapp: '',
 };

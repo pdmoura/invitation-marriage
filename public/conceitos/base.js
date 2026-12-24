@@ -78,6 +78,8 @@
       $$(`img[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
       $$(`[data-photo-bg="${slot}"]`).forEach((el) => { el.style.backgroundImage = `url("${src}")`; });
     }
+    // No time for the party: it follows the ceremony. Same venue: say so instead of repeating it.
+    const samePlace = W.party.place === W.ceremony.place && W.party.address === W.ceremony.address;
     const values = {
       first: W.couple.first,
       second: W.couple.second,
@@ -93,13 +95,17 @@
       ceremonyTime: W.ceremony.time,
       ceremonyPlace: W.ceremony.place,
       ceremonyAddress: W.ceremony.address,
-      partyTime: W.party.time,
-      partyPlace: W.party.place,
+      partyTime: W.party.time || t('open.after'),
+      partyPlace: samePlace ? t('open.samePlace') : W.party.place,
       city: W.cityShort,
       deadline: deadline(),
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
     $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
+    $$('[data-maps="party"]').forEach((a) => { a.hidden = samePlace; });
+    $$('[data-party-at]').forEach((el) => { el.style.display = W.party.time ? 'inline' : 'none'; });
+    $$('[data-party-after]').forEach((el) => { el.style.display = W.party.time ? 'none' : ''; });
+    if (!W.party.time) $$('[data-i18n="open.receptionAt"]').forEach((el) => { el.textContent = t('open.reception'); });
     $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : '/'; });
     $$('[data-calendar]').forEach((a) => { a.href = calendarUrl(); });
   }

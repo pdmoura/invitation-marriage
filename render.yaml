@@ -25,6 +25,8 @@ services:
         value: Pedro e Sara
       - key: PIX_CITY
         value: Formosa
+      - key: WHATSAPP
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
