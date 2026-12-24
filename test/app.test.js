@@ -462,6 +462,17 @@ test('place and times go to guests and to the couple, never to someone without a
   await call(`/api/admin/invites/${inv.id}`, { method: 'DELETE', auth: true });
 });
 
+test('every page asks for the scripts and styles of this version', async () => {
+  for (const path of ['/', '/presentes', '/admin', '/obrigado', '/c/nao-existe']) {
+    const files = [...(await call(path)).data.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css)[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(files.length > 2, path);
+    for (const f of files) {
+      assert.match(f, /^\/config\.js|\?v=\w+$/, `${path} ${f}`);
+      assert.equal((await fetch(base + f)).status, 200, f);
+    }
+  }
+});
+
 test('one invite can have its own letter', async () => {
   await login();
   const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Madrinha Lu', seats: 1 } });
