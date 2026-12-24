@@ -207,7 +207,7 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   // …and neither it nor the main address opens with the old envelope intro.
   for (const path of ['/', `/c/${token}?noenvelope`]) assert.doesNotMatch((await call(path)).data, /data-intro|show-intro/);
   // …and the page still looks like the wedding in a WhatsApp preview.
-  assert.equal(await titleOf(`/c/${token}`), 'Pedro &amp; Sara · 17.07.2027 · Formosa');
+  assert.equal(await titleOf(`/c/${token}`), 'Pedro &amp; Sara · 17.07.2027');
 
   // One guest can get another opening; "" goes back to the default.
   const own = await call(`/api/admin/invites/${id}`, { method: 'PATCH', auth: true, body: { opening: 'postal' } });
@@ -505,4 +505,53 @@ test('no page tells visitors to ask for an invite, and every editable text exist
   const window = {};
   new Function('window', await read('i18n.js'))(window);
   for (const l of ['pt', 'en', 'es']) for (const k of TEXT_KEYS) assert.ok(window.I18N[l][k], `${l} ${k}`);
+});
+
+test('each link has its own preview: general wording, a guest\'s own, and photos', async () => {
+  await login();
+  const page = async (path) => (await call(path)).data;
+  const og = (html, name) => html.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1];
+  const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Tia "Lu" <b>&', seats: 2, lang: 'en' } });
+  const link = `/c/${inv.token}`;
+
+  // Defaults: in the guest's language, with the name (safely written) and full addresses.
+  let html = await page(link);
+  assert.equal(og(html, 'description'), 'An invitation for Tia &quot;Lu&quot; &lt;b&gt;&amp;. Tap to open.');
+  assert.equal(og(html, 'image'), `${base}/img/site/share.jpg`);
+  assert.equal(og(html, 'url'), base + link);
+  assert.equal((html.match(/og:title/g) || []).length, 1);
+  assert.match(og(await page('/presentes'), 'title'), /Lista de presentes/);
+  // People without an invite never read about one.
+  for (const path of ['/', '/presentes', '/c/nao-existe']) assert.doesNotMatch(og(await page(path), 'description'), /convite|invit/i, path);
+
+  // The couple's general wording…
+  const share = { invite: { en: { title: 'We are getting married!', text: '{nome}, come!' } }, site: { title: '  Nosso   site ' }, extra: 1 };
+  assert.equal((await call('/api/admin/site', { method: 'PUT', body: { share } })).status, 401);
+  const saved = await call('/api/admin/site', { method: 'PUT', auth: true, body: { share } });
+  assert.deepEqual(saved.data.share, { invite: share.invite, site: { title: 'Nosso site' } });
+  assert.equal(og(await page(link), 'title'), 'We are getting married!');
+  assert.match(og(await page(link), 'description'), /^Tia .*, come!$/);
+  assert.equal(og(await page('/'), 'title'), 'Nosso site');
+
+  // …and this guest's own words and photo win.
+  const own = await call(`/api/admin/invites/${inv.id}`, { method: 'PATCH', auth: true, body: { share_title: 'For my godmother' } });
+  assert.equal(own.data.share_title, 'For my godmother');
+  const image = `/api/admin/invites/${inv.id}/share-image`;
+  assert.equal((await call(image, { method: 'POST', body: { image_data: PNG } })).status, 401);
+  assert.equal((await call(image, { method: 'POST', auth: true, body: { image_data: 'x' } })).status, 400);
+  const { share_image: src } = (await call(image, { method: 'POST', auth: true, body: { image_data: PNG } })).data;
+  html = await page(link);
+  assert.equal(og(html, 'title'), 'For my godmother');
+  assert.equal(og(html, 'image'), base + src);
+  assert.match(og(await page(`${link}?noenvelope`), 'title'), /godmother/);
+  // Editing something else keeps them; clearing goes back to the general ones; nothing is left behind.
+  await call(`/api/admin/invites/${inv.id}`, { method: 'PATCH', auth: true, body: { seats: 3 } });
+  assert.equal(og(await page(link), 'title'), 'For my godmother');
+  await call(`/api/admin/invites/${inv.id}`, { method: 'PATCH', auth: true, body: { share_title: '' } });
+  assert.equal(og(await page(link), 'title'), 'We are getting married!');
+  await call(`/api/admin/invites/${inv.id}`, { method: 'DELETE', auth: true });
+  assert.equal((await fetch(base + src)).status, 404);
+  // The guest's own data and the public settings don't carry any of this.
+  assert.equal((await siteConfig()).SITE.share, undefined);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { share: {} } });
 });
