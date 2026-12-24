@@ -328,6 +328,39 @@ test('one family can get its own price for a gift', async () => {
   for (const id of [fam.id, other.id]) await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
 });
 
+test('each language has its currency, and what is charged is what was shown', async () => {
+  const add = async (body) => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { seats: 2, ...body } })).data;
+  const list = async (q) => (await call(`/api/gifts?${q}`)).data;
+  const price = (l, id = 'passagens') => l.items.find((i) => i.id === id).price;
+  await call('/api/admin/settings', { method: 'PUT', auth: true, body: { usd_rate: '5,00', mxn_rate: '0,30' } });
+  assert.equal((await call('/api/admin/settings', { method: 'PUT', auth: true, body: { mxn_rate: '3,30' } })).status, 400); // upside down
+  // Anyone at the gift list: reais, dollars, pesos (in tens).
+  assert.deepEqual([(await list('lang=pt')).currency, price(await list('lang=pt'))], ['BRL', 500]);
+  assert.deepEqual([(await list('lang=en')).currency, price(await list('lang=en'))], ['USD', 100]);
+  assert.deepEqual([(await list('lang=es')).currency, price(await list('lang=es'))], ['MXN', 1670]);
+
+  // A Spanish invite starts in pesos; its own price is kept, and follows the guest to another language.
+  const garcia = await add({ name: 'García', lang: 'es' });
+  assert.equal(garcia.currency, 'MXN');
+  await call(`/api/admin/invites/${garcia.id}/prices`, { method: 'PUT', auth: true, body: { prices: { passagens: '1000' } } });
+  assert.equal(price(await list(`lang=es&invite=${garcia.token}`)), 1000);
+  assert.equal(price(await list(`lang=pt&invite=${garcia.token}`)), 300);
+  assert.equal(price(await list(`lang=en&invite=${garcia.token}`)), 60);
+  // The couple's choice for an invite holds in the invite's own language.
+  const ana = await add({ name: 'Ana', lang: 'es', currency: 'BRL' });
+  assert.equal((await list(`lang=es&invite=${ana.token}`)).currency, 'BRL');
+
+  const cart = { items: [{ id: 'passagens', qty: 1 }], invite: garcia.token, name: 'G', currency: 'MXN', lang: 'es' };
+  await call('/api/checkout', { method: 'POST', body: cart });
+  assert.deepEqual([checkoutParams.line_items[0].price_data.currency, checkoutParams.line_items[0].price_data.unit_amount], ['mxn', 100000]);
+  assert.equal(checkoutParams.metadata.brl_cents, '30000');
+  assert.equal((await call('/api/pix', { method: 'POST', body: cart })).data.total, 300);
+  await call('/api/checkout', { method: 'POST', body: { ...cart, invite: undefined, currency: 'USD', lang: 'en' } });
+  assert.deepEqual([checkoutParams.line_items[0].price_data.currency, checkoutParams.line_items[0].price_data.unit_amount], ['usd', 10000]);
+  assert.equal((await call('/api/pix', { method: 'POST', body: { customAmount: 50 } })).data.total, 50); // the openings' Pix: reais
+  for (const i of [garcia, ana]) await call(`/api/admin/invites/${i.id}`, { method: 'DELETE', auth: true });
+});
+
 test('an invite in dollars sees and pays dollars, with its own prices or the couple\'s rate', async () => {
   const add = async (body) => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { seats: 2, ...body } })).data;
   const john = await add({ name: 'John & Mary', lang: 'en' });
@@ -393,8 +426,9 @@ test('the gift list has its own public page', async () => {
 
 /* ---------------- the couple edits the site ---------------- */
 
-const siteConfig = async () => {
-  const js = (await call('/config.js')).data;
+// As the couple (or a guest, with ?c=<code>) gets it; `public: true` as anyone else does.
+const siteConfig = async ({ code, open = false } = {}) => {
+  const js = (await call(`/config.js${code ? `?c=${code}` : ''}`, { auth: !code && !open })).data;
   const window = {};
   new Function('window', js)(window); // same thing the browser does
   return window;
@@ -405,6 +439,43 @@ const login = async () => {
   cookie = res.headers.get('set-cookie').split(';')[0];
 };
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+test('place and times go to guests and to the couple, never to someone without an invite', async () => {
+  await login();
+  const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Bia', seats: 1 } });
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Somnium', 'day.foot': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
+  const secret = /Somnium|16h|T16:|Via 18|maps\.app|15h|Formosa/;
+  for (const path of ['/config.js', '/config.js?c=nao-existe', '/']) assert.doesNotMatch((await call(path)).data.replace(/<body>[\s\S]*/, ''), secret, path);
+  const open = await siteConfig({ open: true });
+  assert.equal(open.SITE.guest, false);
+  assert.equal(open.SITE.texts.pt['letter.p1'], 'Oi');
+  assert.equal(open.WEDDING.date.slice(0, 10), '2027-07-17');
+  for (const conf of [await siteConfig(), await siteConfig({ code: inv.token })]) {
+    assert.equal(conf.SITE.guest, true);
+    assert.match(conf.WEDDING.ceremony.place, /Somnium/);
+    assert.equal(conf.SITE.texts.pt['day.foot'], 'Vans às 15h');
+  }
+  // The guest's own pages ask with their code; the open site doesn't.
+  for (const q of ['', '?noenvelope']) assert.match((await call(`/c/${inv.token}${q}`)).data, new RegExp(`src="/config\\.js\\?c=${inv.token}"`));
+  assert.match((await call('/')).data, /src="\/config\.js"/);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
+  await call(`/api/admin/invites/${inv.id}`, { method: 'DELETE', auth: true });
+});
+
+test('one invite can have its own letter', async () => {
+  await login();
+  const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Madrinha Lu', seats: 1 } });
+  const letter = async () => (await call(`/api/invite/${inv.token}?preview`)).data.letter;
+  const save = (body) => call(`/api/admin/invites/${inv.id}`, { method: 'PATCH', auth: true, body });
+  assert.equal(await letter(), null); // the site's letter
+  await save({ letter_title: ' Para  você ', letter_text: 'Lu,\r\n\r\n\r\n\r\nobrigado por tudo.\nBeijo' });
+  assert.deepEqual(await letter(), { title: 'Para você', text: 'Lu,\n\nobrigado por tudo.\nBeijo' });
+  await save({ seats: 2 }); // editing something else keeps it
+  assert.equal((await letter()).title, 'Para você');
+  await save({ letter_title: '', letter_text: '' });
+  assert.equal(await letter(), null);
+  await call(`/api/admin/invites/${inv.id}`, { method: 'DELETE', auth: true });
+});
 
 test('site editing needs the admin password', async () => {
   assert.equal((await call('/api/admin/site')).status, 401);

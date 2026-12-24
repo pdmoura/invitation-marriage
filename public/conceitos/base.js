@@ -8,6 +8,9 @@
   const fromPath = location.pathname.match(/^\/c\/([^/?#]+)/);
   const token = fromPath ? decodeURIComponent(fromPath[1]) : params.get('c') || '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Without a valid invite there is no place or time to show: on to the site. (The couple, logged in
+  // to the admin, see every opening with a made-up guest.)
+  if (window.SITE?.guest === false) location.replace(token && !fromPath ? `/c/${encodeURIComponent(token)}` : '/');
   if (window.self !== window.top) document.documentElement.classList.add('in-frame');
   if (fromPath || params.has('embed')) document.documentElement.classList.add('is-guest'); // no "← Conceitos" for guests or in the admin preview
 
@@ -328,8 +331,8 @@
       });
       return s;
     }
-    // The quick Pix is in reais: an invite in dollars goes to its gifts, priced in dollars, on the site.
-    const go = invite.currency === 'USD' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
+    // The quick Pix is in reais: an invite in dollars or pesos goes to its gifts, priced like that, on the site.
+    const go = !invite.demo && invite.currency !== 'BRL' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
     $$('[data-pix-open]').forEach((b) => b.addEventListener('click', go));
   }
 

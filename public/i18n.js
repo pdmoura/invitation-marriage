@@ -13,6 +13,7 @@ window.I18N = {
     'letter.title': 'Uma carta para você',
     'letter.p1': 'Tudo começou num café em 2019, com um amigo em comum e uma conversa que durou até fecharem as portas. Depois vieram as viagens, as mudanças e um pedido de joelhos que ninguém esqueceu.',
     'letter.p2': 'No dia 17 de julho dizemos sim em Formosa, Goiás, em plena estação dos ipês. Logo depois começamos uma vida nova no México.',
+    'letter.p2Public': 'No dia 17 de julho dizemos sim, em plena estação dos ipês. Logo depois começamos uma vida nova no México.',
     'letter.p3': 'Antes de partir, queremos estar perto de quem fez parte dessa história. Por isso este convite é só seu: confirme em um toque e venha comemorar com a gente.',
     'letter.deadline': 'Responda até {deadline}',
 
@@ -55,6 +56,7 @@ window.I18N = {
     'rsvp.error': 'Não foi possível enviar. Tente de novo.',
     'nudge.ask': 'Já confirmou sua presença?', 'nudge.one': 'Você vem?', 'nudge.oneText': 'Seu lugar está guardado.', 'nudge.hide': 'Esconder a pergunta',
     'nudge.open': 'Confirmar presença', 'nudge.see': 'Ver minha resposta',
+    'nudge.done': 'Presença confirmada', 'nudge.rethink': 'Mudou de ideia?',
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em Formosa.',
@@ -95,6 +97,7 @@ window.I18N = {
     'letter.title': 'A letter for you',
     'letter.p1': 'It all started at a café in 2019, with a mutual friend and a conversation that lasted until they closed the doors. Then came the trips, the moves and a proposal on one knee nobody forgot.',
     'letter.p2': 'On 17 July we say yes in Formosa, Goiás, right in the season when the ipê trees bloom. Soon after, we start a new life in Mexico.',
+    'letter.p2Public': 'On July 17 we say “I do”, right in ipê season. Soon after, we start a new life in Mexico.',
     'letter.p3': 'Before we go, we want to be close to everyone who is part of this story. That is why this invitation is yours alone: reply in one tap and come celebrate with us.',
     'letter.deadline': 'Please reply by {deadline}',
 
@@ -137,6 +140,7 @@ window.I18N = {
     'rsvp.error': 'Something went wrong. Please try again.',
     'nudge.ask': 'Have you replied yet?', 'nudge.one': 'Will you come?', 'nudge.oneText': 'Your seat is saved.', 'nudge.hide': 'Hide the question',
     'nudge.open': 'Reply to the invitation', 'nudge.see': 'See my reply',
+    'nudge.done': 'You’re confirmed', 'nudge.rethink': 'Changed your mind?',
     seat: 'seat', seats: 'seats',
 
     'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in Formosa.',
@@ -177,6 +181,7 @@ window.I18N = {
     'letter.title': 'Una carta para ti',
     'letter.p1': 'Todo empezó en un café en 2019, con un amigo en común y una conversación que duró hasta que cerraron. Después vinieron los viajes, las mudanzas y una propuesta de rodillas que nadie olvidó.',
     'letter.p2': 'El 17 de julio decimos que sí en Formosa, Goiás, en plena temporada de los ipês en flor. Poco después empezamos una vida nueva en México.',
+    'letter.p2Public': 'El 17 de julio decimos que sí, en plena temporada de los ipês. Poco después empezamos una vida nueva en México.',
     'letter.p3': 'Antes de partir queremos estar cerca de quienes forman parte de esta historia. Por eso esta invitación es solo tuya: confirma con un toque y ven a celebrar con nosotros.',
     'letter.deadline': 'Responde antes del {deadline}',
 
@@ -219,6 +224,7 @@ window.I18N = {
     'rsvp.error': 'No se pudo enviar. Inténtalo de nuevo.',
     'nudge.ask': '¿Ya confirmaste tu asistencia?', 'nudge.one': '¿Vienes?', 'nudge.oneText': 'Tu lugar está reservado.', 'nudge.hide': 'Ocultar la pregunta',
     'nudge.open': 'Confirmar asistencia', 'nudge.see': 'Ver mi respuesta',
+    'nudge.done': 'Asistencia confirmada', 'nudge.rethink': '¿Cambiaste de idea?',
     seat: 'lugar', seats: 'lugares',
 
     'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en Formosa.',

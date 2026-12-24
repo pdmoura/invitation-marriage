@@ -251,8 +251,9 @@
         <p class="tip"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span>A lista aparece no convite e também em <a data-giftpage-link target="_blank" rel="noopener">/presentes</a>, aberta para qualquer pessoa.</span></p>
         <form class="card rate" data-rate-form>
           <span class="ico ico--yes"><svg class="i" aria-hidden="true"><use href="#i-circle-dollar-sign"/></svg></span>
-          <div><b>Cotação do dólar</b><p>Converte os preços nos convites em dólar. Cada convite também pode ter preços próprios.</p></div>
-          <label class="input-group"><i>US$ 1 = R$</i><input name="rate" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um dólar" data-rate></label>
+          <div><b>Cotação</b><p>Quem vê em inglês paga em dólar; em espanhol, em peso mexicano. Cada convite também pode ter preços próprios.</p></div>
+          <label class="input-group"><i>US$ 1 = R$</i><input name="rate" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um dólar" data-rate="USD"></label>
+          <label class="input-group"><i>MXN $1 = R$</i><input name="rate-mxn" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um peso mexicano" data-rate="MXN"></label>
           <button class="btn" data-rate-save disabled>Salvar</button>
         </form>
         <ul class="goods" data-catalog><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li></ul>
@@ -480,8 +481,9 @@
           <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
         </div></fieldset>
         <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
-          <label><input type="radio" name="currency" value="BRL" checked><span>Real (R$)</span></label>
-          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+          <label><input type="radio" name="currency" value="BRL" checked><span>Real</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar</span></label>
+          <label><input type="radio" name="currency" value="MXN"><span>Peso</span></label>
         </div></fieldset>
         <p class="form-error" data-add-error role="alert"></p>
       </div>
@@ -528,8 +530,9 @@
           <label><input type="radio" name="gift_mode" value="simple"><span><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Só contribuição</span></label>
         </div></fieldset>
         <fieldset class="choice"><legend>Moeda dos presentes</legend><div>
-          <label><input type="radio" name="currency" value="BRL"><span>Real (R$)</span></label>
-          <label><input type="radio" name="currency" value="USD"><span>Dólar (US$)</span></label>
+          <label><input type="radio" name="currency" value="BRL"><span>Real</span></label>
+          <label><input type="radio" name="currency" value="USD"><span>Dólar</span></label>
+          <label><input type="radio" name="currency" value="MXN"><span>Peso</span></label>
         </div><small class="hint" data-currency-hint></small></fieldset>
         <details class="fold" data-special>
           <summary><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span>Preços deste convite</span><b class="count" data-special-count></b><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
@@ -540,6 +543,21 @@
         </details>
         <a class="link" data-edit-gifts target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a lista como este convidado</a>
         <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
+        <details class="fold" data-own-letter>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg><span>Carta para este convidado</span><small data-letter-state></small><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="fold__body">
+            <fieldset class="choice"><legend class="sr-only">Qual carta</legend><div>
+              <label><input type="radio" name="letter_own" value=""><span>Carta padrão</span></label>
+              <label><input type="radio" name="letter_own" value="own"><span>Só para este convite</span></label>
+            </div></fieldset>
+            <p class="letter-standard" data-letter-standard></p>
+            <div class="letter-fields" data-letter-fields hidden>
+              <label class="field"><span>Título</span><input name="letter_title" maxlength="80" autocomplete="off"></label>
+              <label class="field"><span>Carta</span><textarea name="letter_text" rows="10" maxlength="4000"></textarea><small>Pule uma linha para começar outro parágrafo. {nome} vira o nome do convite.</small></label>
+            </div>
+            <a class="link" data-letter-see target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a carta salva no site</a>
+          </div>
+        </details>
         <details class="fold" data-own-share>
           <summary><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg><span>Prévia do link</span><small data-own-share-state></small><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="fold__body">

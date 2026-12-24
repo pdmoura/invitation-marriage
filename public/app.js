@@ -28,19 +28,21 @@
   const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const locale = () => t('locale');
 
-  const eventDate = new Date(cfg.date);
-  const deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
+  let eventDate = new Date(cfg.date);
+  let deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
   const fmtDate = (opts, d = eventDate) => {
     const s = new Intl.DateTimeFormat(locale(), { timeZone: 'America/Sao_Paulo', ...opts }).format(d);
     return s.charAt(0).toUpperCase() + s.slice(1);
   };
   const dayLabel = () => fmtDate({ day: 'numeric', month: 'long' }).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
-  const deadlineLabel = () => fmtDate({ day: 'numeric', month: 'long' }, deadline).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase()));
+  const deadlineLabel = () => (!cfg.rsvpDeadline ? '' : fmtDate({ day: 'numeric', month: 'long' }, deadline).replace(/^./, (c) => (lang === 'en' ? c : c.toLowerCase())));
   const shortDate = () => fmtDate({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.');
-  // Reais ("R$ 200"), or dollars for the invites the couple set to dollars. Pix is always in reais.
-  const inMoney = (value, currency) => new Intl.NumberFormat(currency === 'USD' && lang === 'en' ? 'en-US' : 'pt-BR', {
-    style: 'currency', currency, minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2,
-  }).format(value);
+  // "R$ 200", "$35" (dollars) or "$670 MXN" (Mexican pesos): see lib/catalog.js. Pix is always in reais.
+  const inMoney = (value, currency) => {
+    const digits = { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 };
+    if (currency === 'MXN') return `$${new Intl.NumberFormat('es-MX', digits).format(value)}\u00a0MXN`;
+    return new Intl.NumberFormat(currency === 'USD' && lang === 'en' ? 'en-US' : 'pt-BR', { style: 'currency', currency, ...digits }).format(value);
+  };
   const brl = (value) => inMoney(value, 'BRL');
   const money = (value) => inMoney(value, catalog?.currency || 'BRL');
   const seatsLabel = (n) => `${n} ${n === 1 ? t('seat') : t('seats')}`;
@@ -65,6 +67,7 @@
     $$('[data-langs] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     updateCountdown();
     renderReplyAside();
+    renderLetter();
     buildSpines();
     if (invite) renderInvite();
     else if (!giftPage) {
@@ -73,6 +76,15 @@
       $('[data-i18n="footer.title"]').textContent = t('footer.titlePublic');
     }
     if (catalog) renderGifts();
+  }
+
+  /* ---------------- the letter: the site's, or one written only for this guest ---------------- */
+  function renderLetter() {
+    const own = invite?.letter;
+    const name = (s) => s.replace(/\{nome\}/gi, () => invite?.name || '');
+    $('#letter-title').textContent = name(own?.title || t('letter.title'));
+    const text = own ? own.text : [t('letter.p1'), t(invite ? 'letter.p2' : 'letter.p2Public'), invite ? t('letter.p3') : ''].join('\n\n');
+    $('[data-letter]').replaceChildren(...name(text).split(/\n{2,}/).filter((p) => p.trim()).map((p) => Object.assign(document.createElement('p'), { textContent: p.trim() })));
   }
 
   /* ---------------- the couple's photos, section order and hidden sections ---------------- */
@@ -85,17 +97,33 @@
   }
 
   /* ---------------- static bindings ---------------- */
-  const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };
-  $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
-  $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; });
-
-  const coupleChat = $('[data-whatsapp-couple]');
-  if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
-  else coupleChat.hidden = true;
+  function bindDetails() {
+    const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };
+    $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
+    $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; });
+    const coupleChat = $('[data-whatsapp-couple]');
+    if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
+    else coupleChat.hidden = true;
+  }
+  bindDetails();
+  // The place and the times only come to guests. Someone who opened their invitation before and is
+  // now at the site's plain address gets them here, with the code this browser remembers.
+  async function loadDetails() {
+    if (!invite || invite.preview || SITE.guest !== false) return;
+    await new Promise((done) => {
+      document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(inviteToken)}`, onload: done, onerror: done }));
+    });
+    Object.assign(cfg, window.WEDDING);
+    Object.assign(SITE, window.SITE);
+    eventDate = new Date(cfg.date);
+    deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
+    bindDetails();
+  }
 
   /* ---------------- countdown line ---------------- */
+  const calendarDay = (d) => Date.parse(new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }));
   function updateCountdown() {
-    const days = Math.max(0, Math.ceil((eventDate.getTime() - Date.now()) / 86400000));
+    const days = Math.max(0, (calendarDay(eventDate) - calendarDay(Date.now())) / 86400000);
     $('[data-countdown-line]').textContent = days > 0 ? t('hero.count', { n: days }) : '';
   }
   setInterval(updateCountdown, 60 * 60 * 1000);
@@ -119,7 +147,7 @@
   let lenis = null;
   function startLenis() {
     if (reduceMotion || !window.Lenis) return;
-    lenis = new window.Lenis({ lerp: 0.16, wheelMultiplier: 1.1, smoothWheel: true, anchors: { offset: -12 } });
+    lenis = new window.Lenis({ lerp: 0.12, wheelMultiplier: 1, smoothWheel: true, anchors: { offset: -12 } });
     lenis.on('scroll', requestTick);
     const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
@@ -152,6 +180,22 @@
   const deckSection = $('[data-deck]');
   const deckCards = $$('.deck__card', deckSection);
   const SPINE = 120;
+  // Along the scroll each card first rests, open and still, and only then gives way to the next.
+  // The section's height (styles.css) makes REST about 6 turns of the mouse wheel.
+  const REST = 1;
+  const MOVE = 0.8;
+  const CARD_MS = 750; // and however fast someone scrolls, a card never folds quicker than this
+  const deckSteps = deckCards.length - 1;
+  const deckLength = deckCards.length * REST + deckSteps * MOVE;
+  let deckAt = 0; // which card is open (1.5: halfway from the second to the third)
+  let deckTime = 0;
+  function deckTarget() {
+    const span = deckSection.offsetHeight - innerHeight;
+    const along = Math.min(1, Math.max(0, -deckSection.getBoundingClientRect().top / Math.max(1, span))) * deckLength;
+    const card = Math.floor(along / (REST + MOVE));
+    const x = Math.min(1, Math.max(0, (along - card * (REST + MOVE) - REST) / MOVE));
+    return Math.min(deckSteps, card + x * x * (3 - 2 * x));
+  }
   function buildSpines() {
     deckCards.forEach((card) => {
       let spine = $('.deck__spine', card);
@@ -164,20 +208,25 @@
       deckCards.forEach((c) => { c.style.width = ''; c.style.transform = ''; c.classList.remove('is-spine'); [...c.children].forEach((ch) => { ch.style.opacity = ''; ch.style.visibility = ''; }); });
       return;
     }
+    const target = deckTarget();
     const r = deckSection.getBoundingClientRect();
-    const span = deckSection.offsetHeight - innerHeight;
-    const p = Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
-    const steps = deckCards.length - 1;
-    const tt = p * steps;
+    const nowMs = performance.now();
+    const most = Math.min(64, nowMs - deckTime) / CARD_MS;
+    deckTime = nowMs;
+    if (r.bottom < 0 || r.top > innerHeight) deckAt = target; // out of sight: no need to animate
+    else deckAt += Math.max(-most, Math.min(most, target - deckAt));
+    if (Math.abs(target - deckAt) > 0.0005) requestTick();
+    const tt = deckAt;
     const track = $('[data-deck-track]');
-    const full = Math.max(560, track.clientWidth - SPINE * Math.min(steps, Math.ceil(tt)));
+    const full = Math.max(560, track.clientWidth - SPINE * tt);
     track.style.setProperty('--full', `${full}px`);
     deckCards.forEach((card, i) => {
       const slideIn = i === 0 ? 1 : Math.min(1, Math.max(0, tt - (i - 1)));
       const squeeze = Math.min(1, Math.max(0, tt - i));
       const width = full - (full - SPINE) * squeeze;
       card.style.width = `${width}px`;
-      card.style.transform = `translate3d(${(1 - slideIn) * 110}vw, 0, 0)`;
+      // it comes in right behind the one that folds, from just outside the screen
+      card.style.transform = `translate3d(${(1 - slideIn) * 48}px, 0, 0)`;
       const fade = String(Math.max(0, 1 - squeeze * 1.8));
       [...card.children].forEach((child) => {
         if (child.classList.contains('deck__spine')) return;
@@ -190,7 +239,7 @@
   deckCards.forEach((card, i) => card.addEventListener('click', (e) => {
     if (!card.classList.contains('is-spine') || e.target.closest('a,button')) return;
     const span = deckSection.offsetHeight - innerHeight;
-    const y = deckSection.offsetTop + (span * i) / (deckCards.length - 1);
+    const y = deckSection.offsetTop + (span * (i * (REST + MOVE) + REST / 2)) / deckLength;
     if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' });
   }));
 
@@ -224,8 +273,10 @@
     $('.hero__lead').dataset.i18n = 'giftpage.lead';
   }
   const inviteToken = giftPage ? null : pathToken || storage.get('wedding-invite', null);
-  const previewToken = !pathToken && params.get('preview');
-  const giftToken = previewToken || (params.has('preview') ? null : inviteToken); // whose prices to show
+  const previewing = params.has('preview') && SITE.guest !== false; // the couple, logged in to the admin
+  const previewToken = !pathToken && previewing && params.get('preview');
+  const giftToken = previewToken || (previewing ? null : inviteToken); // whose prices to show
+  if (!inviteToken && !previewing) root.classList.add('is-public'); // from the first frame
   if (pathToken) storage.set('wedding-invite', pathToken);
   let invite = null;
   let rsvpShown = false;
@@ -260,11 +311,11 @@
       const res = await fetch(`/api/invite/${encodeURIComponent(previewToken)}?preview`).catch(() => null);
       if (res?.ok) { invite = { ...(await res.json()), preview: true }; if (LANGS.includes(invite.lang)) lang = invite.lang; return; }
     }
-    if (params.has('preview') && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
+    if (previewing && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
     if (!inviteToken) return;
     const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`).catch(() => null);
     if (!res?.ok) {
-      if (res?.status === 404 && !pathToken) storage.set('wedding-invite', null);
+      if (res?.status === 404) storage.set('wedding-invite', null);
       return;
     }
     invite = await res.json();
@@ -298,8 +349,9 @@
   $$('[data-change-answer]').forEach((b) => b.addEventListener('click', () => showRsvp('pending')));
 
   /* ---------------- the bird: keeps the reply at hand while the guest looks around ---------------- */
-  // It waits in the corner with the envelope and a small question. After the reply it celebrates and
-  // goes home: closed, but one tap away for whoever wants to change the answer.
+  // It waits in the corner with the envelope and a small question. After a yes it celebrates; after a
+  // no it hangs its head for a moment. Then it goes home: closed, but one tap away for whoever wants
+  // to change the answer. Its question comes back while the mouse is over it.
   const nudge = $('[data-nudge]');
   const nudgeCard = $('[data-nudge-card]');
   const nudgeBird = $('[data-nudge-bird]');
@@ -307,6 +359,7 @@
   let nudgeTimer = 0;
   const answered = () => invite && invite.status !== 'pending';
   const pose = (name) => { nudge.dataset.pose = name; };
+  const nudgeOpen = () => nudge.classList.contains('is-open');
 
   function renderNudge() {
     const done = answered() && !nudgeAsking;
@@ -317,27 +370,36 @@
     $('[data-nudge-ask]').hidden = done;
     $('[data-nudge-change]').hidden = !done;
     nudgeBird.setAttribute('aria-label', t(answered() ? 'nudge.see' : 'nudge.open'));
+    $('[data-nudge-open]').textContent = t(!answered() ? 'nudge.ask' : invite.status === 'yes' ? 'nudge.done' : 'nudge.rethink');
   }
   function openNudge(open, { focus = true } = {}) {
     clearTimeout(nudgeTimer);
     if (!open) nudgeAsking = false;
-    renderNudge();
-    nudgeCard.hidden = !open;
+    // on the way out the card keeps its words until it has faded
+    if (open) renderNudge(); else nudgeTimer = setTimeout(renderNudge, 450);
     nudge.classList.toggle('is-open', open);
     nudgeBird.setAttribute('aria-expanded', String(open));
-    if (answered() && !nudge.classList.contains('is-cheering')) pose('home');
+    if (answered() && !nudge.matches('.is-cheering, .is-sad')) pose('home');
     if (focus) (open ? $$('button:not([data-nudge-close])', nudgeCard).find((b) => b.offsetParent) : nudgeBird).focus({ preventScroll: true });
   }
   function nudgeAnswered() {
-    const wasOpen = !nudgeCard.hidden;
+    const wasOpen = nudgeOpen();
     nudgeAsking = false;
     clearTimeout(nudgeTimer);
-    const home = () => { nudge.classList.remove('is-cheering'); pose('home'); if (wasOpen) openNudge(false, { focus: nudgeCard.contains(document.activeElement) }); };
-    if (invite.status === 'yes') { nudge.classList.add('is-cheering'); pose('happy'); }
+    // first the card fades, then the bird walks home
+    const home = () => {
+      const focus = nudgeCard.contains(document.activeElement);
+      if (wasOpen) openNudge(false, { focus });
+      setTimeout(() => { if (nudgeOpen()) return; nudge.classList.remove('is-cheering', 'is-sad'); pose('home'); }, wasOpen && !reduceMotion ? 700 : 0);
+    };
+    const yes = invite.status === 'yes';
+    nudge.classList.toggle('is-cheering', yes);
+    nudge.classList.toggle('is-sad', !yes);
+    pose(yes ? 'happy' : 'sad');
     renderNudge();
     nudge.classList.add('is-answered');
     if (wasOpen) $('[data-nudge-close]').focus({ preventScroll: true });
-    nudgeTimer = setTimeout(home, invite.status === 'yes' ? 4200 : wasOpen ? 3600 : 0);
+    nudgeTimer = setTimeout(home, wasOpen ? 4600 : 2600);
   }
   function startNudge() {
     pose(answered() ? 'home' : 'ask');
@@ -352,19 +414,21 @@
     setTimeout(() => nudge.classList.add('is-in'), answered() ? 600 : 2200);
     new IntersectionObserver(([e]) => {
       nudge.classList.toggle('is-away', e.isIntersecting);
-      if (e.isIntersecting && !nudgeCard.hidden) openNudge(false, { focus: false });
+      if (e.isIntersecting && nudgeOpen()) openNudge(false, { focus: false });
     }, { rootMargin: '-25% 0px -25% 0px' }).observe($('#rsvp'));
   }
-  nudgeBird.addEventListener('click', () => openNudge(nudgeCard.hidden));
+  nudgeBird.addEventListener('click', () => openNudge(!nudgeOpen()));
   $('[data-nudge-open]').addEventListener('click', () => openNudge(true));
   $('[data-nudge-close]').addEventListener('click', () => openNudge(false));
   $('[data-nudge-hush]').addEventListener('click', () => {
-    nudge.classList.add('is-hushed'); // until the next visit
+    nudge.classList.add('is-hushed', 'is-hushing'); // until the next visit, or the mouse comes back
     nudgeBird.focus({ preventScroll: true });
   });
-  $('[data-nudge-change]').addEventListener('click', () => { nudgeAsking = true; clearTimeout(nudgeTimer); nudge.classList.remove('is-cheering'); pose('ask'); renderNudge(); $('[data-nudge-answer]').focus({ preventScroll: true }); });
+  nudge.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') nudge.classList.add('is-hover'); });
+  nudge.addEventListener('pointerleave', () => nudge.classList.remove('is-hover', 'is-hushing'));
+  $('[data-nudge-change]').addEventListener('click', () => { nudgeAsking = true; clearTimeout(nudgeTimer); nudge.classList.remove('is-cheering', 'is-sad'); pose('ask'); renderNudge(); $('[data-nudge-answer]').focus({ preventScroll: true }); });
   $$('[data-nudge-answer]').forEach((b) => b.addEventListener('click', () => sendAnswer(b.dataset.nudgeAnswer, $('[data-nudge-error]'))));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nudgeCard.hidden && !document.querySelector('dialog[open]')) openNudge(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && nudgeOpen() && !document.querySelector('dialog[open]')) openNudge(false); });
 
   /* ---------------- language switch (footer) ---------------- */
   $$('[data-langs] [data-lang]').forEach((b) => b.addEventListener('click', () => {
@@ -372,11 +436,20 @@
     storage.set('wedding-lang', lang);
     if (pathToken) storage.set(`wedding-lang-override-${pathToken}`, lang);
     applyLanguage();
+    loadCatalog().then(() => catalog && renderGifts());
   }));
 
   /* ---------------- gifts ---------------- */
   let catalog = null;
   let payments = { pix: false, card: false };
+  // Prices come in the currency of the language on screen (reais, dollars or pesos), with this
+  // family's own prices, if any.
+  async function loadCatalog() {
+    const asked = lang;
+    const q = new URLSearchParams({ lang, ...(giftToken && { invite: giftToken }) });
+    const data = await fetch(`/api/gifts?${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (data && asked === lang) { catalog = data; payments = data.payments; }
+  }
   const grid = $('[data-gift-grid]');
 
   function giftImage(src, className = '') {
@@ -433,15 +506,15 @@
   const errorEl = $('[data-donate-error]');
   const amountInput = $('[data-donate-amount]');
   const donate = { item: null, qty: 1, txid: null };
-  const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500] };
+  const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500], MXN: [300, 500, 1000, 2000, 3000] };
 
-  const usd = () => catalog?.currency === 'USD';
+  const abroad = () => Boolean(catalog) && catalog.currency !== 'BRL';
   const donateTotal = () => (donate.item ? donate.item.price * donate.qty : Math.round(Number(amountInput.value || 0) * 100) / 100);
   function refreshTotal() {
     $('[data-donate-qty]').textContent = donate.qty;
     $('[data-donate-total]').textContent = money(donateTotal());
-    // Paying a dollar gift by Pix: say how much it is in reais before the tap.
-    $('[data-pay="pix"] span', form).textContent = t('donate.pix') + (usd() && donateTotal() ? ` (${brl(Math.round(donateTotal() * catalog.usdRate * 100) / 100)})` : '');
+    // Paying a gift in dollars or pesos by Pix: say how much it is in reais before the tap.
+    $('[data-pay="pix"] span', form).textContent = t('donate.pix') + (abroad() && donateTotal() ? ` (${brl(Math.round(donateTotal() * catalog.rate * 100) / 100)})` : '');
   }
   function renderAmounts() {
     $('[data-amounts]').replaceChildren(...SUGGESTED[catalog.currency].map((v) => {
@@ -476,9 +549,9 @@
     amountInput.value = '';
     amountInput.min = catalog.customAmount.min;
     amountInput.setAttribute('aria-label', t('donate.other'));
-    $('[data-donate-symbol]').textContent = usd() ? 'US$' : 'R$';
+    $('[data-donate-symbol]').textContent = { USD: 'US$', MXN: 'MXN $' }[catalog.currency] || 'R$';
     // Abroad the card is the way to pay, so it comes first.
-    const [first, second] = usd() && payments.card ? ['card', 'pix'] : ['pix', 'card'];
+    const [first, second] = abroad() && payments.card ? ['card', 'pix'] : ['pix', 'card'];
     const pay = (m) => $(`[data-pay="${m}"]`, form);
     pay(first).after(pay(second));
     pay(first).classList.replace('btn--ghost', 'btn--accent');
@@ -518,7 +591,7 @@
   const payload = () => ({
     items: donate.item ? [{ id: donate.item.id, qty: donate.qty }] : [],
     customAmount: donate.item ? undefined : Number(amountInput.value),
-    name: form.name.value, message: form.message.value, invite: giftToken || undefined, lang,
+    name: form.name.value, message: form.message.value, invite: giftToken || undefined, lang, currency: catalog.currency,
   });
 
   form.addEventListener('submit', async (e) => {
@@ -573,13 +646,12 @@
 
   /* ---------------- boot ---------------- */
   (async () => {
-    // With the invite's code the list comes with that family's own prices, if any.
-    const giftsReq = fetch(`/api/gifts${giftToken ? `?invite=${encodeURIComponent(giftToken)}` : ''}`).then((r) => r.json()).catch(() => null);
-    await loadInvite();
-    const data = await giftsReq;
-    if (data) { catalog = data; payments = data.payments; }
+    await loadInvite(); // it also says the guest's language, and so the currency
+    await Promise.all([loadCatalog(), loadDetails()]);
     // Without an invitation there is nothing to reply to: no mention of it anywhere.
-    if (!invite) root.classList.add('is-public');
+    root.classList.toggle('is-public', !invite);
+    if (invite) $('[data-stamp]').textContent = 'FORMOSA · GO';
+    if (invite?.letter) $('[data-section="letter"]').hidden = false; // written for them: always shown
     applyLanguage();
     // The guest's chosen opening lives on their own link; offer it again from the footer.
     if (invite && inviteToken && !invite.preview) {
