@@ -46,7 +46,7 @@ before(async () => {
   const app = createApp({
     db,
     stripe: fakeStripe,
-    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Formosa' },
+    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Formosa', WHATSAPP: '+55 (61) 90000-0000' },
   });
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -435,6 +435,24 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal(WEDDING.ceremony.place, 'Igreja </script> Matriz');
   assert.ok(WEDDING.ceremony.time, 'details not sent keep their value');
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
+});
+
+test('the couple\'s number comes from the server, and the party follows the ceremony without a time', async () => {
+  const put = (info) => call('/api/admin/site', { method: 'PUT', auth: true, body: { info } });
+  await put({});
+  let { WEDDING } = await siteConfig();
+  assert.equal(WEDDING.whatsapp, '5561900000000');
+  assert.equal(WEDDING.party.time, '');
+
+  await put({ whatsapp: '(61) 91111-1111', party: { time: '19h' } });
+  ({ WEDDING } = await siteConfig());
+  assert.equal(WEDDING.whatsapp, '5561911111111');
+  assert.equal(WEDDING.party.time, '19h');
+
+  await put({ whatsapp: '', party: { time: '' } }); // emptied in the admin: back to the defaults
+  ({ WEDDING } = await siteConfig());
+  assert.equal(WEDDING.whatsapp, '5561900000000');
+  assert.equal(WEDDING.party.time, '');
 });
 
 test('the opening colours are saved, checked and put back', async () => {

@@ -55,7 +55,12 @@
     $('[data-day-title]').textContent = t('day.title', { day: dayLabel() });
     $('[data-dresscode]').textContent = pick(cfg.dressCode);
     $('[data-rsvp-deadline-line]').textContent = t('letter.deadline', { deadline: deadlineLabel() });
-    $('[data-whatsapp-couple]').href = `https://wa.me/${cfg.whatsapp}`;
+    // No time for the party: it follows the ceremony. Same venue: say so instead of repeating it.
+    const samePlace = cfg.party.place === cfg.ceremony.place && cfg.party.address === cfg.ceremony.address;
+    $('[data-party-time]').textContent = cfg.party.time || t('day.after');
+    $('[data-party-place]').textContent = samePlace ? t('day.samePlace') : cfg.party.place;
+    $('[data-party-address]').textContent = samePlace ? cfg.party.place : cfg.party.address;
+    $('[data-party-link]').hidden = samePlace;
     $$('[data-langs] [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     updateCountdown();
     renderReplyAside();
@@ -82,6 +87,10 @@
   const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };
   $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
   $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; });
+
+  const coupleChat = $('[data-whatsapp-couple]');
+  if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
+  else coupleChat.hidden = true;
 
   /* ---------------- countdown line ---------------- */
   function updateCountdown() {

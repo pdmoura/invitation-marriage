@@ -114,9 +114,9 @@
           </article>
           <article class="deck__card deck__card--blush">
             <div class="deck__info">
-            <p class="deck__time" data-bind="party.time">18h</p>
+            <p class="deck__time" data-party-time>Em seguida</p>
             <h3 data-i18n="day.reception">Recepção</h3>
-            <p class="deck__text"><b data-bind="party.place"></b><br><span data-bind="party.address"></span></p>
+            <p class="deck__text"><b data-party-place></b><br><span data-party-address></span></p>
             <a class="deck__link" data-href="party.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.map">Abrir no mapa</span></a>
           </div>
             <figure class="deck__photo"><img data-photo="reception" src="/img/site/reception.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
@@ -215,7 +215,7 @@
           </svg>
         </div>
         <a data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.ceremony">Cerimônia</span> · <span data-bind="ceremony.place"></span></a>
-        <a data-href="party.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.reception">Recepção</span> · <span data-bind="party.place"></span></a>
+        <a data-href="party.mapsUrl" data-party-link target="_blank" rel="noopener"><span data-i18n="day.reception">Recepção</span> · <span data-bind="party.place"></span></a>
         <a data-whatsapp-couple data-guest-only target="_blank" rel="noopener">WhatsApp</a>
         <a data-reopen data-i18n="footer.reopen" hidden>Abrir o convite de novo</a>
       </div>
