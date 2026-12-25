@@ -1198,14 +1198,31 @@
         h('span', { className: 'good__text' },
           h('b', { textContent: item.title }),
           h('span', { className: 'good__price' }, brl(Math.round(item.price * 100)), h('small', { textContent: `${inMoney(item.price_usd * 100, 'USD')} · ${inMoney(item.price_mxn * 100, 'MXN')}` })),
-          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', item.special_prices ? plural(item.special_prices, 'preço próprio', 'preços próprios') : ''].filter(Boolean).join(' · ') }))),
+          h('span', { className: 'good__meta', textContent: [item.repeatable ? 'Em cotas' : '', GiftTranslate.missing(item).length ? 'Falta traduzir' : '', item.special_prices ? plural(item.special_prices, 'preço próprio', 'preços próprios') : ''].filter(Boolean).join(' · ') }))),
       h('div', { className: 'good__foot' }, h('span', { textContent: `${idx + 1}º da lista` }),
         h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar ${item.title} antes`, disabled: idx === 0, onclick: () => move(idx, -1) }, icon('chevron-left')),
         h('button', { className: 'icon-btn', type: 'button', title: 'Mostrar depois', 'aria-label': `Mostrar ${item.title} depois`, disabled: idx === catalog.length - 1, onclick: () => move(idx, 1) }, icon('chevron-right'))))));
     $('[data-catalog-empty]').hidden = catalog.length > 0;
+    const untranslated = catalog.filter((i) => GiftTranslate.missing(i).length).length;
+    $('[data-translate-bar]').hidden = !untranslated;
+    $('[data-translate-title]').textContent = untranslated === 1 ? 'Falta traduzir 1 presente' : `Falta traduzir ${untranslated} presentes`;
     $('[data-catalog-sub]').textContent = `${plural(catalog.length, 'presente', 'presentes')}. Toque em um para editar.`;
     $('[data-count="catalog"]').textContent = catalog.length || '';
   }
+  // Gifts from before translations, or saved while the translator was out of reach.
+  $('[data-translate-all]').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+    const todo = catalog.filter((i) => GiftTranslate.missing(i).length);
+    let left = 0;
+    try {
+      for (const item of todo) {
+        const { failed, ...text } = await GiftTranslate.complete({ title: item.titles[item.lang] || item.title, description: item.descriptions[item.lang] || '', lang: null }, { was: item });
+        await api(`/api/admin/catalog/${item.id}`, { method: 'PATCH', body: text });
+        if (failed) { left = 1; break; }
+      }
+      await loadCatalog();
+      toast(left ? 'O tradutor não respondeu a tudo. O limite dele é por dia: tente de novo mais tarde.' : 'Tudo traduzido');
+    } catch (err) { toast(err.message); }
+  }));
   async function move(idx, delta) {
     const { id } = catalog[idx];
     const ids = catalog.map((i) => i.id);
@@ -1222,6 +1239,7 @@
   const itemDialog = $('[data-item-dialog]');
   const itemForm = $('[data-item-form]');
   let editingItem = null;
+  const WRITTEN_IN = { pt: 'português', en: 'inglês', es: 'espanhol' };
   let photo = { data: null, remove: false };
   function showPhoto(src) {
     const img = $('[data-item-preview]');
@@ -1240,16 +1258,25 @@
     $('[data-item-delete]').hidden = !item;
     $('[data-item-error]').textContent = '';
     if (item) {
-      for (const lang of ['pt', 'en', 'es']) {
-        f[`title_${lang}`].value = item.titles[lang] || '';
-        f[`desc_${lang}`].value = item.descriptions[lang] || '';
-      }
+      f.title.value = item.titles[item.lang] || item.title;
+      f.desc.value = item.descriptions[item.lang] || '';
       f.price.value = item.price;
       f.tag.value = item.tag || '';
       f.repeatable.checked = item.repeatable;
     }
+    // The two translations, to read over and correct; a new gift has none yet.
+    for (const lang of GiftTranslate.LANGS) {
+      $(`[data-tr="${lang}"]`, itemForm).hidden = !item || lang === item.lang;
+      f[`title_${lang}`].value = item?.titles[lang] || '';
+      f[`desc_${lang}`].value = item?.descriptions[lang] || '';
+    }
+    f.lang.options[0].textContent = item ? `Descobrir sozinho (${WRITTEN_IN[item.lang]})` : 'Descobrir sozinho';
+    $('[data-item-langs-hint]').textContent = item
+      ? 'Dá para corrigir as traduções aqui. Se você mudar o nome ou a descrição lá em cima, eles são traduzidos de novo.'
+      : 'Só escolha se quiser garantir. As traduções aparecem aqui depois de salvar.';
+    $('[data-item-langs]').open = false;
     showPhoto(item?.image || null);
-    openSheet(itemDialog, item ? null : f.title_pt);
+    openSheet(itemDialog, item ? null : f.title);
   }
   $$('[data-add-item]').forEach((b) => b.addEventListener('click', () => editItem(null)));
   $('[data-item-file]').addEventListener('change', async (e) => {
@@ -1276,9 +1303,16 @@
   itemForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = itemForm.elements;
+    const item = editingItem;
+    // A translation counts as the couple's own only when they changed it here.
+    const typed = { title: {}, description: {} };
+    for (const lang of GiftTranslate.LANGS) {
+      if (!item || lang === item.lang) continue;
+      if (f[`title_${lang}`].value !== (item.titles[lang] || '')) typed.title[lang] = f[`title_${lang}`].value;
+      if (f[`desc_${lang}`].value !== (item.descriptions[lang] || '')) typed.description[lang] = f[`desc_${lang}`].value;
+    }
+    const draft = { title: f.title.value, description: f.desc.value, lang: f.lang.value || null };
     const body = {
-      title: { pt: f.title_pt.value, en: f.title_en.value, es: f.title_es.value },
-      description: { pt: f.desc_pt.value, en: f.desc_en.value, es: f.desc_es.value },
       price: f.price.value,
       tag: f.tag.value,
       repeatable: f.repeatable.checked,
@@ -1287,11 +1321,16 @@
     };
     busy($('[data-item-save]'), async () => {
       try {
-        await api(editingItem ? `/api/admin/catalog/${editingItem.id}` : '/api/admin/catalog', { method: editingItem ? 'PATCH' : 'POST', body });
+        $('[data-item-save]').textContent = 'Salvando…';
+        const { failed, ...text } = await GiftTranslate.complete(draft, { was: item, typed });
+        const saved = await api(item ? `/api/admin/catalog/${item.id}` : '/api/admin/catalog', { method: item ? 'PATCH' : 'POST', body: { ...body, ...text } });
         itemDialog.close();
-        toast(editingItem ? 'Presente salvo' : 'Presente na lista');
+        const done = item ? 'Presente salvo' : 'Presente na lista';
+        const others = GiftTranslate.LANGS.filter((l) => l !== saved.lang).map((l) => WRITTEN_IN[l]).join(' e ');
+        const rewritten = !item || item.lang !== saved.lang || item.titles[item.lang] !== saved.titles[saved.lang] || item.descriptions[item.lang] !== saved.descriptions[saved.lang];
+        toast(failed ? `${done}, mas a tradução não saiu agora. Dá para tentar de novo na lista.` : rewritten ? `${done}: escrito em ${WRITTEN_IN[saved.lang]}, traduzido para ${others}` : done);
         await loadCatalog();
-      } catch (err) { $('[data-item-error]').textContent = err.message; }
+      } catch (err) { $('[data-item-error]').textContent = err.message; } finally { $('[data-item-save]').textContent = 'Salvar'; }
     });
   });
 

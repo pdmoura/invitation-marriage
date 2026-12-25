@@ -360,10 +360,11 @@ test('the couple edits the gift list: add with a photo, change, reorder, remove'
   assert.equal(photo.status, 200);
   assert.equal(photo.headers.get('content-type'), 'image/png');
 
-  // Guests see it right away, in their language (Spanish falls back to Portuguese).
+  // Guests see it right away, in their language (one still missing shows the couple's own words).
   let pub = (await call('/api/gifts')).data.items.find((i) => i.id === item.id);
   assert.equal(pub.title.en, 'Dinner in Oaxaca');
-  assert.equal(pub.title.es, undefined);
+  assert.equal(pub.title.es, 'Jantar em Oaxaca');
+  assert.equal(pub.description.en, 'Mole e mezcal.');
   assert.equal(pub.price, 350.5);
 
   const changed = await call(`/api/admin/catalog/${item.id}`, { method: 'PATCH', auth: true, body: { price: 400, repeatable: true, remove_image: true } });
@@ -386,6 +387,80 @@ test('the couple edits the gift list: add with a photo, change, reorder, remove'
   assert.equal((await call(`/api/admin/catalog/${item.id}`, { method: 'DELETE', auth: true })).status, 204);
   assert.equal((await call('/api/pix', { method: 'POST', body: { items: [{ id: item.id, qty: 1 }] } })).status, 400);
   assert.equal((await call('/api/admin/catalog', { auth: true })).data.length, before.length);
+});
+
+test('a gift can be written in Spanish or English, and is shown in each guest\'s language', async () => {
+  const add = (body) => call('/api/admin/catalog', { method: 'POST', auth: true, body: { price: 100, ...body } });
+  const shown = async (id) => (await call('/api/gifts')).data.items.find((i) => i.id === id);
+  // Saved while the translator was out of reach: everyone reads the Spanish, the couple's panel too.
+  const comal = await add({ lang: 'es', title: { es: 'Comal para tortillas' }, description: { es: 'Para los domingos.' } });
+  assert.equal(comal.status, 201);
+  assert.equal(comal.data.lang, 'es');
+  assert.equal(comal.data.title, 'Comal para tortillas');
+  assert.match(comal.data.id, /^comal-para-tortillas-/);
+  assert.deepEqual((await shown(comal.data.id)).title, { pt: 'Comal para tortillas', en: 'Comal para tortillas', es: 'Comal para tortillas' });
+  // The text in the language it was written in is the one that can't be missing.
+  assert.equal((await add({ lang: 'es', title: { pt: 'Chapa' } })).status, 400);
+  // Translated later.
+  const full = await call(`/api/admin/catalog/${comal.data.id}`, { method: 'PATCH', auth: true, body: { lang: 'es', title: { es: 'Comal para tortillas', pt: 'Chapa para tortilhas', en: 'Tortilla griddle' } } });
+  assert.equal(full.data.title, 'Chapa para tortilhas');
+  assert.deepEqual((await shown(comal.data.id)).title, { pt: 'Chapa para tortilhas', en: 'Tortilla griddle', es: 'Comal para tortillas' });
+  // Changing something else leaves the language alone.
+  assert.equal((await call(`/api/admin/catalog/${comal.data.id}`, { method: 'PATCH', auth: true, body: { price: 120 } })).data.lang, 'es');
+  await call(`/api/admin/catalog/${comal.data.id}`, { method: 'DELETE', auth: true });
+});
+
+test('the panel finds the language of a gift and fills in the other two', async () => {
+  await import('../public/gift-translate.js');
+  const { complete, missing } = globalThis.GiftTranslate;
+  let asked = [];
+  let down = false;
+  const service = (found) => async (url) => {
+    const q = new URL(url).searchParams;
+    const [from, to] = q.get('langpair').split('|');
+    asked.push(`${from}>${to}`);
+    if (down) return { json: async () => ({ responseStatus: 429, responseData: { translatedText: 'MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.' } }) };
+    if (from === 'Autodetect' && found === to) return { json: async () => ({ responseStatus: '403', responseData: { translatedText: 'PLEASE SELECT TWO DISTINCT LANGUAGES' } }) };
+    return { json: async () => ({ responseStatus: 200, responseData: { translatedText: 'someone&#39;s old text', detectedLanguage: found }, matches: [{ 'created-by': 'MateCat', translation: 'wrong' }, { 'created-by': 'MT!', translation: `${q.get('q').toLowerCase()} [${to}] &amp; co` }] }) };
+  };
+
+  // Written in Spanish: found out, and translated into the other two.
+  const es = await complete({ title: ' Comal ', description: 'Para los domingos.', lang: null }, { fetch: service('es') });
+  assert.equal(es.lang, 'es');
+  assert.equal(es.failed, false);
+  assert.deepEqual(es.title, { es: 'Comal', pt: 'Comal [pt-BR] & co', en: 'Comal [en-US] & co' });
+  assert.equal(es.description.pt, 'Para los domingos. [pt-BR] & co.');
+  // The service says "same language" when the text is already in the one asked for.
+  assert.equal((await complete({ title: 'Batedeira', lang: null }, { fetch: service('pt') })).lang, 'pt');
+
+  // Editing: only what changed is translated again, and a correction by hand stays.
+  const was = { lang: 'es', titles: es.title, descriptions: es.description };
+  assert.deepEqual(missing(was), []);
+  asked = [];
+  const same = await complete({ title: 'Comal', description: 'Para los domingos.', lang: null }, { was, typed: { title: { en: 'Griddle' } }, fetch: service('es') });
+  assert.deepEqual(asked, []);
+  assert.deepEqual(same.title, { es: 'Comal', pt: 'Comal [pt-BR] & co', en: 'Griddle' });
+  const changed = await complete({ title: 'Comal grande', description: 'Para los domingos.', lang: 'es' }, { was, fetch: service('es') });
+  assert.deepEqual(asked.sort(), ['es-MX>en-US', 'es-MX>pt-BR']);
+  assert.equal(changed.title.pt, 'Comal grande [pt-BR] & co');
+  assert.equal(changed.description.pt, es.description.pt);
+  // A translation emptied by hand is done again.
+  asked = [];
+  await complete({ title: 'Comal', description: 'Para los domingos.', lang: null }, { was, typed: { title: { pt: '' } }, fetch: service('es') });
+  assert.deepEqual(asked, ['es-MX>pt-BR']);
+
+  // Out of allowance: the text is kept as written and the gift shows up as not translated.
+  down = true;
+  const lost = await complete({ title: 'Molcajete nuevo', lang: null }, { fetch: service('es') });
+  assert.deepEqual(lost, { lang: 'pt', title: { pt: 'Molcajete nuevo' }, description: {}, failed: true });
+  // An old translation of a text that changed doesn't stay behind.
+  assert.deepEqual((await complete({ title: 'Otro', description: '', lang: 'es' }, { was, fetch: service('es') })).title, { es: 'Otro' });
+  down = false;
+  const later = { lang: 'pt', titles: lost.title, descriptions: {} };
+  assert.deepEqual(missing(later), ['en', 'es']);
+  const again = await complete({ title: 'Molcajete nuevo', lang: null }, { was: later, fetch: service('es') });
+  assert.equal(again.lang, 'es');
+  assert.equal(again.title.es, 'Molcajete nuevo');
 });
 
 test('one family can get its own price for a gift', async () => {

@@ -537,6 +537,8 @@ select { appearance: none; padding-right: 36px; background: var(--surface) url("
 .fold .chev { width: 18px; height: 18px; transition: transform var(--mid) var(--ease); }
 .fold[open] .chev { transform: rotate(180deg); }
 .fold__body { display: grid; gap: 16px; padding: 4px 16px 18px; }
+.fold__pair { display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fold__pair[hidden] { display: none; }
 .folds { display: grid; gap: 10px; }
 /* who is in an invite */
 [data-people] { gap: 10px; }
