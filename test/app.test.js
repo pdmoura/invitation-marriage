@@ -221,34 +221,125 @@ test('the couple picks how the invitation opens, for everyone or per guest', asy
   await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
 });
 
-test('a family imported on one line becomes one invite; separate invites can be merged', async () => {
-  const text = 'Família Lima: João, Maria e Pedro; ; 61 98888-7777\nTia Rosa; 1\nTio Beto; 1';
-  const imported = await call('/api/admin/invites/import', { method: 'POST', auth: true, body: { text } });
-  assert.equal(imported.data.created, 3);
-  let list = (await call('/api/admin/invites', { auth: true })).data;
-  const lima = list.find((i) => i.name === 'Família Lima');
+const inviteList = async () => (await call('/api/admin/invites', { auth: true })).data;
+const byName = async (name) => (await inviteList()).find((i) => i.name === name);
+const importList = (text) => call('/api/admin/invites/import', { method: 'POST', auth: true, body: { text } });
+const pick = (invite, name = invite.name, extra = {}) => ({ name, from: invite.id, was: name, phone: invite.people.find((p) => p.name === name).phone, ...extra });
+const removeAll = async (names) => { for (const i of await inviteList()) if (names.includes(i.name)) await call(`/api/admin/invites/${i.id}`, { method: 'DELETE', auth: true }); };
+
+test('a family imported on one line becomes one invite', async () => {
+  const imported = await importList('Família Lima: João, Maria e Pedro; ; 61 98888-7777\nTia Rosa; 1');
+  assert.equal(imported.data.created, 2);
+  const lima = await byName('Família Lima');
   assert.equal(lima.seats, 3);
   assert.deepEqual(lima.guests, ['João', 'Maria', 'Pedro']);
+  assert.deepEqual(lima.people.map((p) => p.name), ['João', 'Maria', 'Pedro']);
   assert.match(lima.link, /\/c\/[a-z0-9]{7}$/);
+  assert.deepEqual((await byName('Tia Rosa')).people, [{ name: 'Tia Rosa', phone: null, seats: 1, lead: true }]);
+  await removeAll(['Família Lima', 'Tia Rosa']);
+});
 
-  // Rosa and Beto turn out to be a couple: one invite, one link.
-  const rosa = list.find((i) => i.name === 'Tia Rosa');
-  const beto = list.find((i) => i.name === 'Tio Beto');
+test('people on the list are grouped into one invite, and whoever receives it keeps their link', async () => {
+  await importList('Ana Reis; 1; 61 98888-0001\nBeto Reis; 1; 61 98888-0002\nCaio Reis; 1\nDora Reis; 1\nEva; 1');
+  const [ana, beto, caio, dora] = await Promise.all(['Ana Reis', 'Beto Reis', 'Caio Reis', 'Dora Reis'].map(byName));
   await call('/api/pix/sent', { method: 'POST', body: { customAmount: 50, txid: 'PRESENTEBEEF0001', invite: beto.token, name: 'Beto' } });
-  assert.equal((await call('/api/admin/invites/merge', { method: 'POST', auth: true, body: { ids: [rosa.id] } })).status, 400);
-  const merged = await call('/api/admin/invites/merge', { method: 'POST', auth: true, body: { ids: [rosa.id, beto.id], name: 'Tia Rosa e Tio Beto' } });
-  assert.equal(merged.data.seats, 2);
-  assert.deepEqual(merged.data.guests, ['Tia Rosa', 'Tio Beto']);
-  assert.equal((await call(`/api/invite/${rosa.token}`)).data.name, 'Tia Rosa e Tio Beto');
-  assert.equal((await call(`/api/invite/${beto.token}`)).status, 404);
+
+  await call(`/api/admin/invites/${caio.id}`, { method: 'PATCH', auth: true, body: { notes: 'Mesa 3' } });
+
+  // Beto leads: his link stays, the other three end, and one more person is written by hand.
+  const made = await call('/api/admin/invites', {
+    method: 'POST', auth: true,
+    body: { name: 'Família Reis', seats: 5, phone: beto.phone, lang: 'pt', people: [pick(ana), pick(beto), pick(caio), pick(dora), { name: 'Lia' }], lead: 1 },
+  });
+  assert.equal(made.status, 200);
+  assert.equal(made.data.id, beto.id);
+  assert.equal((await call(`/api/invite/${beto.token}`)).data.name, 'Família Reis');
+  assert.equal((await call(`/api/invite/${beto.token}`)).data.phone, undefined);
+  for (const gone of [ana, caio, dora]) assert.equal((await call(`/api/invite/${gone.token}`)).status, 404);
+  let family = await byName('Família Reis');
+  assert.equal(family.seats, 5);
+  assert.equal(family.notes, 'Mesa 3');
+  assert.equal(family.phone, '5561988880002');
+  assert.deepEqual(family.people.map((p) => [p.name, p.phone, p.lead]), [
+    ['Ana Reis', '5561988880001', false], ['Beto Reis', '5561988880002', true], ['Caio Reis', null, false], ['Dora Reis', null, false], ['Lia', null, false],
+  ]);
   const gifts = (await call('/api/admin/gifts', { auth: true })).data;
-  assert.equal(gifts.find((g) => g.reference === 'PRESENTEBEEF0001').invite_id, rosa.id);
+  assert.equal(gifts.find((g) => g.reference === 'PRESENTEBEEF0001').invite_id, beto.id);
 
-  // Who is in an invite can be edited.
-  const edited = await call(`/api/admin/invites/${lima.id}`, { method: 'PATCH', auth: true, body: { guests: 'João, Maria, Pedro e Lia' } });
-  assert.deepEqual(edited.data.guests, ['João', 'Maria', 'Pedro', 'Lia']);
+  // Ana moves to another invite: she takes her number, and the family goes on without her.
+  const eva = await byName('Eva');
+  const moved = await call(`/api/admin/invites/${eva.id}`, {
+    method: 'PATCH', auth: true, body: { name: 'Eva e Ana', seats: 2, phone: '', people: [{ name: 'Eva' }, pick(family, 'Ana Reis', { name: 'Ana' })], lead: 0 },
+  });
+  assert.deepEqual(moved.data.people.map((p) => [p.name, p.phone]), [['Eva', null], ['Ana', '5561988880001']]);
+  family = await byName('Família Reis');
+  assert.deepEqual(family.guests, ['Beto Reis', 'Caio Reis', 'Dora Reis', 'Lia']);
+  assert.equal(family.seats, 4);
+  assert.equal(family.phone, '5561988880002');
+  assert.equal(family.people.find((p) => p.lead).name, 'Beto Reis');
 
-  for (const id of [lima.id, rosa.id]) await call(`/api/admin/invites/${id}`, { method: 'DELETE', auth: true });
+  // Taken out of the family, Dora stays on the list with an invite of her own; Lia is off it.
+  await call(`/api/invite/${beto.token}/rsvp`, { method: 'POST', body: { attending: 'yes' } });
+  const smaller = await call(`/api/admin/invites/${family.id}`, {
+    method: 'PATCH', auth: true, body: { seats: 2, people: [{ name: 'Beto Reis', phone: family.phone }, { name: 'Caio Reis' }], lead: 0, apart: [{ name: 'Dora Reis' }] },
+  });
+  assert.equal(smaller.data.confirmed_count, 2);
+  const alone = await byName('Dora Reis');
+  assert.notEqual(alone.token, dora.token);
+  assert.deepEqual([alone.seats, alone.status, alone.confirmed_count], [1, 'yes', 1]);
+  assert.equal(await byName('Lia'), undefined);
+
+  // The one who received it leaves a couple: the other one is what remains, under their own name.
+  const target = await byName('Dora Reis');
+  await call(`/api/admin/invites/${target.id}`, { method: 'PATCH', auth: true, body: { name: 'Dora e Beto', seats: 2, people: [{ name: 'Dora Reis' }, pick(await byName('Família Reis'), 'Beto Reis')], lead: 0 } });
+  const rest = await byName('Caio Reis');
+  assert.deepEqual([rest.id, rest.seats, rest.phone, rest.guest_names, rest.confirmed_count], [family.id, 1, null, null, 1]);
+  await removeAll(['Eva e Ana', 'Dora e Beto', 'Caio Reis']);
+});
+
+test('a number from abroad keeps its country code, alone or in a family', async () => {
+  await importList('John Doe; 1; +1 (305) 555-0101; en\nZeca; 1; 61 98888-0009');
+  const john = await byName('John Doe');
+  assert.equal(john.phone, '13055550101');
+  const saved = await call(`/api/admin/invites/${john.id}`, {
+    method: 'PATCH', auth: true, body: { name: 'John e Zeca', seats: 2, phone: '(61) 98888-0009', people: [{ name: 'John Doe', phone: '+13055550101' }, pick(await byName('Zeca'))], lead: 1 },
+  });
+  assert.deepEqual(saved.data.people.map((p) => p.phone), ['13055550101', '5561988880009']);
+  await removeAll(['John e Zeca']);
+});
+
+test('grouping refuses what no longer matches the list, and writes nothing', async () => {
+  await importList('Gil; 1\nHugo; 1\nJoana e família; 4\nRui & Tina; 2');
+  const [gil, hugo, joana, couple] = await Promise.all(['Gil', 'Hugo', 'Joana e família', 'Rui & Tina'].map(byName));
+  const post = (body) => call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'X', seats: 2, ...body } });
+  assert.equal((await post({ people: [pick(gil), { name: 'Hugo', from: hugo.id, was: 'Outro' }] })).status, 400);
+  assert.equal((await post({ people: [pick(gil), { name: 'Hugo', from: 'nope' }] })).status, 400);
+  assert.equal((await post({ people: [pick(gil), { name: '  ' }] })).status, 400);
+  assert.equal((await post({ people: 'Gil' })).status, 400);
+  assert.equal((await post({ seats: 31, people: [pick(gil), pick(hugo)] })).status, 400);
+  assert.equal((await call(`/api/admin/invites/${gil.id}`, { method: 'PATCH', auth: true, body: { people: [], apart: [{ name: 'Gil' }] } })).status, 400);
+  assert.deepEqual((await inviteList()).filter((i) => ['Gil', 'Hugo', 'X'].includes(i.name)).map((i) => i.name).sort(), ['Gil', 'Hugo']);
+
+  // Without names written down: a couple is two people, "e família" stays one entry for its 4 seats.
+  assert.deepEqual(couple.people.map((p) => p.name), ['Rui', 'Tina']);
+  assert.deepEqual(joana.people.map((p) => [p.name, p.seats]), [['Joana e família', 4]]);
+  // Only Rui goes: the couple's invite is Tina's now.
+  await call(`/api/admin/invites/${gil.id}`, { method: 'PATCH', auth: true, body: { name: 'Gil e Rui', seats: 2, people: [{ name: 'Gil' }, pick(couple, 'Rui')], lead: 0 } });
+  assert.deepEqual([(await byName('Tina')).id, (await byName('Tina')).seats], [couple.id, 1]);
+
+  // Five seats and only one name: that person leaves and the other four stay, unless the whole invite is joined.
+  await call(`/api/admin/invites/${joana.id}`, { method: 'PATCH', auth: true, body: { seats: 5, people: [{ name: 'Bento' }] } });
+  let big = await byName('Joana e família');
+  await call(`/api/admin/invites/${hugo.id}`, { method: 'PATCH', auth: true, body: { name: 'Hugo e Bento', seats: 2, people: [{ name: 'Hugo' }, pick(big, 'Bento')], lead: 0 } });
+  big = await byName('Joana e família');
+  assert.deepEqual([big.seats, big.guest_names], [4, null]);
+  await call(`/api/admin/invites/${joana.id}`, { method: 'PATCH', auth: true, body: { people: [{ name: 'Luísa' }] } });
+  const tina = await byName('Tina');
+  big = await byName('Joana e família');
+  const joined = await post({ name: 'Todos', seats: 5, whole: [big.id, tina.id], people: [pick(tina), pick(big, 'Luísa')], lead: 0 });
+  assert.equal(joined.data.id, tina.id);
+  assert.equal(await byName('Joana e família'), undefined);
+  await removeAll(['Gil e Rui', 'Hugo e Bento', 'Todos']);
 });
 
 test('the couple edits the gift list: add with a photo, change, reorder, remove', async () => {

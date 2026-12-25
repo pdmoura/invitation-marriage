@@ -18,6 +18,7 @@
   const people = (n) => `${n} ${Number(n) === 1 ? 'pessoa' : 'pessoas'}`;
   const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const phoneFmt = (digits) => {
+    if (!digits) return '';
     const m = String(digits).match(/^55(\d{2})(\d{4,5})(\d{4})$/);
     return m ? `(${m[1]}) ${m[2]}-${m[3]}` : `+${digits}`;
   };
@@ -265,6 +266,7 @@
   let filter = 'all';
   let search = '';
   let sort = 'recent';
+  let group = 'all';
   let selecting = false;
   const selected = new Set(); // invite ids ticked to be merged
   const joinNames = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list[list.length - 1]}` : list[0] || '');
@@ -346,6 +348,7 @@
     answer: (a, b) => String(b.responded_at || '').localeCompare(String(a.responded_at || '')),
     seats: (a, b) => b.seats - a.seats,
   };
+  const GROUPS = { all: () => true, family: (i) => i.seats > 1, single: (i) => i.seats === 1 };
   const plain = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   function toggleSelect(inv) {
@@ -358,13 +361,15 @@
     const q = plain(search);
     const digits = search.replace(/\D/g, '');
     const rows = invites
-      .filter((inv) => FILTERS[filter](inv) && (!q || [inv.name, inv.notes, inv.guest_names].some((v) => plain(v).includes(q)) || (digits.length > 2 && String(inv.phone || '').includes(digits))))
+      .filter((inv) => FILTERS[filter](inv) && GROUPS[group](inv) && (!q || [inv.name, inv.notes, inv.guest_names].some((v) => plain(v).includes(q)) || (digits.length > 2 && String(inv.phone || '').includes(digits))))
       .sort(SORTS[sort]);
     const list = $('[data-invite-rows]');
     list.classList.toggle('is-selecting', selecting);
     list.replaceChildren(...rows.map((inv) => {
       const open = () => (selecting ? toggleSelect(inv) : editInvite(inv));
+      const lead = inv.people.length > 1 && inv.people.find((p) => p.lead);
       const extra = [
+        lead ? h('span', {}, icon('send'), `${lead.name} recebe`) : null,
         MONEY[inv.currency]?.tag ? h('span', {}, icon('circle-dollar-sign'), MONEY[inv.currency].tag) : null,
         inv.letter_text ? h('span', {}, icon('sticky-note'), 'Carta própria') : null,
         inv.special_prices ? h('span', {}, icon('tag'), plural(inv.special_prices, 'preço próprio', 'preços próprios')) : null,
@@ -376,7 +381,7 @@
       },
       h('button', { className: 'inv__who', type: 'button', onclick: open, 'aria-pressed': selecting ? String(selected.has(inv.id)) : null },
         avatar(inv.name),
-        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: [joinNames(inv.guests || []), inv.notes].filter(Boolean).join(' · ') || (inv.phone ? phoneFmt(inv.phone) : '') }),
+        h('span', { className: 'who__text' }, h('b', { textContent: inv.name }), h('small', { textContent: [inv.guests.length > 1 ? joinNames(inv.guests) : '', inv.notes].filter(Boolean).join(' · ') || (inv.phone ? phoneFmt(inv.phone) : '') }),
           extra.length ? h('span', { className: 'inv__extra' }, extra) : null)),
       h('span', { className: 'inv__status' }, statusPill(inv)),
       h('div', { className: 'inv__info' },
@@ -396,7 +401,7 @@
     $('.inv-head').classList.toggle('sr-only', !rows.length);
     $('[data-invite-empty]').hidden = rows.length > 0;
     $('[data-invite-empty-title]').textContent = invites.length ? 'Nada encontrado' : 'Nenhum convite ainda';
-    $('[data-invite-empty-text]').textContent = invites.length ? 'Nenhum convite combina com esta busca.' : 'Importe a planilha de convidados ou crie o primeiro convite.';
+    $('[data-invite-empty-text]').textContent = invites.length ? 'Nenhum convite combina com a busca e os filtros.' : 'Importe a planilha de convidados ou crie o primeiro convite.';
     $('[data-empty-import]').hidden = invites.length > 0;
     $('[data-empty-clear]').hidden = !invites.length;
     $('[data-invites-sub]').textContent = `${plural(invites.length, 'convite', 'convites')} para ${people(sum(invites, (i) => i.seats))}`;
@@ -414,8 +419,9 @@
   }
   $$('[data-invite-filters] [data-filter]').forEach((c) => c.addEventListener('click', () => setFilter(c.dataset.filter)));
   $('[data-invite-search]').addEventListener('input', (e) => { search = e.target.value; renderInvites(); });
+  $('[data-invite-group]').addEventListener('change', (e) => { group = e.target.value; renderInvites(); });
   $('[data-invite-sort]').addEventListener('change', (e) => { sort = e.target.value; renderInvites(); });
-  $('[data-empty-clear]').addEventListener('click', () => { search = ''; $('[data-invite-search]').value = ''; setFilter('all'); });
+  $('[data-empty-clear]').addEventListener('click', () => { search = ''; group = 'all'; $('[data-invite-group]').value = 'all'; $('[data-invite-search]').value = ''; setFilter('all'); });
   $('[data-empty-import]').addEventListener('click', () => openImport());
 
   function setSelecting(on) {
@@ -488,18 +494,278 @@
       : [h('li', { className: 'people__empty' }, h('p', { textContent: 'As respostas e os presentes aparecem aqui.' }))]));
   }
 
+  /* ---------- who is in an invite: people picked from the list or written by hand, and who receives it ---------- */
+  const lastName = (name) => { const w = name.trim().split(/\s+/); return w.length > 1 ? w[w.length - 1] : ''; };
+  // "Família Silva", "Ana e Paulo", "Ana e família": what the guest reads, until the couple writes their own.
+  function inviteName(names, lead, lang) {
+    if (names.length < 2) return names[0] || '';
+    const surnames = names.map(lastName).filter(Boolean);
+    const last = surnames[0];
+    if (surnames.length > 1 && lastName(lead) && surnames.every((n) => plain(n) === plain(last))) return { pt: `Família ${last}`, en: `${last} family`, es: `Familia ${last}` }[lang];
+    const and = { pt: 'e', en: 'and', es: 'y' }[lang];
+    return names.length === 2 ? names.join(` ${and} `) : `${lead} ${and} ${{ pt: 'família', en: 'family', es: 'familia' }[lang]}`;
+  }
+
+  // One per form. `changed(invite)` runs after each change (with the invite of the first person picked).
+  function peopleEditor(root, form, changed) {
+    const f = form.elements;
+    const stepper = f.seats;
+    let inv = null; // the invite being edited, or null for a new one
+    let rows = []; // { name, phone, seats, own, from, was }
+    let out = []; // people of this invite taken out of it
+    let stay = true; // they stay on the list, with an invite of their own
+    let lead = null;
+    let whole = []; // invites being joined as they are
+    let autoName = null; // the name we last suggested: only that one is replaced
+    let autoSeats = false;
+    let places = 1; // the seats, which reach 0 while everybody is being changed (the field stops at 1)
+    let statusBefore = null; // the answer before someone with another answer came in
+
+    const hidden = h('input', { type: 'hidden', name: 'people' });
+    const list = h('ul', { className: 'members' });
+    const blank = h('p', { className: 'members__blank' });
+    const gone = h('div', { className: 'members__gone', hidden: true });
+    const note = h('p', { className: 'tip', hidden: true, role: 'status' });
+    const add = h('button', { className: 'btn members__add', type: 'button', onclick: () => pickPeople(rows, inv, take) }, icon('user-plus'), 'Escolher da lista de convidados');
+    root.append(h('span', { textContent: 'Quem está neste convite' }), list, blank, gone, add, note, hidden);
+
+    const source = (id) => invites.find((i) => i.id === id);
+    const taken = (id) => rows.filter((r) => r.from === id);
+    const isWhole = (i) => whole.includes(i.id) && taken(i.id).length === i.people.length;
+    // An invite with nobody left in it ends (the server does the same sum).
+    const ends = (i) => isWhole(i) || (taken(i.id).length === i.people.length && i.seats <= sum(taken(i.id), (r) => r.seats));
+    const sources = () => [...new Set(rows.map((r) => r.from).filter(Boolean))].map(source).filter(Boolean);
+    const setSeats = (n) => { places = n; stepper.value = Math.min(30, Math.max(1, n)); };
+    const setLead = (row) => {
+      if (row === lead) return;
+      if (lead) lead.phone = f.phone.value; // the number typed belongs to who was receiving
+      const typed = !lead && f.phone.value;
+      lead = row || null;
+      f.phone.value = lead?.phone || typed || '';
+    };
+
+    function suggest() {
+      if (f.name.value.trim() && f.name.value !== autoName) return;
+      if (!rows.length) { if (!inv) { f.name.value = ''; autoName = null; } return; }
+      autoName = inviteName(rows.map((r) => r.name.trim()).filter(Boolean), lead?.name.trim(), f.lang.value);
+      f.name.value = autoName;
+    }
+    // Joining someone who answered differently: nobody can be confirmed without having said so.
+    function settleStatus() {
+      if (!inv) return;
+      const mixed = sources().some((i) => i.status !== (statusBefore ?? f.status.value));
+      if (mixed && statusBefore === null) { statusBefore = f.status.value; f.status.value = 'pending'; }
+      if (!mixed && statusBefore !== null) { f.status.value = statusBefore; statusBefore = null; }
+    }
+
+    function describe() {
+      const lines = [];
+      const all = sources();
+      const ending = all.filter(ends);
+      const keep = !inv && lead?.from ? ending.find((i) => i.id === lead.from) : null;
+      const lost = ending.filter((i) => i !== keep);
+      if (rows.length > 1 && lead) lines.push(`Vocês mandam um link só, para ${lead.name}, que responde por todos.`);
+      for (const i of all.filter((x) => !ends(x))) lines.push(`${joinNames(taken(i.id).map((r) => r.was))} sai${taken(i.id).length > 1 ? 'em' : ''} do convite ${i.name}.`);
+      const opened = lost.filter((i) => i.opened_at);
+      if (keep?.opened_at && all.length > 1) lines.push(`O link que ${keep.name} já abriu continua valendo.`);
+      if (opened.length) lines.push(`${joinNames(opened.map((i) => i.name))} já abri${opened.length > 1 ? 'ram os links antigos, que param' : 'u o link antigo, que para'} de funcionar.`);
+      else if (lost.length) lines.push(lost.length > 1 ? `Os convites separados de ${joinNames(lost.map((i) => i.name))} deixam de existir.` : `O convite separado de ${lost[0].name} deixa de existir.`);
+      const answers = new Set(all.map((i) => i.status));
+      const waits = inv ? statusBefore !== null
+        : [...answers].some((s) => s !== 'pending') && (answers.size > 1 || rows.some((r) => !r.from));
+      if (waits) lines.push('Como nem todos deram a mesma resposta, o convite volta para Aguardando.');
+      note.hidden = !lines.length;
+      note.className = `tip${opened.length || waits ? ' tip--warn' : ''}`;
+      note.replaceChildren(icon(opened.length || waits ? 'triangle-alert' : 'send'), h('span', { textContent: lines.join(' ') }));
+    }
+
+    function render() {
+      if (!rows.includes(lead)) setLead(rows[0]);
+      list.hidden = !rows.length;
+      list.replaceChildren(...rows.map((r) => {
+        const from = r.from && source(r.from);
+        const sub = [r.seats > 1 ? `vale por ${r.seats}` : '', from && from.people.length > 1 ? `estava em ${from.name}` : '', rows.length > 1 && r === lead ? 'Recebe o convite' : r.phone].filter(Boolean).join(' · ');
+        return h('li', { className: r === lead && rows.length > 1 ? 'is-lead' : '' },
+          h('span', { className: 'avatar', dataset: { tone: tone(r.name) }, 'aria-hidden': 'true', textContent: initials(r.name) }),
+          h('span', { className: 'members__who' },
+            h('input', { value: r.name, maxLength: 80, autocomplete: 'off', 'aria-label': 'Nome da pessoa', oninput: (e) => { r.name = e.target.value; suggest(); describe(); sync(); } }),
+            sub ? h('small', { textContent: sub }) : null),
+          rows.length > 1 ? h('button', { className: 'members__lead', type: 'button', 'aria-pressed': String(r === lead), 'aria-label': `${r.name} recebe o convite`, title: 'Recebe o convite', onclick: () => { setLead(r); update(); $$('.members__lead', list)[rows.indexOf(r)]?.focus(); } }, icon('send'), h('span', { textContent: 'Recebe' })) : null,
+          h('button', { className: 'icon-btn', type: 'button', 'aria-label': `Tirar ${r.name} deste convite`, title: 'Tirar', onclick: () => drop(r) }, icon('x')));
+      }));
+      const unnamed = places - sum(rows, (r) => r.seats);
+      blank.hidden = !(unnamed > 0 && (inv || rows.length));
+      blank.textContent = rows.length ? `Mais ${people(unnamed)} sem nome.` : `${people(unnamed)}, ainda sem nome.`;
+      gone.hidden = !out.length;
+      gone.replaceChildren(...(out.length ? [
+        ...out.map((r) => h('p', {}, h('span', {}, h('b', { textContent: r.name }), ' sai deste convite'), h('button', { className: 'link', type: 'button', onclick: () => { out = out.filter((x) => x !== r); rows.push(r); setSeats(places + 1); update(); } }, 'Desfazer'))),
+        h('label', { className: 'members__stay' }, h('input', { type: 'checkbox', checked: stay, onchange: (e) => { stay = e.target.checked; sync(); } }), h('span', { textContent: out.length > 1 ? 'Continuam na lista, cada um com seu convite' : 'Continua na lista, com um convite separado' })),
+      ] : []));
+      $('[data-phone-of]', form).textContent = rows.length > 1 && lead?.name ? `WhatsApp de ${lead.name}` : 'WhatsApp';
+      const optional = $('[data-phone-of] + em', form);
+      if (optional) optional.hidden = rows.length > 1;
+      describe();
+      sync();
+    }
+    const sync = () => { hidden.value = JSON.stringify([rows.map((r) => [r.name, r.from]), rows.indexOf(lead), out.map((r) => r.name), stay]); };
+    function update(first) { suggest(); render(); changed(first); }
+
+    function take(picked) {
+      const first = !rows.length && picked.find((p) => p.from);
+      for (const p of picked) {
+        const free = places > sum(rows, (r) => r.seats);
+        rows.push({ name: p.name, was: p.name, phone: phoneFmt(p.phone), seats: p.seats || 1, from: p.from || null });
+        // A name written by hand can fill a place that had none.
+        if (autoSeats) setSeats(sum(rows, (r) => r.seats)); else if (p.from || !free) setSeats(places + (p.seats || 1));
+      }
+      if (!rows.includes(lead)) setLead(rows.find((r) => r.phone) || rows[0]);
+      settleStatus();
+      update(first ? source(first.from) : undefined);
+      add.focus();
+    }
+    function drop(r) {
+      rows = rows.filter((x) => x !== r);
+      if (r.own) out.push(r);
+      setSeats(autoSeats ? sum(rows, (x) => x.seats) : places - r.seats);
+      settleStatus();
+      update();
+      add.focus();
+    }
+
+    // The invite's name and its only person are the same thing until someone changes one of them.
+    f.name.addEventListener('input', () => {
+      if (rows.length === 1 && autoName !== null && rows[0].name === autoName && rows[0].own) { rows[0].name = f.name.value; autoName = f.name.value; render(); }
+    });
+    f.phone.addEventListener('input', () => { if (lead) lead.phone = f.phone.value; });
+    form.addEventListener('change', (e) => { if (e.target.name === 'lang') { suggest(); changed(); } if (e.target.name === 'status') { statusBefore = null; describe(); } });
+    const typedSeats = () => { autoSeats = false; places = Number(stepper.value) || 1; render(); };
+    stepper.addEventListener('input', typedSeats);
+    stepper.parentElement.addEventListener('click', (e) => { if (e.target.closest('[data-step]')) typedSeats(); });
+
+    return {
+      set(invite, joined = []) {
+        inv = invite;
+        out = [];
+        stay = true;
+        statusBefore = null;
+        whole = joined.map((i) => i.id);
+        // Without names the invite is its own only entry; for several seats that is not a person to list.
+        rows = invite ? invite.people.filter((p) => p.seats === 1).map((p) => ({ ...p, phone: phoneFmt(p.phone), was: p.name, own: true, from: null }))
+          : joined.flatMap((i) => i.people.map((p, n) => ({ name: p.name, was: p.name, phone: phoneFmt(p.phone), from: i.id, seats: p.seats + (n ? 0 : Math.max(0, i.seats - sum(i.people, (x) => x.seats))) })));
+        lead = rows[invite ? Math.max(0, invite.people.findIndex((p) => p.lead)) : 0] || null;
+        if (joined.length) lead = rows.find((r) => r.phone) || lead;
+        if (!invite) f.phone.value = lead?.phone || '';
+        else if (lead && !lead.phone) lead.phone = phoneFmt(invite.phone);
+        autoSeats = !invite;
+        places = Number(stepper.value);
+        if (joined.length) setSeats(sum(joined, (i) => i.seats));
+        autoName = invite ? (rows.length && inviteName(rows.map((r) => r.name), lead.name, invite.lang) === invite.name ? invite.name : null) : '';
+        if (joined.length) { const kept = joined.find((i) => i.id === lead.from); for (const k of ['lang', 'gift_mode', 'currency']) f[k].value = kept[k]; suggest(); }
+        render();
+      },
+      value: () => ({
+        people: rows.map((r) => ({ name: r.name, phone: r === lead ? f.phone.value : r.phone, from: r.from, was: r.was })),
+        lead: Math.max(0, rows.indexOf(lead)),
+        whole: invites.filter(isWhole).map((i) => i.id),
+        ...(inv && { apart: stay ? out.map((r) => ({ name: r.name, phone: r.phone })) : [] }),
+      }),
+    };
+  }
+
+  /* the guest list, person by person: who has no family yet first, then each family */
+  const pickDialog = $('[data-pick]');
+  const pickSearch = $('[data-pick-search]');
+  let pickState = null; // { items, on, fresh, done }
+  function pickPeople(already, inv, done) {
+    const used = new Set(already.filter((r) => r.from).map((r) => `${r.from} ${r.was}`));
+    const items = invites.filter((i) => i.id !== inv?.id).flatMap((i) => i.people.map((p) => ({ ...p, from: i.id, invite: i, key: `${i.id} ${p.name}` }))).filter((p) => !used.has(p.key));
+    items.sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    pickState = { items, on: new Set(), fresh: [], done };
+    pickSearch.value = '';
+    renderPick();
+    openSheet(pickDialog, pickSearch);
+  }
+  function togglePick(p, on = !pickState.on.has(p)) { if (on) pickState.on.add(p); else pickState.on.delete(p); }
+  function writeName() {
+    for (const name of pickSearch.value.split(/,|;/).map((n) => n.trim().slice(0, 80)).filter(Boolean)) { const p = { name, fresh: true }; pickState.fresh.push(p); pickState.on.add(p); }
+    pickSearch.value = '';
+    renderPick();
+    pickSearch.focus();
+  }
+  function pickRow(p) {
+    const i = p.invite;
+    const info = [p.seats > 1 ? `vale por ${p.seats}` : '', p.phone ? phoneFmt(p.phone) : '', i && i.status !== 'pending' ? (i.status === 'yes' ? 'já confirmou' : 'disse que não vai') : ''].filter(Boolean).join(' · ');
+    return h('label', { className: 'pick__row' },
+      h('input', { type: 'checkbox', checked: pickState.on.has(p), onchange: (e) => { togglePick(p, e.target.checked); renderPick(true); } }),
+      h('span', { className: 'who__text' }, h('b', { textContent: p.name }), h('small', { textContent: info })));
+  }
+  function renderPick(keepFocus) {
+    const { items, on, fresh } = pickState;
+    const q = plain(pickSearch.value.trim());
+    const focus = keepFocus && [...$$('input, button', $('[data-pick-list]'))].indexOf(document.activeElement);
+    const top = $('[data-pick-list]').scrollTop;
+    const hit = items.filter((p) => !q || plain(p.name).includes(q) || plain(p.invite.name).includes(q));
+    const alone = hit.filter((p) => p.invite.people.length === 1);
+    const families = [...new Set(hit.filter((p) => p.invite.people.length > 1).map((p) => p.invite))].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    const section = (title, rows, all) => h('section', {}, h('header', {}, h('h3', { textContent: title }), all || null), ...rows);
+    const parts = [];
+    const write = q && !items.some((p) => plain(p.name) === q) && (h('button', { className: 'pick__new', type: 'button', onclick: writeName }, icon('plus'), h('span', {}, 'Adicionar ', h('b', { textContent: pickSearch.value.trim() }), ', que não está na lista')));
+    if (fresh.length) parts.push(section('Novos', fresh.map(pickRow)));
+    if (alone.length) parts.push(section('Sem família', alone.map(pickRow)));
+    for (const i of families) {
+      const members = hit.filter((p) => p.invite === i);
+      const every = members.every((p) => on.has(p));
+      parts.push(section(i.name, members.map(pickRow), members.length > 1 ? h('button', { className: 'link', type: 'button', 'aria-label': `${every ? 'Desmarcar' : 'Marcar'} todos de ${i.name}`, onclick: () => { members.forEach((p) => togglePick(p, !every)); renderPick(true); } }, every ? 'Desmarcar todos' : 'Marcar todos') : null));
+    }
+    if (write) parts.push(write);
+    if (!parts.length) parts.push(h('p', { className: 'pick__none', textContent: 'Não há mais ninguém na lista. Escreva um nome acima para adicionar.' }));
+    $('[data-pick-list]').replaceChildren(...parts);
+    if (keepFocus) { $('[data-pick-list]').scrollTop = top; $$('input, button', $('[data-pick-list]'))[focus]?.focus({ preventScroll: true }); }
+    $('[data-pick-yes]').disabled = !on.size;
+    $('[data-pick-yes]').textContent = on.size ? `Adicionar ${people(on.size)}` : 'Adicionar';
+  }
+  pickSearch.addEventListener('input', () => renderPick());
+  pickSearch.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    // One match is who they mean; a new name only when nobody on the list has it.
+    const q = plain(pickSearch.value.trim());
+    if (!q) return;
+    const found = pickState.items.filter((p) => plain(p.name).includes(q) || plain(p.invite.name).includes(q));
+    const only = found.length === 1 ? found[0] : found.find((p) => plain(p.name) === q);
+    if (only) { togglePick(only, true); pickSearch.value = ''; renderPick(); } else if (!found.length) writeName();
+  });
+  $('[data-pick-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!pickState.on.size) return;
+    pickDialog.close();
+    pickState.done([...pickState.on]);
+  });
+
   /* ---------- new invite ---------- */
   const addDialog = $('[data-add-dialog]');
   const addForm = $('[data-add-invite]');
-  $$('[data-open-add]').forEach((b) => b.addEventListener('click', () => {
+  const addPeople = peopleEditor($('[data-people="add"]'), addForm, (first) => {
+    // Someone from the list brings the language and gifts their invite already had.
+    if (first && !optionsTouched) for (const k of ['lang', 'gift_mode', 'currency']) addForm.elements[k].value = first[k] || addForm.elements[k].value;
+  });
+  // `joined`: whole invites that become one ("Juntar família").
+  function openAdd(joined = []) {
     addForm.reset();
+    optionsTouched = false;
     currencyPicked = false;
     $('[data-add-error]').textContent = '';
-    openSheet(addDialog, addForm.elements.name);
-  }));
+    $('[data-add-title]').textContent = joined.length ? 'Juntar família' : 'Novo convite';
+    $('[data-add-save]').textContent = joined.length ? 'Juntar em um convite' : 'Criar convite';
+    addPeople.set(null, joined);
+    openSheet(addDialog);
+  }
+  $$('[data-open-add]').forEach((b) => b.addEventListener('click', () => openAdd()));
   // Each language starts in its own currency, until the couple picks one.
   let currencyPicked = false;
+  let optionsTouched = false;
   addForm.addEventListener('change', (e) => {
+    if (['lang', 'gift_mode', 'currency'].includes(e.target.name)) optionsTouched = true;
     if (e.target.name === 'currency') currencyPicked = true;
     if (e.target.name === 'lang' && !currencyPicked) addForm.elements.currency.value = LANG_MONEY[e.target.value];
   });
@@ -510,14 +776,15 @@
       try {
         const inv = await api('/api/admin/invites', {
           method: 'POST',
-          body: { name: f.name.value, guests: f.guests.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value, currency: f.currency.value },
+          body: { ...addPeople.value(), name: f.name.value, seats: f.seats.value, phone: f.phone.value, lang: f.lang.value, gift_mode: f.gift_mode.value, currency: f.currency.value },
         });
         await refresh();
         addDialog.close();
-        toast('Convite criado. Agora é só enviar.');
+        if (selecting) setSelecting(false);
+        toast(inv.people.length > 1 ? `${inv.name}: um convite para ${people(inv.seats)}` : 'Convite criado. Agora é só enviar.');
         const made = invites.find((i) => i.id === inv.id);
         if (made) editInvite(made); // its link and the WhatsApp button are right there
-      } catch (err) { $('[data-add-error]').textContent = err.message; }
+      } catch (err) { $('[data-add-error]').textContent = err.message; $('[data-add-error]').scrollIntoView({ block: 'nearest' }); }
     });
   });
 
@@ -669,6 +936,7 @@
     $('[data-edit-wa]').href = waLink(inv, nudge ? reminderMessage(inv) : inviteMessage(inv));
     $('[data-edit-wa] span').textContent = nudge ? 'Lembrar' : 'Enviar convite';
   }
+  const editPeople = peopleEditor($('[data-people="edit"]'), editForm, () => { renderShare(); paintOwnShare(); });
   function editInvite(inv) {
     editing = inv;
     const f = editForm.elements;
@@ -683,7 +951,6 @@
     ownPrices = { BRL: {}, USD: {}, MXN: {} };
     f.opening.value = inv.opening || '';
     f.status.value = inv.status;
-    f.guests.value = joinNames(inv.guests || []);
     $('[data-edit-error]').textContent = '';
     $('[data-edit-title]').textContent = inv.name;
     $('[data-edit-sub]').textContent = activity(inv);
@@ -702,6 +969,7 @@
     f.letter_text.value = inv.letter_text || '';
     $('[data-own-letter]').open = Boolean(inv.letter_text);
     $('[data-letter-see]').href = `/?preview=${inv.token}#historia`;
+    editPeople.set(inv);
     renderOwnLetter();
     renderOwnShare();
     renderShare();
@@ -808,7 +1076,7 @@
       try {
         await api(`/api/admin/invites/${editing.id}`, {
           method: 'PATCH',
-          body: Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'guests', 'share_title', 'share_text', 'letter_title', 'letter_text'].map((k) => [k, k.startsWith('letter_') && f.letter_own.value !== 'own' ? '' : f[k].value])),
+          body: Object.assign(editPeople.value(), Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'share_title', 'share_text', 'letter_title', 'letter_text'].map((k) => [k, k.startsWith('letter_') && f.letter_own.value !== 'own' ? '' : f[k].value]))),
         });
         const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
         if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
@@ -830,35 +1098,9 @@
     } catch (err) { $('[data-edit-error]').textContent = err.message; }
   });
 
-  /* ---------- merge: several invites become one (one link for the whole family) ---------- */
-  const mergeDialog = $('[data-merge-dialog]');
-  const mergeForm = $('[data-merge-form]');
-  const picked = () => invites.filter((i) => selected.has(i.id));
+  /* ---------- several invites become one: everyone in them, in the new-invite sheet ---------- */
   $('[data-merge-clear]').addEventListener('click', () => setSelecting(false));
-  $('[data-merge-open]').addEventListener('click', () => {
-    const list = picked();
-    if (list.length < 2) return;
-    const names = list.flatMap((i) => (i.guests?.length ? i.guests : [i.name]));
-    $('[data-merge-who]').textContent = `${joinNames(names)}. ${people(sum(list, (i) => i.seats))} ao todo.`;
-    mergeForm.elements.name.value = list.length === 2 ? joinNames(list.map((i) => i.name)) : list[0].name;
-    const sent = list.slice(1).filter((i) => i.opened_at);
-    $('[data-merge-note]').textContent = `Fica valendo o link de ${list[0].name}.`
-      + (sent.length ? ` ${joinNames(sent.map((i) => i.name))} já ${sent.length === 1 ? 'abriu o link antigo, que deixa' : 'abriram os links antigos, que deixam'} de funcionar.` : ' Os outros deixam de funcionar.');
-    $('[data-merge-error]').textContent = '';
-    openSheet(mergeDialog);
-  });
-  mergeForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    busy(e.submitter, async () => {
-      try {
-        const out = await api('/api/admin/invites/merge', { method: 'POST', body: { ids: picked().map((i) => i.id), name: mergeForm.elements.name.value } });
-        mergeDialog.close();
-        toast(`${out.name}: um convite para ${people(out.seats)}`);
-        await refresh();
-        setSelecting(false);
-      } catch (err) { $('[data-merge-error]').textContent = err.message; }
-    });
-  });
+  $('[data-merge-open]').addEventListener('click', () => openAdd(invites.filter((i) => selected.has(i.id))));
 
   /* ---------------- received gifts ---------------- */
   const METHOD = { pix: { label: 'Pix', icon: 'pix', tone: 'pix' }, card: { label: 'Cartão', icon: 'credit-card', tone: '' }, manual: { label: 'Fora do site', icon: 'banknote', tone: 'yes' } };
@@ -1067,7 +1309,7 @@
   }
 
   /* ---------------- the site: texts, photos, order, music, details ---------------- */
-  /* icons: reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
+  /* icons: triangle-alert reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
   const TEXT_GROUPS = [
     ['Abertura do convite', 'mail-open', [
       ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita'],
