@@ -14,6 +14,7 @@
   <script src="/i18n.js"></script>
   <script src="/conceitos/colors.js"></script>
   <script src="/admin-import.js" defer></script>
+  <script src="/gift-translate.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body>
@@ -219,13 +220,16 @@
               <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
               <input type="search" placeholder="Buscar nome ou telefone" data-invite-search>
             </label>
+            <label class="select-inline"><span class="sr-only">Mostrar famílias ou pessoas sozinhas</span>
+              <select data-invite-group><option value="all">Todo mundo</option><option value="family">Só famílias</option><option value="single">Sem família</option></select>
+            </label>
             <label class="select-inline"><span class="sr-only">Ordenar por</span>
               <select data-invite-sort><option value="recent">Mais recentes</option><option value="name">Nome, A a Z</option><option value="answer">Última resposta</option><option value="seats">Mais pessoas</option></select>
             </label>
             <button class="btn btn--tool" type="button" data-select-toggle aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Juntar família</span></button>
             <a class="btn btn--tool" href="/api/admin/invites.csv"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Baixar CSV</span></a>
           </div>
-          <p class="tip" data-select-hint hidden><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Toque nos convites da mesma família. Eles viram um convite só, com um link para todos.</span></p>
+          <p class="tip" data-select-hint hidden><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg><span>Toque em quem é da mesma família. Depois vocês escolhem quem recebe o convite por todos.</span></p>
 
           <div class="inv-head" aria-hidden="true"><span>Convite</span><span>Resposta</span><span>Pessoas</span><span>Idioma e presentes</span><span>Atividade</span><span></span></div>
           <ul class="invs" data-invite-rows><li class="skel"></li><li class="skel"></li><li class="skel"></li><li class="skel"></li></ul>
@@ -256,6 +260,11 @@
           <label class="input-group"><i>MXN $1 = R$</i><input name="rate-mxn" inputmode="decimal" autocomplete="off" aria-label="Quantos reais vale um peso mexicano" data-rate="MXN"></label>
           <button class="btn" data-rate-save disabled>Salvar</button>
         </form>
+        <div class="card rate translate" data-translate-bar hidden>
+          <span class="ico ico--pending"><svg class="i" aria-hidden="true"><use href="#i-languages"/></svg></span>
+          <div><b data-translate-title></b><p>Até lá, os convidados leem no idioma em que vocês escreveram.</p></div>
+          <button class="btn btn--primary" type="button" data-translate-all>Traduzir agora</button>
+        </div>
         <ul class="goods" data-catalog><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li><li class="skel skel--card"></li></ul>
         <div class="card empty" data-catalog-empty hidden>
           <span class="empty__icon"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg></span>
@@ -463,13 +472,13 @@
   <!-- NEW INVITE -->
   <dialog class="sheet" data-add-dialog aria-labelledby="t-add">
     <form method="dialog" data-add-invite>
-      <header class="sheet__head"><h2 id="t-add">Novo convite</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <header class="sheet__head"><h2 id="t-add" data-add-title>Novo convite</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
       <div class="sheet__body">
+        <div class="field" data-people="add"></div>
         <label class="field"><span>Nome no convite</span><input name="name" required maxlength="120" placeholder="Joana e família" autocomplete="off"></label>
-        <label class="field"><span>Quem vem <em>opcional</em></span><input name="guests" placeholder="Joana, Marcos e Lia" autocomplete="off"></label>
         <div class="grid-2">
           <div class="field"><label for="add-seats">Pessoas</label><span class="stepper"><button type="button" data-step="-1" aria-label="Menos uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="add-seats" name="seats" type="number" min="1" max="30" value="2" required inputmode="numeric"><button type="button" data-step="1" aria-label="Mais uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
-          <label class="field"><span>WhatsApp <em>opcional</em></span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
+          <label class="field"><span><span data-phone-of>WhatsApp</span> <em>opcional</em></span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
         </div>
         <fieldset class="choice"><legend>Idioma do convite</legend><div>
           <label><input type="radio" name="lang" value="pt" checked><span>Português</span></label>
@@ -487,7 +496,7 @@
         </div></fieldset>
         <p class="form-error" data-add-error role="alert"></p>
       </div>
-      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Criar convite</button></footer>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save" data-add-save>Criar convite</button></footer>
     </form>
   </dialog>
 
@@ -514,11 +523,11 @@
           <label><input type="radio" name="status" value="no"><span><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Não vai</span></label>
         </div></fieldset>
 
+        <div class="field" data-people="edit"></div>
         <label class="field"><span>Nome no convite</span><input name="name" required maxlength="120" autocomplete="off"></label>
-        <label class="field"><span>Quem está neste convite</span><textarea name="guests" rows="2" placeholder="João, Maria e Pedro"></textarea><small>Só vocês veem. O convidado vê o nome do convite.</small></label>
         <div class="grid-2">
           <div class="field"><label for="edit-seats">Pessoas</label><span class="stepper"><button type="button" data-step="-1" aria-label="Menos uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><input id="edit-seats" name="seats" type="number" min="1" max="30" required inputmode="numeric"><button type="button" data-step="1" aria-label="Mais uma pessoa"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
-          <label class="field"><span>WhatsApp</span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
+          <label class="field"><span data-phone-of>WhatsApp</span><input name="phone" type="tel" inputmode="tel" placeholder="61 99999-0000" autocomplete="off"></label>
         </div>
         <fieldset class="choice"><legend>Idioma do convite</legend><div>
           <label><input type="radio" name="lang" value="pt"><span>Português</span></label>
@@ -626,8 +635,9 @@
           </label>
           <button class="btn btn--sm btn--danger" type="button" data-item-remove-photo hidden><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Tirar foto</button>
         </div>
-        <label class="field"><span>Nome</span><input name="title_pt" required maxlength="80" placeholder="Jantar romântico em Oaxaca" autocomplete="off"></label>
-        <label class="field"><span>Descrição <em>opcional</em></span><textarea name="desc_pt" rows="2" maxlength="240" placeholder="Uma frase leve sobre o presente"></textarea></label>
+        <label class="field"><span>Nome</span><input name="title" required maxlength="80" placeholder="Jantar romântico em Oaxaca" autocomplete="off"></label>
+        <label class="field"><span>Descrição <em>opcional</em></span><textarea name="desc" rows="2" maxlength="240" placeholder="Uma frase leve sobre o presente"></textarea></label>
+        <p class="tip"><svg class="i" aria-hidden="true"><use href="#i-languages"/></svg><span>Escreva em português, inglês ou espanhol. Ao salvar, o site traduz, e cada convidado lê no idioma do convite.</span></p>
         <label class="field"><span>Preço</span><span class="input-group"><i>R$</i><input name="price" type="number" min="1" max="100000" step="0.01" inputmode="decimal" required></span></label>
         <fieldset class="choice"><legend>Destaque</legend><div>
           <label><input type="radio" name="tag" value="" checked><span>Nenhum</span></label>
@@ -635,14 +645,23 @@
           <label><input type="radio" name="tag" value="cheap"><span>Barato e útil</span></label>
         </div></fieldset>
         <label class="switch"><span><b>Aceitar mais de uma vez</b><small>Bom para presentes em cotas, como passagens.</small></span><input type="checkbox" name="repeatable" role="switch"><i aria-hidden="true"></i></label>
-        <details class="fold">
-          <summary><svg class="i" aria-hidden="true"><use href="#i-languages"/></svg><span>Inglês e espanhol</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <details class="fold" data-item-langs>
+          <summary><svg class="i" aria-hidden="true"><use href="#i-languages"/></svg><span>Idioma e traduções</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="fold__body">
-            <p class="hint">Em branco, aparece o texto em português.</p>
-            <label class="field"><span>Nome em inglês</span><input name="title_en" maxlength="80"></label>
-            <label class="field"><span>Descrição em inglês</span><textarea name="desc_en" rows="2" maxlength="240"></textarea></label>
-            <label class="field"><span>Nome em espanhol</span><input name="title_es" maxlength="80"></label>
-            <label class="field"><span>Descrição em espanhol</span><textarea name="desc_es" rows="2" maxlength="240"></textarea></label>
+            <label class="field"><span>Escrito em</span><select name="lang"><option value="">Descobrir sozinho</option><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></label>
+            <p class="hint" data-item-langs-hint></p>
+            <div class="fold__pair" data-tr="pt" hidden>
+              <label class="field"><span>Nome em português</span><input name="title_pt" maxlength="120" autocomplete="off"></label>
+              <label class="field"><span>Descrição em português</span><textarea name="desc_pt" rows="2" maxlength="360"></textarea></label>
+            </div>
+            <div class="fold__pair" data-tr="en" hidden>
+              <label class="field"><span>Nome em inglês</span><input name="title_en" maxlength="120" autocomplete="off"></label>
+              <label class="field"><span>Descrição em inglês</span><textarea name="desc_en" rows="2" maxlength="360"></textarea></label>
+            </div>
+            <div class="fold__pair" data-tr="es" hidden>
+              <label class="field"><span>Nome em espanhol</span><input name="title_es" maxlength="120" autocomplete="off"></label>
+              <label class="field"><span>Descrição em espanhol</span><textarea name="desc_es" rows="2" maxlength="360"></textarea></label>
+            </div>
           </div>
         </details>
         <p class="form-error" data-item-error role="alert"></p>
@@ -671,17 +690,15 @@
     </form>
   </dialog>
 
-  <!-- MERGE INVITES -->
-  <dialog class="sheet sheet--modal" data-merge-dialog aria-labelledby="t-merge">
-    <form method="dialog" data-merge-form>
-      <header class="sheet__head"><h2 id="t-merge">Juntar convites</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
-      <div class="sheet__body">
-        <p data-merge-who></p>
-        <label class="field"><span>Nome do convite</span><input name="name" required maxlength="120"></label>
-        <p class="tip tip--warn"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span data-merge-note></span></p>
-        <p class="form-error" data-merge-error role="alert"></p>
+  <!-- PICK PEOPLE FROM THE GUEST LIST -->
+  <dialog class="sheet sheet--modal pick" data-pick aria-labelledby="t-pick">
+    <form method="dialog" data-pick-form>
+      <header class="sheet__head"><h2 id="t-pick">Quem entra neste convite?</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="pick__search">
+        <label class="input-group input-group--search"><span class="sr-only">Buscar na lista ou escrever um nome novo</span><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Buscar ou escrever um nome" autocomplete="off" enterkeyhint="done" data-pick-search></label>
       </div>
-      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" value="save">Juntar convites</button></footer>
+      <div class="sheet__body pick__list" data-pick-list></div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn--primary" type="submit" data-pick-yes disabled>Adicionar</button></footer>
     </form>
   </dialog>
 
