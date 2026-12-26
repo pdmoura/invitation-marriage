@@ -1,4 +1,4 @@
-// The colours of the invitation's opening, chosen by the couple in the admin (Site › Abertura).
+// The colours of the invitation's opening, chosen by the couple in the admin (Site › Aparência).
 // One palette for the three openings: each one uses the colours it has. A colour that wasn't
 // chosen keeps the opening's original, and text colours follow by themselves so it stays readable.
 // Used by the openings (OpeningColors.apply) and by the admin (lists, defaults, contrast).
@@ -8,6 +8,8 @@ window.OpeningColors = (() => {
     ['ground', 'Fundo', { envelope: '#9db1bd', fita: '#d9c6aa', postal: '#252c21' }],
     ['envelope', 'Envelope', { envelope: '#eee6d6' }],
     ['paper', 'Papel', { envelope: '#f6f2e9', fita: '#fbf8f1', postal: '#f4efe3' }],
+    ['ink', 'Letras', { envelope: '#23231f', fita: '#3a2a20', postal: '#23261d' }],
+    ['title', 'Nomes e data', { envelope: '#23231f', fita: '#3a2a20', postal: '#23261d' }],
     ['seal', 'Lacre', { envelope: '#4e5a34' }],
     ['accent', 'Botões e detalhes', { envelope: '#2c3620', fita: '#a4553b', postal: '#2f4a3a' }],
     ['highlight', 'Destaque', { postal: '#e8b532' }],
@@ -97,32 +99,51 @@ window.OpeningColors = (() => {
     return cv.toDataURL(/\.jpe?g$/.test(src) ? 'image/jpeg' : 'image/png', 0.86);
   }
 
+  // The photo behind a page: one of TEXTURES, painted with the couple's colour if they chose one, or
+  // their own photo ('foto'), which keeps its colours under a veil of that colour (`veil` in %).
+  // null when there is none. `ground` is the photo's colour, `base` what the words end up on.
+  function backdrop(texture, photo = {}, color = '') {
+    if (texture === 'foto') {
+      if (!photo.src) return null;
+      const tone = HEX.test(photo.tone || '') ? photo.tone : '#8a8a86';
+      const ground = color || mix(tone, inkOn(tone) === DARK ? '#ffffff' : '#000000', 0.5); // lightens a light photo, darkens a dark one
+      const veil = Math.max(0, Math.min(90, Number(photo.veil) || 0));
+      return { ground, base: mix(tone, ground, veil / 100), veil: `${ground}${Math.round(veil * 2.55).toString(16).padStart(2, '0')}`, size: 'cover', url: Promise.resolve(photo.src) };
+    }
+    const own = textureOf(texture);
+    if (!own) return null;
+    const src = textureSrc(texture);
+    return { ground: color || own.tone, base: color || own.tone, size: own.tile ? '420px' : 'cover', url: color ? repaint(src, color).catch(() => src) : Promise.resolve(src) };
+  }
+
   /* ---------- on the opening page ---------- */
   let turn = 0;
-  function apply(opening, colors = {}, texture = '') {
+  function apply(opening, colors = {}, texture = '', photo = {}) {
     const mine = ++turn; // only the last choice wins while the couple drags the picker
     const root = document.documentElement;
     const own = Object.fromEntries(keysFor(opening).map((k) => k.key).filter((k) => HEX.test(colors[k] || '')).map((k) => [k, colors[k].toLowerCase()]));
     const val = (k) => own[k] || original(opening, k);
     const set = (name, value) => { if (value) root.style.setProperty(name, value); else root.style.removeProperty(name); };
 
-    // the background: its photo, if they chose one, in its own colour or painted with theirs
-    const photoBack = textureOf(texture);
-    const ground = own.ground || photoBack?.tone;
-    root.classList.toggle('has-texture', Boolean(photoBack));
-    set('--texture-size', photoBack && (photoBack.tile ? '420px' : 'cover'));
-    const showTexture = (url) => set('--texture', url && `url("${url}")`);
-    if (!photoBack) showTexture('');
-    else if (!own.ground) showTexture(textureSrc(texture));
-    else repaint(textureSrc(texture), own.ground).then((url) => { if (mine === turn) showTexture(url); }, () => showTexture(textureSrc(texture)));
+    // the background: a photo, if they chose one
+    const back = backdrop(texture, photo, own.ground);
+    const ground = own.ground || back?.ground;
+    const behind = back?.base || ground; // what the words end up on
+    root.classList.toggle('has-texture', Boolean(back));
+    set('--texture-size', back?.size);
+    set('--texture-veil', back?.veil);
+    if (back) back.url.then((url) => { if (mine === turn) set('--texture', `url("${url}")`); });
+    else set('--texture', '');
 
     set('--ground', ground);
     set('--ground-deep', ground && mix(ground, '#000000', 0.2));
-    set('--on-ground', ground && inkOn(ground));
+    set('--on-ground', behind && inkOn(behind));
     set('--paper', own.paper);
     set('--paper-edge', own.paper && mix(own.paper, '#000000', 0.08));
-    set('--ink', own.paper && inkOn(own.paper));
-    set('--muted', own.paper && readable(mix(inkOn(own.paper), own.paper, 0.3), own.paper));
+    const ink = own.ink || (own.paper && inkOn(own.paper));
+    set('--ink', ink);
+    set('--muted', ink && readable(mix(ink, val('paper'), 0.3), val('paper')));
+    set('--title', own.title);
     set('--accent', own.accent);
     set('--accent-ink', own.accent && inkOn(own.accent));
     set('--link', (own.accent || own.paper) && readable(val('accent'), val('paper')));
@@ -153,8 +174,8 @@ window.OpeningColors = (() => {
     });
 
     const theme = document.querySelector('meta[name="theme-color"]');
-    if (theme && ground) theme.content = ground;
+    if (theme && behind) theme.content = behind;
   }
 
-  return { KEYS, PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, apply, contrast, inkOn, HEX };
+  return { KEYS, PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, apply, backdrop, mix, readable, contrast, inkOn, HEX };
 })();

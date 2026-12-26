@@ -194,7 +194,7 @@
   /* ---------------- sections live in the URL (#convidados, #site/fotos): back, reload and links work ---------------- */
   const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site' };
   const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite' };
-  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', abertura: 'opening', previa: 'share' };
+  const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', aparencia: 'look', abertura: 'opening', previa: 'share' };
   const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [] };
   let currentTab = null;
   function route() {
@@ -468,7 +468,7 @@
       unopened.length && { ico: 'send', tone: 'yes', title: `Enviar ${plural(unopened.length, 'convite', 'convites')}`, text: 'Ninguém abriu o link ainda', to: 'convidados', filter: 'unopened' },
       !invites.length && { ico: 'user-plus', tone: 'brand', title: 'Colocar os convidados', text: 'Importe a planilha ou crie um a um', to: 'convidados' },
       site && /^local da/i.test(draft?.info.ceremony.place || '') && { ico: 'map-pin', tone: 'brand', title: 'Colocar os locais da festa', text: 'O convite ainda mostra um texto de exemplo', to: 'site/data' },
-      site && !Object.keys(site.photos).length && { ico: 'image', tone: 'brand', title: 'Colocar as fotos de vocês', text: 'O site ainda usa fotos de exemplo', to: 'site/fotos' },
+      site && !Object.keys(site.photos).some((k) => !/Back$/.test(k)) && { ico: 'image', tone: 'brand', title: 'Colocar as fotos de vocês', text: 'O site ainda usa fotos de exemplo', to: 'site/fotos' },
       site && !site.music && { ico: 'music', tone: '', title: 'Escolher uma música', text: 'Toca quando o convite abre', to: 'site/musica' },
     ].filter(Boolean);
     $('[data-todo-count]').textContent = jobs.length || '';
@@ -895,7 +895,7 @@
     } catch (err) { toast(err.message); } finally {
       box.classList.remove('is-saving');
       renderOpenings();
-      renderColors();
+      renderLook();
       updatePreview();
     }
   }
@@ -1348,7 +1348,7 @@
   }
 
   /* ---------------- the site: texts, photos, order, music, details ---------------- */
-  /* icons: triangle-alert reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
+  /* icons: image-plus chevron-right triangle-alert reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
   const TEXT_GROUPS = [
     ['Abertura do convite', 'mail-open', [
       ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita'],
@@ -1379,7 +1379,7 @@
   let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, texture: s.texture || '', share: shareValues(s.share), info: infoValues(s) });
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, texture: s.texture || '', veil: s.veil ?? Look.VEIL.opening, page: { ...s.page, colors: { ...s.page.colors }, veil: s.page.veil ?? Look.VEIL.page }, fonts: { ...s.fonts }, share: shareValues(s.share), info: infoValues(s) });
 
   function infoValues(s) {
     const base = clone(cfg); // config.js already carries the saved details
@@ -1389,7 +1389,9 @@
       ceremony: base.ceremony, party: base.party, dressCode: base.dressCode, whatsapp: base.whatsapp,
     };
   }
-  const isDirty = () => Boolean(site && draft) && JSON.stringify(draft) !== JSON.stringify(editable(site));
+  // the same choices in another order are not a change
+  const inOrder = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+  const isDirty = () => Boolean(site && draft) && inOrder(draft) !== inOrder(editable(site));
   // Edits stay while you look at other sections; the bar shows only where they are.
   function checkDirty() { $('[data-save-bar]').hidden = currentTab !== 'site' || !isDirty(); }
   addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
@@ -1400,7 +1402,7 @@
     renderSite();
   }
   function renderSite() {
-    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderColors(); renderShareEditor();
+    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderLook(); renderShareEditor();
     checkDirty();
   }
   function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
@@ -1419,16 +1421,17 @@
     });
     if (changed) window.scrollTo(0, Math.min(scrollY, $('.studio').offsetTop - 80));
     if (key === 'texts') fitAll();
+    if (draft) renderLook();
     updatePreview();
   }
 
   /* live preview (wide screens): the real site as a guest sees it */
   const roomForPreview = matchMedia('(min-width: 1360px)');
   function updatePreview(force = false) {
-    if (currentTab === 'site' && siteTab === 'opening') showColorsPreview();
+    if (currentTab === 'site' && siteTab === 'look') { showLookPreview(); renderFonts(); }
     if (currentTab !== 'site' || !roomForPreview.matches) return;
     const frame = $('[data-preview-frame]');
-    const url = ['opening', 'music', 'share'].includes(siteTab) ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
+    const url = siteTab === 'look' ? lookUrl(textLang) : ['opening', 'music', 'share'].includes(siteTab) ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
     if (force && frame.dataset.url === url) { frame.contentWindow.location.reload(); return; }
     if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
   }
@@ -1561,62 +1564,220 @@
     $('[data-order]').replaceChildren(fixed('Capa', 'house', 'Nomes, data e as fotos que se alternam'), ...rows, fixed('Despedida', 'heart', 'O fim da página'));
   }
 
-  /* the opening's colours: a ready-made set or one by one, seen live in the preview */
-  const { PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, contrast } = window.OpeningColors;
-  const colorNow = (key) => draft.colors[key] || (key === 'ground' && textureOf(draft.texture)?.tone) || original(defaultOpening, key);
-  function renderTextures() {
-    const pick = (id, name, look) => h('button', { className: 'texture', type: 'button', 'aria-pressed': String(draft.texture === id), dataset: { texture: id }, onclick: () => {
-      draft.texture = id;
-      delete draft.colors.ground; // a new background comes in its own colour
-      changedColors();
-      $(`[data-textures] [data-texture="${id}"]`).focus({ preventScroll: true });
-    } }, h('i', { style: look, 'aria-hidden': 'true' }), h('span', { textContent: name }));
-    // the envelope's own background is the linen
-    const list = TEXTURES.filter((x) => x.id !== 'linho' || defaultOpening !== 'envelope' || draft.texture === 'linho');
-    const first = defaultOpening === 'envelope' ? `background-image:url(${textureSrc('linho', true)})` : `background:${original(defaultOpening, 'ground')}`;
-    $('[data-textures]').replaceChildren(pick('', 'Original', first), ...list.map((x) => pick(x.id, x.name, `background-image:url(${textureSrc(x.id, true)})`)));
-    $('[data-texture-note]').textContent = 'Para pintar o fundo de outra cor, escolha uma combinação ou mude “Fundo” em Cor por cor.';
+  /* the look: background, colours and fonts, of the site or of the opening, seen live in the preview */
+  const { PALETTES, TEXTURES, textureSrc, backdrop, keysFor, original, contrast, inkOn, HEX } = window.OpeningColors;
+  const { FONTS, SPOTS, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf } = Look;
+  let lookScope = 'page';
+  const onPage = () => lookScope === 'page';
+  const look = () => (onPage() ? draft.page : draft); // both have { colors, texture, veil }
+  const backSlot = () => (onPage() ? 'pageBack' : 'openingBack');
+  const lookKeys = () => (onPage() ? Look.COLORS : keysFor(defaultOpening));
+  const firstColor = (key) => (onPage() ? Look.COLORS.find((c) => c.key === key).original : original(defaultOpening, key));
+  function colorNow(key) {
+    const { colors, texture, veil } = look();
+    if (colors[key]) return colors[key];
+    if (key === 'title') return colorNow('ink');
+    if (key === 'ink' && colors.paper) return inkOn(colors.paper);
+    const back = key === 'ground' && backdrop(texture, { src: site.photos[backSlot()], tone: site.tones[backSlot()], veil });
+    return back?.ground || firstColor(key);
   }
+  $$('[data-look-scope]').forEach((b) => b.addEventListener('click', () => setScope(b.dataset.lookScope)));
+  $('[data-look-opening]').addEventListener('click', () => setScope('opening'));
+  function setScope(scope) {
+    lookScope = scope;
+    $$('[data-look-scope]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.lookScope === scope)));
+    renderLook();
+    updatePreview();
+  }
+
+  /* background: the couple's photo, or one of ours */
+  function photoInput(label) {
+    const input = h('input', { type: 'file', accept: 'image/*', className: 'sr-only', 'aria-label': label });
+    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; if (file) sendBackPhoto(file); });
+    return input;
+  }
+  function renderTextures() {
+    const now = look();
+    const src = site.photos[backSlot()];
+    const pick = (id, name, style) => h('button', { className: 'texture', type: 'button', 'aria-pressed': String(now.texture === id), dataset: { texture: id }, onclick: () => {
+      now.texture = id;
+      delete now.colors.ground; // a new background comes in its own colour
+      changedLook('top');
+      $(`[data-textures] [data-texture="${id}"]`).focus({ preventScroll: true });
+    } }, h('i', { style, 'aria-hidden': 'true' }), h('span', { textContent: name }));
+    // the envelope's own background is the linen
+    const linen = !onPage() && defaultOpening === 'envelope';
+    const list = TEXTURES.filter((x) => x.id !== 'linho' || !linen || now.texture === 'linho');
+    $('[data-textures]').replaceChildren(
+      pick('', 'Original', linen ? `background-image:url(${textureSrc('linho', true)})` : `background:${firstColor('ground')}`),
+      src ? pick(OWN_PHOTO, 'Foto de vocês', `background-image:url(${src})`)
+        : h('label', { className: 'texture texture--add' }, photoInput('Escolher uma foto para o fundo'), h('i', { 'aria-hidden': 'true' }, icon('image-plus')), h('span', { textContent: 'Sua foto' })),
+      ...list.map((x) => pick(x.id, x.name, `background-image:url(${textureSrc(x.id, true)})`)));
+
+    const box = $('[data-backdrop]');
+    const own = now.texture === OWN_PHOTO;
+    box.hidden = !now.texture;
+    box.replaceChildren(...[
+      own && h('div', { className: 'photo-buttons' }, h('label', { className: 'btn btn--sm' }, photoInput('Trocar a foto do fundo'), icon('image'), 'Trocar foto'),
+        h('button', { className: 'btn btn--sm btn--danger', type: 'button', onclick: removeBackPhoto }, icon('trash-2'), 'Tirar')),
+      own && h('label', { className: 'veil' }, h('span', { textContent: 'Suavizar a foto' }),
+        h('input', { type: 'range', min: 0, max: 90, step: 5, value: now.veil, oninput: (e) => { now.veil = Number(e.target.value); sendLook('top'); checkDirty(); } }),
+        h('small', { textContent: 'Mais suave, as letras aparecem melhor.' })),
+      onPage() && h('label', { className: 'switch' }, h('span', {}, h('b', { textContent: 'Na página toda' }), h('small', { textContent: 'Também atrás da carta e dos presentes' })),
+        h('input', { type: 'checkbox', role: 'switch', checked: now.cover, onchange: (e) => { now.cover = e.target.checked; renderColors(); sendLook('letter'); checkDirty(); } }), h('i', { 'aria-hidden': 'true' })),
+    ].filter(Boolean));
+  }
+  // the photo's average colour: words over it are chosen dark or light by it
+  async function toneOf(file) {
+    const bitmap = await createImageBitmap(file);
+    const cx = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }).getContext('2d');
+    cx.drawImage(bitmap, 0, 0, 24, 24);
+    const { data } = cx.getImageData(0, 0, 24, 24);
+    const sum = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += data[i + k];
+    return `#${sum.map((v) => Math.round(v / 576).toString(16).padStart(2, '0')).join('')}`;
+  }
+  async function sendBackPhoto(file) {
+    const slot = backSlot();
+    const now = look();
+    const box = $('[data-textures]');
+    box.classList.add('is-busy');
+    try {
+      let image_data, tone;
+      try { [image_data, tone] = await Promise.all([shrink(file, 1800, 1_400_000), toneOf(file)]); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
+      const saved = await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data, tone } });
+      const live = (slot === 'pageBack' ? site.page : site).texture === OWN_PHOTO;
+      site = { ...site, photos: saved.photos, tones: saved.tones };
+      now.texture = OWN_PHOTO;
+      delete now.colors.ground;
+      changedLook('top');
+      toast(live ? 'Foto do fundo trocada' : 'Foto no fundo. Salve para valer no site.');
+    } catch (err) { toast(err.message); }
+    box.classList.remove('is-busy');
+  }
+  async function removeBackPhoto() {
+    const slot = backSlot();
+    const now = look();
+    if (!(await ask({ title: 'Tirar a foto do fundo?', text: 'O fundo volta a ser o original. Para usar a foto de novo, é só escolher outra vez.', yes: 'Tirar foto', no: 'Manter', danger: true }))) return;
+    try {
+      const saved = await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
+      site = { ...site, photos: saved.photos, tones: saved.tones, texture: saved.texture, page: saved.page };
+      now.texture = '';
+      changedLook('top');
+      toast('Foto do fundo removida');
+    } catch (err) { toast(err.message); }
+  }
+
   function renderColors() {
-    if (!draft) return;
-    renderTextures();
-    const keys = keysFor(defaultOpening);
-    $('[data-colors-note]').textContent = 'Vale para todos os convites, que mudam quando você salvar.';
-    const same = (colors) => keys.every(({ key }) => (draft.colors[key] || '') === (colors[key] || ''));
-    const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { draft.colors = { ...chosen }; changedColors(); } },
-      h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, keys.filter(({ key }) => key !== 'paper').slice(0, 4).map(({ key }) => h('i', { style: `background:${colors[key]}` }))),
+    const now = look();
+    const keys = lookKeys();
+    const same = (colors) => keys.every(({ key }) => (now.colors[key] || '') === (colors[key] || ''));
+    const dots = keys.map(({ key }) => key).filter((key) => !['paper', 'ink', 'title'].includes(key)).slice(0, 4);
+    const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { now.colors = { ...chosen }; changedLook(); } },
+      h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, dots.map((key) => h('i', { style: `background:${colors[key]}` }))),
       h('span', { textContent: name }));
-    const originals = Object.fromEntries(keys.map(({ key }) => [key, original(defaultOpening, key)]));
+    const originals = Object.fromEntries(keys.map(({ key }) => [key, firstColor(key)]));
     const at = document.activeElement?.closest?.('[data-palettes]') ? $$('[data-palettes] button').indexOf(document.activeElement) : -1;
-    $('[data-palettes]').replaceChildren(palette('Original', originals, {}), ...PALETTES.map((p) => palette(p.name, p.colors, p.colors)));
+    $('[data-palettes]').replaceChildren(palette('Original', originals, {}), ...(onPage() ? Look.PALETTES : PALETTES).map((p) => palette(p.name, p.colors, p.colors)));
     if (at >= 0) $$('[data-palettes] button')[at].focus({ preventScroll: true });
-    $('[data-swatches]').replaceChildren(...keys.map(({ key, label }) => {
+    $('[data-swatches]').replaceChildren(...keys.map(({ key, label, at: place }) => {
       const id = `color-${key}`;
-      const input = h('input', { type: 'color', id, value: colorNow(key) });
-      const code = h('small', { textContent: colorNow(key) });
-      const row = h('li', { className: key in draft.colors ? 'is-own' : '' }, input,
-        h('label', { htmlFor: id }, label, code),
-        h('button', { className: 'icon-btn', type: 'button', 'aria-label': `Voltar ${label.toLowerCase()} à cor original`, onclick: () => { delete draft.colors[key]; changedColors(); $(`#${id}`).focus({ preventScroll: true }); } }, icon('undo-2')));
-      // while dragging: only this row and the preview move, so the picker stays open
-      input.addEventListener('input', () => { draft.colors[key] = input.value; code.textContent = input.value; row.classList.add('is-own'); sendColors(); checkDirty(); });
+      const input = h('input', { type: 'color', id, value: colorNow(key), 'aria-label': label });
+      const code = h('input', { type: 'text', className: 'swatches__code', value: colorNow(key), maxLength: 7, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', 'aria-label': `Código da cor: ${label.toLowerCase()}` });
+      const row = h('li', { className: key in now.colors ? 'is-own' : '' }, input,
+        h('div', {}, h('label', { htmlFor: id, textContent: label }), code),
+        h('button', { className: 'icon-btn', type: 'button', 'aria-label': `Voltar ${label.toLowerCase()} à cor original`, onclick: () => { delete now.colors[key]; changedLook(place); $(`#${id}`).focus({ preventScroll: true }); } }, icon('undo-2')));
+      // while dragging or typing: only this row and the preview move, so the picker stays open
+      const choose = (color) => { now.colors[key] = color; row.classList.add('is-own'); sendLook(place); checkDirty(); };
+      input.addEventListener('input', () => { code.value = input.value; choose(input.value); });
       input.addEventListener('change', () => { renderColors(); $(`#${id}`).focus({ preventScroll: true }); });
+      code.addEventListener('input', () => {
+        const color = `#${code.value.trim().replace(/^#/, '')}`.toLowerCase();
+        if (HEX.test(color)) { input.value = color; choose(color); }
+      });
+      code.addEventListener('change', renderColors);
       return row;
     }));
-    const faint = keys.some(({ key }) => key === 'accent') && contrast(colorNow('accent'), colorNow('paper')) < 1.6;
-    if (faint) $('[data-swatches]').append(h('li', { className: 'swatches__warn' }, 'O botão quase some no papel: escolha uma cor mais forte para os botões.'));
+    const warn = [
+      contrast(colorNow('accent'), colorNow('paper')) < 1.6 && 'O botão quase some no papel: escolha uma cor mais forte para os botões.',
+      now.colors.ink && contrast(colorNow('ink'), colorNow('paper')) < 4 && 'As letras quase somem no papel: escolha uma cor mais forte para as letras.',
+      now.colors.title && contrast(colorNow('title'), colorNow('paper')) < 2.5 && 'Os nomes quase somem no papel: escolha uma cor mais forte para eles.',
+    ].filter(Boolean);
+    if (onPage() && now.texture && now.cover) $('[data-swatches]').append(h('li', {}, h('p', { className: 'hint', textContent: 'Com o fundo na página toda, “Atrás da carta” e “Atrás dos presentes” colorem só os cartões e os detalhes.' })));
+    $('[data-swatches]').append(...warn.map((text) => h('li', { className: 'swatches__warn', textContent: text })));
   }
-  function changedColors() { renderColors(); sendColors(); checkDirty(); }
-  const colorFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
-  let colorTick = 0;
-  function sendColors() {
-    cancelAnimationFrame(colorTick);
-    colorTick = requestAnimationFrame(() => { if (draft) colorFrames().forEach((f) => f.contentWindow?.postMessage({ colors: draft.colors, texture: draft.texture }, location.origin)); });
+
+  /* fonts: one for titles, one for texts, and any passage on its own */
+  const spotOf = (key) => SPOTS.find((x) => x.key === key);
+  const placeOf = (key) => ['letter', 'day', 'gifts'].find((k) => key.startsWith(k)) || 'top';
+  const fontNow = (key) => fontOf(draft.fonts[key]) || fontOf(draft.fonts[spotOf(key).kind]) || fontOf(ORIGINAL_FONTS.page[spotOf(key).kind]);
+  function renderFonts() {
+    if (!draft) return;
+    const row = ({ key, label, general }) => {
+      const font = fontNow(key);
+      const name = draft.fonts[key] ? font.name : general ? 'Original' : `Igual aos ${spotOf(key).kind === 'title' ? 'títulos' : 'textos'}`;
+      return h('li', {}, h('button', { type: 'button', dataset: { font: key }, className: draft.fonts[key] ? 'is-own' : '', onclick: () => openFonts(key) },
+        h('span', {}, h('small', { textContent: label }), h('b', { style: `font-family:${Look.stack(font)}`, textContent: name })), icon('chevron-right')));
+    };
+    $('[data-fonts-general]').replaceChildren(...SPOTS.filter((x) => x.general).map(row));
+    $('[data-fonts-spots]').replaceChildren(...SPOTS.filter((x) => !x.general).map(row));
+    const own = SPOTS.filter((x) => !x.general && draft.fonts[x.key]).length;
+    $('[data-fonts-count]').textContent = own ? plural(own, 'mudado', 'mudados') : '';
+    if (siteTab === 'look') Look.load(Object.values(draft.fonts).concat('bebas', 'ebgaramond'));
   }
-  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'opening-ready') sendColors(); });
-  function showColorsPreview() {
+  function openFonts(key) {
+    const { label, kind, general } = spotOf(key);
+    const { couple, date } = draft.info;
+    const sample = key === 'date' ? String(date).slice(0, 10).split('-').reverse().join('.') : key === 'buttons' ? 'Confirmar presença' : key === 'guest' ? 'Joana e família' : kind === 'title' ? `${couple.first} & ${couple.second}` : 'Vão se casar e querem você lá';
+    const dialog = $('[data-font-dialog]');
+    const option = (id, font, name) => h('button', { type: 'button', className: 'fontlist__item', 'aria-pressed': String((draft.fonts[key] || '') === id), onclick: () => {
+      if (id) draft.fonts[key] = id; else delete draft.fonts[key];
+      dialog.close();
+      renderFonts();
+      sendLook(placeOf(key));
+      checkDirty();
+      $(`[data-font="${key}"]`).focus({ preventScroll: true });
+    } }, h('b', { style: `font-family:${Look.stack(font)};font-size:${Math.round(Math.min(30, 24 * (kind === 'title' ? 5.4 / font.title : 17 / font.text)))}px`, textContent: sample }), h('small', { textContent: name }), icon('check'));
+    const base = general ? fontOf(ORIGINAL_FONTS.page[kind]) : fontNow(kind);
+    const groups = [...new Set(FONTS.map((f) => f.group))];
+    if (kind === 'title') groups.unshift(groups.pop());
+    $('[data-font-title]').textContent = label;
+    $('[data-font-list]').replaceChildren(
+      option('', base, general ? 'Original' : `Igual aos ${kind === 'title' ? 'títulos' : 'textos'}`),
+      ...groups.flatMap((g) => [h('h3', { textContent: { Clássica: 'Clássicas', Manuscrita: 'Manuscritas', Moderna: 'Modernas' }[g] || 'De título' }), ...FONTS.filter((f) => f.group === g).map((f) => option(f.id, f, f.name))]));
+    Look.load(FONTS.map((f) => f.id));
+    dialog.showModal();
+    $('.sheet__body', dialog).scrollTop = 0;
+    $('.fontlist [aria-pressed="true"]', dialog)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderLook() {
+    if (!draft) return;
+    renderTextures();
+    renderColors();
+    renderFonts();
+  }
+  function changedLook(at) { renderTextures(); renderColors(); sendLook(at); checkDirty(); }
+  const lookFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
+  let lookTick = 0;
+  let lookAt = '';
+  function sendLook(at) {
+    if (at) lookAt = at;
+    cancelAnimationFrame(lookTick);
+    lookTick = requestAnimationFrame(() => {
+      if (!draft) return;
+      const { colors, texture, veil, page, fonts } = draft;
+      const message = { look: { colors, texture, veil, page, fonts, photos: site.photos, tones: site.tones }, at: lookAt };
+      lookFrames().forEach((f) => f.contentWindow?.postMessage(message, location.origin));
+      lookAt = '';
+    });
+  }
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'look-ready') sendLook(); });
+  const lookUrl = (lang) => (onPage() ? `/?preview&embed&lang=${lang}` : `/conceitos/${defaultOpening}?embed&lang=${lang}`);
+  function showLookPreview() {
     if (roomForPreview.matches) return; // the big preview is on screen
     const frame = $('[data-colors-preview] iframe');
-    const url = `/conceitos/${defaultOpening}?embed&lang=pt`;
+    const url = lookUrl('pt');
     if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
   }
 
@@ -1837,10 +1998,10 @@
   infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveSite(); });
 
   $('[data-site-discard]').addEventListener('click', async () => {
-    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, as cores, a prévia do link, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
+    if (!(await ask({ title: 'Descartar as alterações?', text: 'Os textos, o fundo, as cores, as letras, a prévia do link, a ordem e os dados voltam a ser como estão no site.', yes: 'Descartar', no: 'Continuar editando' }))) return;
     draft = editable(site);
     renderSite();
-    sendColors();
+    sendLook();
   });
   $('[data-site-save]').addEventListener('click', saveSite);
   function saveSite() {
@@ -1851,7 +2012,7 @@
         draft = editable(site);
         renderSite();
         renderTodo();
-        if (siteTab !== 'opening') updatePreview(true); // the colours are already on screen
+        if (siteTab !== 'look') updatePreview(true); // the look is already on screen
         toast('Salvo. O site já está assim.');
       } catch (err) { toast(err.message); }
     });

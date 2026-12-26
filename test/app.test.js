@@ -754,11 +754,56 @@ test('the opening colours are saved, checked and put back', async () => {
   const { COLOR_KEYS } = await import('../lib/site.js');
   assert.deepEqual(KEYS.map((k) => k.key), COLOR_KEYS);
   for (const { name, colors } of PALETTES) {
-    assert.deepEqual(Object.keys(colors), COLOR_KEYS, name);
+    assert.deepEqual(Object.keys(colors), COLOR_KEYS.filter((k) => !['ink', 'title'].includes(k)), name); // letters follow the paper
     assert.ok(Object.values(colors).every((c) => HEX.test(c)), name);
     assert.ok(contrast(colors.accent, inkOn(colors.accent)) >= 4.5, `${name}: button text`);
     assert.ok(contrast(colors.ground, inkOn(colors.ground)) >= 4.5, `${name}: text on the background`);
   }
+});
+
+test('the couple can put their own photo behind the site and the opening', async () => {
+  await login();
+  const save = (body) => call('/api/admin/site', { method: 'PUT', auth: true, body });
+  const photo = (body) => call('/api/admin/site/photo', { method: 'POST', auth: true, body: { image_data: PNG, ...body } });
+  // not before the photo is there, and only with a real colour
+  assert.equal((await save({ texture: 'foto' })).status, 400);
+  assert.equal((await save({ page: { texture: 'foto' } })).status, 400);
+  assert.equal((await photo({ slot: 'pageBack', tone: 'red' })).status, 400);
+
+  assert.equal((await photo({ slot: 'pageBack', tone: '#AABBCC' })).status, 200);
+  assert.equal((await photo({ slot: 'openingBack', tone: '#112233' })).status, 200);
+  assert.equal((await save({ texture: 'foto', veil: 20, page: { texture: 'foto', veil: 45, cover: false, colors: { sage: '#ABCDEF', nope: '#000000' } } })).status, 200);
+  for (const bad of [{ veil: 95 }, { veil: 'x' }, { page: { veil: -1 } }, { page: { colors: { sage: 'blue' } } }, { page: { texture: 'nenhum' } }]) assert.equal((await save(bad)).status, 400);
+  const { SITE } = await siteConfig();
+  assert.equal(SITE.texture, 'foto');
+  assert.equal(SITE.veil, 20);
+  assert.deepEqual(SITE.tones, { pageBack: '#aabbcc', openingBack: '#112233' });
+  assert.deepEqual(SITE.page, { colors: { sage: '#abcdef' }, texture: 'foto', veil: 45, cover: false });
+  assert.equal((await fetch(base + SITE.photos.pageBack)).status, 200);
+
+  // without its photo, each background goes back to the original; the colours stay
+  await call('/api/admin/site/photo/pageBack', { method: 'DELETE', auth: true });
+  await call('/api/admin/site/photo/openingBack', { method: 'DELETE', auth: true });
+  const after = (await siteConfig()).SITE;
+  assert.equal(after.texture, '');
+  assert.equal(after.page.texture, '');
+  assert.deepEqual(after.page.colors, { sage: '#abcdef' });
+  assert.deepEqual(after.tones, {});
+  await save({ page: {} });
+});
+
+test('fonts are chosen from the list, in general or for one passage', async () => {
+  await login();
+  const save = (fonts) => call('/api/admin/site', { method: 'PUT', auth: true, body: { fonts } });
+  assert.equal((await save({ title: 'playfair', names: 'greatvibes', nope: 'lora', text: '' })).status, 200);
+  assert.deepEqual((await siteConfig()).SITE.fonts, { title: 'playfair', names: 'greatvibes' });
+  assert.equal((await save({ title: 'Comic Sans' })).status, 400);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { hidden: [] } }); // other edits leave them alone
+  assert.equal((await siteConfig()).SITE.fonts.title, 'playfair');
+  await save({});
+  assert.deepEqual((await siteConfig()).SITE.fonts, {});
+  // every page that uses the look loads it
+  for (const page of ['/', '/obrigado', '/conceitos/envelope', '/conceitos/fita', '/conceitos/postal', '/admin']) assert.match((await call(page)).data, /src="\/look\.js/, page);
 });
 
 test('a site photo can be changed and put back', async () => {

@@ -1,0 +1,187 @@
+// How the site looks beyond the opening's own colours: the fonts (site and openings) and the
+// site's background and colours, chosen by the couple in the admin (Site › Aparência).
+// Whatever wasn't chosen keeps the original design in styles.css and conceitos/*.html.
+// Used by the site and the openings (page, fonts), by the admin (lists, samples) and by
+// lib/site.js (which ids are valid). Nothing here touches the page until it is called.
+window.Look = (() => {
+  const ITALIC = ':ital,wght@0,400;0,500;1,400;1,500';
+  // `title` and `text`: how wide "Pedro & Sara" and a sentence are in each font, in ems. Every
+  // font is resized by them, so a wide one never overflows the card that a narrow one fits.
+  const FONTS = [
+    ['ebgaramond', 'EB Garamond', 'Clássica', ITALIC, 4.97, 15.99],
+    ['cormorant', 'Cormorant Garamond', 'Clássica', ITALIC, 5.11, 16.62],
+    ['playfair', 'Playfair Display', 'Clássica', ITALIC, 5.95, 19.38],
+    ['lora', 'Lora', 'Clássica', ITALIC, 5.99, 20.11],
+    ['bodoni', 'Bodoni Moda', 'Clássica', ITALIC, 6.14, 19.99],
+    ['dmserif', 'DM Serif Display', 'Clássica', ':ital@0;1', 5.73, 19.17],
+    ['greatvibes', 'Great Vibes', 'Manuscrita', '', 4.93, 12.04],
+    ['parisienne', 'Parisienne', 'Manuscrita', '', 5.73, 15.47],
+    ['allura', 'Allura', 'Manuscrita', '', 4.84, 14.42],
+    ['pinyon', 'Pinyon Script', 'Manuscrita', '', 5.04, 15.1],
+    ['dancing', 'Dancing Script', 'Manuscrita', ':wght@400;500', 4.88, 15.36],
+    ['caveat', 'Caveat', 'Manuscrita', ':wght@400;500', 4.6, 14.49],
+    ['montserrat', 'Montserrat', 'Moderna', ITALIC, 6.35, 21.81],
+    ['jost', 'Jost', 'Moderna', ITALIC, 5.6, 18.76],
+    ['josefin', 'Josefin Sans', 'Moderna', ITALIC, 6.09, 20.05],
+    ['raleway', 'Raleway', 'Moderna', ITALIC, 5.97, 20.43],
+    ['bebas', 'Bebas Neue', 'De título', '', 4.27, 14.49],
+    ['cinzel', 'Cinzel', 'De título', ':wght@400;500', 6.78, 23.68],
+    ['marcellus', 'Marcellus', 'De título', '', 5.86, 19.87],
+    ['italiana', 'Italiana', 'De título', '', 5.87, 18.73],
+  ].map(([id, name, group, axes, title, text]) => ({ id, name, group, axes, title, text }));
+  const fontOf = (id) => FONTS.find((f) => f.id === id);
+
+  // Where a font can be chosen: in general, then passage by passage (which follow the general one).
+  const SPOTS = [
+    ['title', 'Títulos', 'title'],
+    ['text', 'Textos', 'text'],
+    ['names', 'Nomes de vocês', 'title'],
+    ['date', 'Data do casamento', 'title'],
+    ['guest', 'Nome do convidado', 'text'],
+    ['lead', 'Frase do convite', 'text'],
+    ['letterTitle', 'Título da carta', 'title'],
+    ['letterText', 'Texto da carta', 'text'],
+    ['dayTitle', 'Títulos de “O grande dia”', 'title'],
+    ['dayText', 'Textos de “O grande dia”', 'text'],
+    ['giftsTitle', 'Título dos presentes', 'title'],
+    ['giftsText', 'Textos dos presentes', 'text'],
+    ['buttons', 'Botões', 'text'],
+  ].map(([key, label, kind]) => ({ key, label, kind, general: key === kind }));
+
+  // The fonts of the original design, by page. `max`: the ribbon's card is full to the edge, so there
+  // no font may grow, and scripts sit on tighter lines.
+  const ORIGINAL_FONTS = {
+    page: { title: 'bebas', text: 'ebgaramond' },
+    envelope: { title: 'bebas', text: 'ebgaramond' },
+    fita: { title: 'cormorant', text: 'cormorant', max: 0.92 },
+    postal: { title: 'dmserif', text: 'ebgaramond' },
+  };
+
+  const fontsUrl = (fonts) => `https://fonts.googleapis.com/css2?${fonts.map((f) => `family=${f.name.replace(/ /g, '+')}${f.axes}`).join('&')}&display=swap`;
+  const loaded = new Set();
+  function load(ids) {
+    const fonts = [...new Set(ids)].filter((id) => !loaded.has(id)).map(fontOf).filter(Boolean);
+    if (!fonts.length) return;
+    fonts.forEach((f) => loaded.add(f.id));
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: fontsUrl(fonts) }));
+  }
+  const stack = (f) => `'${f.name}', ${f.group === 'Manuscrita' ? 'cursive' : f.group === 'Moderna' ? 'sans-serif' : 'Georgia, serif'}`;
+
+  const setter = () => { const { style } = document.documentElement; return (name, value) => { if (value) style.setProperty(name, value); else style.removeProperty(name); }; };
+
+  // For each spot: --f-<spot> the family, --k-<spot> its size against the original, and for titles
+  // --l- line height, --s- letter spacing and --c- capitals (only the fonts made for them).
+  function applyFonts(where, chosen = {}) {
+    const set = setter();
+    const original = ORIGINAL_FONTS[where];
+    const used = [];
+    for (const { key, kind } of SPOTS) {
+      const font = fontOf(chosen?.[key]) || fontOf(chosen?.[kind]);
+      if (font) used.push(font.id);
+      const same = !font || font.id === original[kind];
+      const size = same ? 1 : Math.min(original.max || 1.25, Math.max(0.6, (fontOf(original[kind])[kind] / font[kind]) * (kind === 'title' ? 0.94 : 1))); // titles are set tighter than their font
+      set(`--f-${key}`, font && stack(font));
+      set(`--k-${key}`, !same && size.toFixed(3));
+      if (kind !== 'title') continue;
+      set(`--l-${key}`, !same && (original.max ? '0.98' : font.group === 'Manuscrita' ? '1.15' : '1.04'));
+      set(`--s-${key}`, !same && '0');
+      set(`--c-${key}`, !same && font.id !== 'bebas' && 'none');
+    }
+    load(used);
+  }
+
+  /* ---------- the site's colours and background ---------- */
+  const COLORS = [
+    ['ground', 'Fundo', '#a6b3bc', 'top'],
+    ['paper', 'Papel e cartões', '#eeeeea', 'top'],
+    ['ink', 'Letras', '#1c1c1c', 'top'],
+    ['title', 'Nomes e títulos', '#1c1c1c', 'top'],
+    ['accent', 'Botões e detalhes', '#2c3620', 'top'],
+    ['sage', 'Atrás da carta', '#b7c8be', 'letter'],
+    ['blush', 'Atrás dos presentes', '#d6c4b8', 'gifts'],
+  ].map(([key, label, original, at]) => ({ key, label, original, at }));
+  const PALETTES = [
+    { name: 'Oliva', colors: { ground: '#b9c0a6', paper: '#faf6ec', accent: '#46532d', sage: '#d5dac3', blush: '#e6dcc4' } },
+    { name: 'Terracota', colors: { ground: '#dcbfa6', paper: '#fdf8f0', accent: '#994a31', sage: '#ecd8c4', blush: '#e3c4ad' } },
+    { name: 'Vinho', colors: { ground: '#5b2433', paper: '#fbf5ef', accent: '#7a2438', sage: '#ecd9d3', blush: '#dfc3bd' } },
+    { name: 'Marinho', colors: { ground: '#26364d', paper: '#f8f6f0', accent: '#2b4468', sage: '#cfd8e3', blush: '#e4dccb' } },
+    { name: 'Rosa antigo', colors: { ground: '#dcb9b5', paper: '#fdf8f5', accent: '#94505c', sage: '#f0dcd8', blush: '#e8cdb9' } },
+    { name: 'Lavanda', colors: { ground: '#b9b4cf', paper: '#faf8fc', accent: '#574b7d', sage: '#d9d5e8', blush: '#ead9d4' } },
+  ];
+  // the couple's own photo as a background: `texture` says so with this id, the photo is in `photos`
+  const OWN_PHOTO = 'foto';
+  const VEIL = { page: 45, opening: 0 }; // how much of the background colour covers it, in %
+
+  // SITE = window.SITE: { page: { colors, texture, veil, cover }, photos, tones, fonts }
+  let turn = 0;
+  function applyPage(SITE) {
+    const { HEX, mix, inkOn, readable, contrast, backdrop } = window.OpeningColors;
+    const mine = ++turn; // only the last choice wins while the couple drags the picker
+    const set = setter();
+    const page = SITE.page || {};
+    const own = Object.fromEntries(COLORS.filter(({ key }) => HEX.test(page.colors?.[key] || '')).map(({ key }) => [key, page.colors[key]]));
+    const val = (key) => own[key] || COLORS.find((c) => c.key === key).original;
+    const back = backdrop(page.texture, { src: SITE.photos?.pageBack, tone: SITE.tones?.pageBack, veil: page.veil ?? VEIL.page }, own.ground);
+
+    const { classList } = document.documentElement;
+    classList.toggle('has-backdrop', Boolean(back));
+    classList.toggle('is-covered', Boolean(back) && page.cover !== false);
+    set('--backdrop-size', back?.size);
+    set('--backdrop-veil', back?.veil);
+    if (back) back.url.then((url) => { if (mine === turn) set('--backdrop', `url("${url}")`); });
+    else set('--backdrop', '');
+
+    const ground = own.ground || back?.ground;
+    const base = back?.base || ground; // what the eye sees behind the words
+    const ink = own.ink || (own.paper && inkOn(own.paper));
+    const on = (bg) => (contrast(ink || val('ink'), bg) >= 4.5 ? ink || val('ink') : inkOn(bg));
+    const changed = Boolean(ground || Object.keys(own).length);
+    const set2 = (name, value) => set(name, changed && value);
+
+    set('--ground', ground);
+    set('--ground-2', ground && mix(ground, '#ffffff', 0.14));
+    set('--slate-light', ground && mix(ground, '#ffffff', 0.45));
+    set('--base', base);
+    set('--paper', own.paper);
+    set('--paper-2', own.paper && mix(own.paper, inkOn(own.paper), 0.07));
+    set('--balloon', own.paper);
+    set('--ink', ink);
+    set('--muted', ink && readable(mix(ink, val('paper'), 0.28), val('paper')));
+    set('--accent', own.accent);
+    set('--accent-2', own.accent && mix(own.accent, inkOn(own.accent), 0.12));
+    set('--accent-ink', own.accent && inkOn(own.accent));
+    set('--sage', own.sage);
+    set('--blush', own.blush);
+    set('--title', own.title);
+    // words and marks over each colour stay readable, whatever was chosen
+    set2('--on-base', on(base || val('ground')));
+    set2('--on-sage', on(val('sage')));
+    set2('--on-blush', on(val('blush')));
+    set2('--on-slate', on(ground ? mix(ground, '#ffffff', 0.45) : '#c9d2d8'));
+    set2('--mark-paper', readable(val('accent'), val('paper'), 3));
+    set2('--mark-sage', readable(val('accent'), val('sage'), 3));
+    set2('--mark-base', readable(val('accent'), base || val('ground'), 3));
+
+    const theme = document.querySelector('meta[name="theme-color"]');
+    if (theme) theme.content = base || val('ground');
+  }
+
+  function page(SITE = window.SITE || {}) {
+    applyFonts('page', SITE.fonts);
+    applyPage(SITE);
+  }
+  // In the admin's preview (?embed) the page changes while the couple is choosing, and goes to the
+  // part they are changing.
+  function follow(SITE, paint, go) {
+    if (window.self === window.top || !new URLSearchParams(location.search).has('embed')) return;
+    addEventListener('message', (e) => {
+      if (e.origin !== location.origin || !e.data?.look) return;
+      Object.assign(SITE, e.data.look);
+      paint();
+      if (e.data.at) go?.(e.data.at);
+    });
+    window.parent.postMessage('look-ready', location.origin);
+  }
+
+  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, follow };
+})();
