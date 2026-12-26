@@ -569,6 +569,9 @@ textarea { resize: vertical; }
   .back__card { grid-template-columns: 1fr; gap: 28px; padding: 32px 22px; }
   .back__address { padding-right: 96px; }
   .stamp { width: 76px; }
+  /* without an invite there are no addresses beside the stamp: it goes up, next to the title */
+  .is-public .back__address { position: absolute; top: 28px; right: 22px; width: 76px; height: 100px; padding: 0; }
+  .is-public .back__message h2 { padding-right: 92px; min-height: 92px; }
 
   .sheet { width: 100%; max-width: none; margin: auto 0 0; max-height: 94svh; }
   .sheet__panel { padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); max-height: 94svh; }
