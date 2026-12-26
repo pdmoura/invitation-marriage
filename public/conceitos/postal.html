@@ -68,9 +68,10 @@
     .front__photo {
       position: relative;
       height: 100%;
-      background: #30382b url(/img/site/hero.jpg) 50% 100% / cover;
+      background: #30382b;
       overflow: hidden;
     }
+    .front__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
     .front__photo::after { /* print grain + a soft vignette */
       content: '';
       position: absolute;
@@ -118,7 +119,7 @@
       transform: rotateY(180deg);
       padding: 7cqi 7cqi 6cqi;
       display: grid;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto 1fr;
       gap: 3cqi;
     }
     .back__head { display: flex; justify-content: space-between; align-items: start; gap: 4cqi; }
@@ -126,27 +127,15 @@
     .back__to { margin: 1.6cqi 0 0; font-family: var(--f-guest, inherit); font-size: calc(5.6cqi * var(--k-guest, 1)); font-style: italic; border-bottom: 1px dotted color-mix(in srgb, var(--ink) 40%, transparent); padding-bottom: 1cqi; }
     .back__stamp { width: 15cqi; flex: none; aspect-ratio: .82; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); display: grid; place-items: center; font-size: calc(2.6cqi * var(--k-text, 1)); color: var(--muted); text-align: center; line-height: 1.2; }
     .back__body { align-self: center; text-align: center; }
-    .back__names { margin: 0; font-family: var(--f-names, var(--display)); font-weight: 400; font-size: calc(12cqi * var(--k-names, 1)); line-height: var(--l-names, 1); color: var(--title, inherit); }
+    .back__names { margin: 0; font-family: var(--f-names, var(--display)); font-weight: 400; font-size: calc(14cqi * var(--k-names, 1)); line-height: var(--l-names, 1); color: var(--title, inherit); }
     .back__names em { color: var(--link, var(--accent)); }
-    .back__line { margin: 1.4cqi 0 4cqi; font-family: var(--f-lead, inherit); font-style: italic; font-size: calc(4.6cqi * var(--k-lead, 1)); color: var(--muted); }
-    .back__date { margin: 0; font-family: var(--f-date, var(--display)); font-size: calc(9.5cqi * var(--k-date, 1)); line-height: 1; color: var(--title, inherit); }
-    .back__date-long { margin: 1cqi 0 3.4cqi; font-size: calc(4.4cqi * var(--k-text, 1)); }
-    .back__where { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqi; font-size: calc(4cqi * var(--k-text, 1)); line-height: 1.3; }
-    .back__where b { display: block; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: calc(3.4cqi * var(--k-text, 1)); }
+    .back__line { margin: 1.4cqi 0 6cqi; font-family: var(--f-lead, inherit); font-style: italic; font-size: calc(5.4cqi * var(--k-lead, 1)); color: var(--muted); }
+    .back__date { margin: 0; font-family: var(--f-date, var(--display)); font-size: calc(12cqi * var(--k-date, 1)); line-height: 1; color: var(--title, inherit); }
+    .back__date-long { margin: 1cqi 0 5.5cqi; font-size: calc(5cqi * var(--k-text, 1)); }
+    .back__where { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqi; font-size: calc(4.6cqi * var(--k-text, 1)); line-height: 1.3; }
+    .back__where b { display: block; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: calc(3.8cqi * var(--k-text, 1)); }
     .back__where span { color: var(--muted); display: block; }
     .back__where a { color: var(--link, var(--accent)); font-style: italic; }
-    /* the reply is on the site: the words take the room it leaves */
-    .reply-on-site .back__names { font-size: calc(14cqi * var(--k-names, 1)); }
-    .reply-on-site .back__line { font-size: calc(5.4cqi * var(--k-lead, 1)); margin-bottom: 6cqi; }
-    .reply-on-site .back__date { font-size: calc(12cqi * var(--k-date, 1)); }
-    .reply-on-site .back__date-long { font-size: calc(5cqi * var(--k-text, 1)); margin-bottom: 5.5cqi; }
-    .reply-on-site .back__where { font-size: calc(4.6cqi * var(--k-text, 1)); }
-    .reply-on-site .back__where b { font-size: calc(3.8cqi * var(--k-text, 1)); }
-    .back .rsvp { gap: 2.4cqi; }
-    .back .rsvp__seats { font-size: calc(4.3cqi * var(--k-text, 1)); }
-    .back .btn { min-height: 12cqi; font-size: calc(4.7cqi * var(--k-buttons, 1)); }
-    .back .rsvp__deadline { font-size: calc(3.8cqi * var(--k-text, 1)); }
-    .flip-again { border: 0; background: none; color: var(--muted); font-size: calc(3.8cqi * var(--k-text, 1)); text-decoration: underline; text-underline-offset: 2px; padding: 1cqi; }
 
     .hit { position: absolute; inset: 0; z-index: 6; border: 0; background: none; }
     .hit:focus-visible { outline: 2px solid var(--ipe); outline-offset: 6px; }
@@ -180,7 +169,8 @@
         <span class="postcard__shadow" data-shadow></span>
         <div class="postcard__inner" data-inner>
           <div class="face front">
-            <div class="front__photo" data-photo-bg="postal">
+            <div class="front__photo">
+              <img data-photo="postal" src="/img/site/hero.jpg" alt="">
               <div class="front__title">
                 <h1><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h1>
                 <p><span data-bind="shortDate">17.07.2027</span> · Formosa</p>
@@ -208,21 +198,6 @@
                 <div><b><span style="display:inline;color:inherit" data-i18n="open.reception">Recepção</span><span data-party-at style="display:none;font:inherit;color:inherit"> · <span style="display:inline;color:inherit" data-bind="partyTime"></span></span></b><span data-party-after data-i18n="open.after">em seguida</span><span data-bind="partyPlace">no mesmo lugar</span><a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
               </div>
             </div>
-            <div class="rsvp">
-              <div data-rsvp-ask class="rsvp">
-                <p class="rsvp__seats"><strong data-bind="seats">4 lugares reservados</strong> <span data-i18n="open.forYou">para vocês</span></p>
-                <div class="rsvp__buttons">
-                  <button class="btn btn--yes" type="button" data-rsvp="yes" data-i18n="open.yes">Vou, sim!</button>
-                  <button class="btn btn--no" type="button" data-rsvp="no" data-i18n="open.no">Não poderei ir</button>
-                </div>
-                <p class="rsvp__deadline"><span data-deadline>Responda até 17 de junho</span> · <button class="flip-again" type="button" data-flip-back data-i18n="open.flipBack">ver a foto</button></p>
-              </div>
-              <div data-rsvp-done class="rsvp__done" hidden>
-                <h3 data-done-title>Presença confirmada!</h3>
-                <p data-done-text></p>
-                <button class="rsvp__change" type="button" data-rsvp-change data-i18n="rsvp.change">Mudar resposta</button>
-              </div>
-            </div>
           </div>
         </div>
         <button class="hit" type="button" data-open aria-label="Virar o postal" data-i18n-label="open.hintPostal"></button>
@@ -230,8 +205,6 @@
 
       <p class="hint" data-hint><span data-i18n="open.hintPostal">Toque para virar o postal</span></p>
       <div class="after">
-        <button class="btn btn--ghost" type="button" data-pix-open><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg><span data-i18n="open.pix">Presentear com Pix</span></button>
-        <a class="btn btn--ghost" data-calendar target="_blank" rel="noopener" data-i18n="calendar.save">Salvar na agenda</a>
         <a class="btn btn--ghost" data-site data-i18n="open.site">Ver o site completo →</a>
       </div>
     </div>
@@ -250,51 +223,30 @@
       const inner = $('[data-inner]');
       const shadow = $('[data-shadow]');
       await Convite.ready();
-      let side = 0; // 0 = photo, 1 = details
-      let busy = false;
+      let started = false;
 
-      async function flip(to) {
-        if (busy || to === side) return;
-        busy = true;
-        const a = side ? 180 : 0;
-        const b = to ? 180 : 0;
+      async function open() {
+        if (started) return;
+        started = true;
         root.classList.add('is-opening');
         navigator.vibrate?.(8);
         // pick it up, turn it over in the hand, set it down
         anim(shadow, [{ opacity: 1, transform: 'scale(1)' }, { opacity: .35, transform: 'scale(.8) translateY(30%)', offset: .45 }, { opacity: 1, transform: 'scale(1)' }], { duration: 1100, easing: 'ease-in-out' });
         await anim(inner, [
-          { transform: `translateZ(0) rotateX(0deg) rotateY(${a}deg) rotateZ(0deg)` },
-          { transform: `translateZ(70px) rotateX(7deg) rotateY(${a + (b - a) * .15}deg) rotateZ(-1.5deg)`, offset: .18 },
-          { transform: `translateZ(90px) rotateX(4deg) rotateY(${a + (b - a) * .7}deg) rotateZ(1deg)`, offset: .62 },
-          { transform: `translateZ(0) rotateX(0deg) rotateY(${b}deg) rotateZ(0deg)` },
+          { transform: 'translateZ(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)' },
+          { transform: 'translateZ(70px) rotateX(7deg) rotateY(27deg) rotateZ(-1.5deg)', offset: .18 },
+          { transform: 'translateZ(90px) rotateX(4deg) rotateY(126deg) rotateZ(1deg)', offset: .62 },
+          { transform: 'translateZ(0) rotateX(0deg) rotateY(180deg) rotateZ(0deg)' },
         ], { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
-        side = to;
-        busy = false;
-        if (to) {
-          root.classList.add('is-open');
-          await wait(250);
-          root.classList.add('is-done');
-          $('[data-hint]').hidden = true;
-          opened();
-        }
-      }
-
-      $('[data-open]').addEventListener('click', () => flip(1));
-      $('[data-flip-back]').addEventListener('click', async () => {
-        await flip(0);
-        root.classList.remove('is-opening');
-        const hit = $('[data-open]');
-        hit.style.display = 'block';
-        hit.onclick = () => { hit.style.display = ''; flip(1); };
-      });
-      $('[data-skip]').addEventListener('click', () => {
-        inner.style.transform = 'rotateY(180deg)';
-        side = 1;
-        root.classList.add('is-opening', 'is-open', 'is-done');
+        root.classList.add('is-open');
+        await wait(250);
+        root.classList.add('is-done');
         $('[data-hint]').hidden = true;
         opened();
-      });
-      if (new URLSearchParams(location.search).has('auto')) setTimeout(() => flip(1), 900);
+      }
+
+      $('[data-open]').addEventListener('click', open);
+      if (new URLSearchParams(location.search).has('auto')) setTimeout(open, 900);
     })();
   </script>
 </body>

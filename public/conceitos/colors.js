@@ -1,9 +1,10 @@
-// The colours of the invitation's opening, chosen by the couple in the admin (Site › Aparência).
+// The colours of the invitation's opening, chosen by the couple in the admin (Site › Cores e fundo).
 // One palette for the three openings: each one uses the colours it has. A colour that wasn't
 // chosen keeps the opening's original, and text colours follow by themselves so it stays readable.
 // Used by the openings (OpeningColors.apply) and by the admin (lists, defaults, contrast).
 window.OpeningColors = (() => {
-  // key, name in the admin, and the original colour in each opening that has it
+  // key, name in the admin, and the original colour in each opening that has it. `follows`: until it
+  // is chosen, it is the same as this other colour. `liner`: chosen together with the lining's pattern.
   const KEYS = [
     ['ground', 'Fundo', { envelope: '#9db1bd', fita: '#d9c6aa', postal: '#252c21' }],
     ['envelope', 'Envelope', { envelope: '#eee6d6' }],
@@ -13,7 +14,9 @@ window.OpeningColors = (() => {
     ['seal', 'Lacre', { envelope: '#4e5a34' }],
     ['accent', 'Botões e detalhes', { envelope: '#2c3620', fita: '#a4553b', postal: '#2f4a3a' }],
     ['highlight', 'Destaque', { postal: '#e8b532' }],
-  ].map(([key, label, original]) => ({ key, label, original }));
+    ['liner', 'Cor do forro', { envelope: '#35391d' }, { liner: true, follows: 'accent' }],
+    ['linerInk', 'Cor do desenho', { envelope: '#e6b13c' }, { liner: true }],
+  ].map(([key, label, original, more]) => ({ key, label, original, ...more }));
   const LABELS = { fita: { accent: 'Fita e botões' } };
 
   const PALETTES = [
@@ -38,6 +41,25 @@ window.OpeningColors = (() => {
     { id: 'barro', name: 'Barro', tone: '#cd7f5b' },
     { id: 'veludo', name: 'Veludo', tone: '#0b2413' },
   ];
+  // The envelope's lining: a flat colour with a pattern over it. '' is the painted ipê branches, which
+  // keep their own colours until the couple picks one. `svg(ink)` draws one tile of `size` units (the
+  // envelope is 100 wide).
+  const LINER_FLOWERS = '/conceitos/img/liner-flores.webp';
+  const line = (ink, w) => `fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const leaf = (x, y, turn) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 0C.9-.9 2.6-1.1 3.6 0 2.6 1.1.9.9 0 0Z"/>`;
+  const heart = (x, y) => `<path transform="translate(${x} ${y})" d="M0 1.5C-1.9.2-1.5-1.3-.7-1.3-.3-1.3 0-1 0-.6 0-1 .3-1.3.7-1.3 1.5-1.3 1.9.2 0 1.5Z"/>`;
+  const LINERS = [
+    { id: '', name: 'Ipê', size: [34, 34] },
+    { id: 'liso', name: 'Liso', size: [10, 10], svg: () => '' },
+    { id: 'folhas', name: 'Folhas', size: [11, 14], svg: (ink) => [[2.75, 0], [8.25, 7], [8.25, -7]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 2.4V12" ${line(ink, 0.28)}/><g fill="${ink}">${leaf(0, 2.6, -90)}${leaf(0, 6, -35)}${leaf(0, 6, -145)}${leaf(0, 9, -35)}${leaf(0, 9, -145)}</g></g>`).join('') },
+    { id: 'listras', name: 'Listras', size: [4, 4], turn: 45, svg: (ink) => `<rect x="0" y="0" width=".8" height="4" fill="${ink}"/>` },
+    { id: 'bolinhas', name: 'Bolinhas', size: [6, 6], svg: (ink) => `<g fill="${ink}"><circle cx="1.5" cy="1.5" r=".62"/><circle cx="4.5" cy="4.5" r=".62"/></g>` },
+    { id: 'xadrez', name: 'Xadrez', size: [6, 6], svg: (ink) => `<g fill="${ink}" fill-opacity=".5"><rect width="3" height="6"/><rect width="6" height="3"/></g>` },
+    { id: 'losangos', name: 'Losangos', size: [8, 8], svg: (ink) => `<path d="M0 0L8 8M8 0L0 8" ${line(ink, 0.26)}/><g fill="${ink}"><circle cx="4" cy="4" r=".6"/><circle r=".6"/><circle cx="8" r=".6"/><circle cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/></g>` },
+    { id: 'leques', name: 'Leques', size: [8, 8], svg: (ink) => { const fan = (x, y) => [4, 2.9, 1.8, 0.7].map((r) => `<path d="M${x - r} ${y}a${r} ${r} 0 0 1 ${2 * r} 0"/>`).join(''); return `<g ${line(ink, 0.3)}>${fan(4, 4)}${fan(0, 8)}${fan(8, 8)}</g>`; } },
+    { id: 'coracoes', name: 'Corações', size: [8, 8], svg: (ink) => `<g fill="${ink}">${heart(2, 2)}${heart(6, 6)}</g>` },
+  ];
+  const linerOf = (id) => LINERS.find((x) => x.id === id) || LINERS[0];
   const textureOf = (id) => TEXTURES.find((x) => x.id === id);
   const textureSrc = (id, mini) => `/conceitos/img/fundos/${id}${mini ? '-mini' : ''}.jpg`;
 
@@ -116,9 +138,44 @@ window.OpeningColors = (() => {
     return { ground: color || own.tone, base: color || own.tone, size: own.tile ? '420px' : 'cover', url: color ? repaint(src, color).catch(() => src) : Promise.resolve(src) };
   }
 
+  /* ---------- the lining ---------- */
+  // Its two colours: the ground follows the couple's buttons, the pattern stays gold (or, where gold
+  // wouldn't show, a tone of the ground). A flat lining and the painted branches have no `ink`.
+  function linerColors(colors = {}, id = '') {
+    const pick = (k) => (HEX.test(colors[k] || '') ? colors[k] : '');
+    const ground = pick('liner') || pick('accent') || original('envelope', 'liner');
+    const gold = original('envelope', 'linerInk');
+    const ink = pick('linerInk') || (id && contrast(gold, ground) < 1.7 ? mix(ground, inkOn(ground), 0.45) : gold);
+    return { ground, ink };
+  }
+  // the painted branches in one colour, or as they are
+  const flowers = (ink) => (ink ? repaint(LINER_FLOWERS, ink).catch(() => LINER_FLOWERS) : Promise.resolve(LINER_FLOWERS));
+  // the lining as a CSS background, for the admin's samples
+  function linerCss(id, colors) {
+    const { ground, ink } = linerColors(colors, id);
+    const { size: [w, h], svg, turn } = linerOf(id);
+    if (!svg) return `background:${ground} url(${LINER_FLOWERS}) center/150%`;
+    const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 26 26"><defs><pattern id="p" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="rotate(${turn || 0})">${svg(ink)}</pattern></defs><rect width="26" height="26" fill="url(#p)"/></svg>`;
+    return `background:${ground} url("data:image/svg+xml,${encodeURIComponent(tile)}") center/cover`;
+  }
+  function paintLiner(id, colors, still) {
+    const pattern = document.querySelector('#liner');
+    if (!pattern) return;
+    const { size: [w, h], svg, turn } = linerOf(id);
+    const { ground, ink } = linerColors(colors, id);
+    pattern.setAttribute('width', w);
+    pattern.setAttribute('height', h);
+    pattern.setAttribute('patternTransform', `rotate(${turn || 0})`);
+    const back = `<rect x="-.1" y="-.1" width="${w + 0.2}" height="${h + 0.2}" fill="${ground}"/>`;
+    if (svg) { pattern.innerHTML = back + svg(ink); return; }
+    const branches = (url) => { pattern.innerHTML = `${back}<image href="${url}" width="${w}" height="${h}" preserveAspectRatio="none"/>`; };
+    if (!HEX.test(colors.linerInk || '')) branches(LINER_FLOWERS);
+    else flowers(colors.linerInk).then((url) => { if (still()) branches(url); });
+  }
+
   /* ---------- on the opening page ---------- */
   let turn = 0;
-  function apply(opening, colors = {}, texture = '', photo = {}) {
+  function apply(opening, colors = {}, texture = '', photo = {}, liner = '') {
     const mine = ++turn; // only the last choice wins while the couple drags the picker
     const root = document.documentElement;
     const own = Object.fromEntries(keysFor(opening).map((k) => k.key).filter((k) => HEX.test(colors[k] || '')).map((k) => [k, colors[k].toLowerCase()]));
@@ -131,6 +188,7 @@ window.OpeningColors = (() => {
     const behind = back?.base || ground; // what the words end up on
     root.classList.toggle('has-texture', Boolean(back));
     set('--texture-size', back?.size);
+    set('--texture-at', texture === 'foto' && photo.at);
     set('--texture-veil', back?.veil);
     if (back) back.url.then((url) => { if (mine === turn) set('--texture', `url("${url}")`); });
     else set('--texture', '');
@@ -159,6 +217,8 @@ window.OpeningColors = (() => {
       el.setAttribute(attr, own.envelope ? hex(rgb(tone).map((v, i) => rgb(own.envelope)[i] * v / base[i])) : tone);
     });
 
+    paintLiner(liner, colors, () => mine === turn);
+
     // the photographed pieces
     document.querySelectorAll('[data-tint]').forEach(async (el) => {
       const [key, src] = el.dataset.tint.split('|');
@@ -177,5 +237,5 @@ window.OpeningColors = (() => {
     if (theme && behind) theme.content = behind;
   }
 
-  return { KEYS, PALETTES, TEXTURES, textureOf, textureSrc, keysFor, original, apply, backdrop, mix, readable, contrast, inkOn, HEX };
+  return { KEYS, PALETTES, TEXTURES, LINERS, linerColors, linerCss, textureOf, textureSrc, keysFor, original, apply, backdrop, mix, readable, contrast, inkOn, HEX };
 })();

@@ -35,6 +35,7 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
     <symbol id="i-credit-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
     <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -326,7 +327,7 @@
           <nav class="studio__nav" aria-label="O que editar" data-site-tabs>
             <a href="#site/textos" data-site-tab="texts"><svg class="i" aria-hidden="true"><use href="#i-type"/></svg>Textos</a>
             <a href="#site/fotos" data-site-tab="photos"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Fotos</a>
-            <a href="#site/aparencia" data-site-tab="look"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg>Aparência</a>
+            <a href="#site/aparencia" data-site-tab="look"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg>Cores e fundo</a>
             <a href="#site/ordem" data-site-tab="order"><svg class="i" aria-hidden="true"><use href="#i-list-ordered"/></svg>Ordem</a>
             <a href="#site/musica" data-site-tab="music"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg>Música</a>
             <a href="#site/data" data-site-tab="info"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Data e locais</a>
@@ -348,21 +349,22 @@
             </div>
 
             <div data-site-panel="photos" hidden>
-              <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar. Ela muda no site na hora.</p></div>
+              <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar, ou em “Ajustar” para escolher a parte que aparece. Muda no site na hora.</p></div>
               <div data-photos></div>
             </div>
 
             <div data-site-panel="look" hidden>
               <div class="studio__intro">
-                <h2>Aparência</h2>
+                <h2>Cores, fundo e letras</h2>
                 <div class="tabs tabs--pill" role="tablist" aria-label="O que mudar">
-                  <button type="button" role="tab" data-look-scope="page" aria-selected="true">Site</button>
+                  <button type="button" role="tab" data-look-scope="page" aria-selected="true">Site todo</button>
                   <button type="button" role="tab" data-look-scope="opening" aria-selected="false">Abertura</button>
                 </div>
               </div>
-              <section class="card form-card colors" aria-label="Aparência">
+              <section class="card form-card colors" aria-label="Cores, fundo e letras">
                 <div class="colors__preview" data-colors-preview><iframe title="Prévia do que você está mudando" tabindex="-1" loading="lazy"></iframe></div>
                 <div class="colors__pick">
+                  <div class="look-copy" data-look-copy hidden></div>
                   <h3 class="first">Fundo</h3>
                   <div class="textures" role="group" aria-label="Fundo" data-textures></div>
                   <div class="backdrop" data-backdrop hidden></div>
@@ -371,6 +373,11 @@
                   <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
                   <h4>Cor por cor</h4>
                   <ul class="swatches" data-swatches></ul>
+                  <div data-liner hidden>
+                    <h3>Forro do envelope</h3>
+                    <div class="textures" role="group" aria-label="Desenho do forro" data-liners></div>
+                    <ul class="swatches swatches--liner" data-liner-swatches></ul>
+                  </div>
                   <h3>Letras</h3>
                   <p class="hint">Valem para o site e para a abertura.</p>
                   <ul class="fonts" data-fonts-general></ul>
@@ -459,13 +466,10 @@
             </div>
 
             <div data-site-panel="opening" hidden>
-              <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. Vale para todos; dá para mudar em cada convite.</p></div>
+              <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. O convite mostra os nomes, a data e o local, e segue sozinho para o site, onde a pessoa confirma. Vale para todos; dá para mudar em cada convite.</p></div>
               <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
               <p class="hint" data-opening-overrides></p>
-              <section class="card form-card reply-place">
-                <label class="switch"><span><b>Confirmar presença já na abertura</b><small data-reply-note></small></span><input type="checkbox" role="switch" data-reply-switch><i aria-hidden="true"></i></label>
-              </section>
-              <a class="card look-link" href="#site/aparencia" data-look-opening><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span><span><b>Fundo, cores e letras</b><small>Ficam em Aparência</small></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+              <a class="card look-link" href="#site/aparencia" data-look-opening><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span><span><b>Fundo, forro, cores e letras</b><small>Ficam em Cores e fundo</small></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </div>
           </div>
 
@@ -661,7 +665,10 @@
             <span class="cover__empty" data-item-nophoto><svg class="i" aria-hidden="true"><use href="#i-image-plus"/></svg><b>Adicionar foto</b><small>JPG ou PNG. A gente reduz o tamanho.</small></span>
             <span class="cover__change" data-item-change hidden><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Trocar foto</span>
           </label>
-          <button class="btn btn--sm btn--danger" type="button" data-item-remove-photo hidden><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Tirar foto</button>
+          <div class="cover__buttons">
+            <button class="btn btn--sm" type="button" data-item-frame hidden><svg class="i" aria-hidden="true"><use href="#i-crop"/></svg>Ajustar a parte que aparece</button>
+            <button class="btn btn--sm btn--danger" type="button" data-item-remove-photo hidden><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Tirar foto</button>
+          </div>
         </div>
         <label class="field"><span>Nome</span><input name="title" required maxlength="80" placeholder="Jantar romântico em Oaxaca" autocomplete="off"></label>
         <label class="field"><span>Descrição <em>opcional</em></span><textarea name="desc" rows="2" maxlength="240" placeholder="Uma frase leve sobre o presente"></textarea></label>
@@ -740,6 +747,20 @@
         <label class="crop__move"><span data-crop-label>Arraste a foto ou use a barra</span><input type="range" min="0" max="100" value="50" data-crop-range></label>
       </div>
       <footer class="sheet__foot"><button class="btn" type="button" data-crop-no>Cancelar</button><button class="btn btn--primary" type="button" data-crop-yes>Usar esta foto</button></footer>
+    </form>
+  </dialog>
+
+  <!-- FRAME: the part of a photo that shows on the site -->
+  <dialog class="sheet sheet--modal frame" data-frame aria-labelledby="t-frame">
+    <form method="dialog">
+      <header class="sheet__head"><h2 id="t-frame">Qual parte aparece?</h2></header>
+      <div class="sheet__body">
+        <p class="hint">Arraste a foto até aparecer o que vocês querem.</p>
+        <div class="frame__list" data-frames></div>
+        <label class="crop__move" data-frame-closer><span>Aproximar</span><input type="range" min="1" max="3" step="0.01" value="1" data-frame-zoom></label>
+        <button class="btn btn--sm frame__reset" type="button" data-frame-reset><svg class="i" aria-hidden="true"><use href="#i-undo-2"/></svg>Voltar ao começo</button>
+      </div>
+      <footer class="sheet__foot"><button class="btn" type="button" data-frame-no>Cancelar</button><button class="btn btn--primary" type="button" data-frame-yes>Usar assim</button></footer>
     </form>
   </dialog>
 

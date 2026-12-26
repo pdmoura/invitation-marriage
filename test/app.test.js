@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../lib/db.js';
@@ -685,22 +686,38 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
 });
 
-test('the reply can be on the opening or only on the site', async () => {
-  const put = (body, auth = true) => call('/api/admin/settings', { method: 'PUT', auth, body });
-  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening_reply, 'letter');
-  assert.equal((await siteConfig()).SITE.reply, 'letter');
+test('the invitation shows names, date and place, and leads on to the site', async () => {
+  assert.equal('opening_reply' in (await call('/api/admin/settings', { auth: true })).data, false);
+  const read = (f) => readFileSync(new URL(`../public/conceitos/${f}`, import.meta.url), 'utf8');
+  for (const page of ['envelope.html', 'fita.html', 'postal.html']) {
+    const html = read(page);
+    assert.doesNotMatch(html, /data-rsvp|data-pix-open|data-calendar/, page); // the reply and the gifts are on the site
+    for (const part of ['data-site', 'data-skip', 'data-vt="letter"', 'opened()']) assert.ok(html.includes(part), `${page}: ${part}`);
+  }
+});
 
-  assert.equal((await put({ opening_reply: 'site' }, false)).status, 401);
-  assert.equal((await put({ opening_reply: 'nowhere' })).status, 400);
-  const saved = await put({ opening_reply: 'site' });
-  assert.equal(saved.data.opening_reply, 'site');
-  assert.equal(saved.data.opening, 'envelope'); // the rest stays
-  assert.equal((await siteConfig()).SITE.reply, 'site');
+test("the envelope's lining: a pattern and two colours of its own", async () => {
+  const put = (body) => call('/api/admin/site', { method: 'PUT', auth: true, body });
+  assert.equal((await siteConfig()).SITE.liner, '');
+  assert.equal((await put({ liner: 'nowhere' })).status, 400);
+  const { data } = await put({ liner: 'folhas', colors: { liner: '#F3E4D3', linerInk: '#7a2438' } });
+  assert.equal(data.liner, 'folhas');
+  assert.deepEqual((await siteConfig()).SITE.colors, { liner: '#f3e4d3', linerInk: '#7a2438' });
+  // saving something else doesn't touch it
+  assert.equal((await put({ texts: {} })).data.liner, 'folhas');
 
-  // Saving the site's texts doesn't touch it.
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
-  assert.equal((await siteConfig()).SITE.reply, 'site');
-  assert.equal((await put({ opening_reply: 'letter' })).data.opening_reply, 'letter');
+  // until it is chosen, its colour goes along with the buttons' and the pattern never disappears in it
+  const w = {};
+  new Function('window', readFileSync(new URL('../public/conceitos/colors.js', import.meta.url), 'utf8'))(w);
+  const { LINERS, linerColors, linerCss, contrast } = w.OpeningColors;
+  assert.equal(linerColors({ accent: '#7a2438' }).ground, '#7a2438');
+  assert.equal(linerColors({ accent: '#7a2438', liner: '#f3e4d3' }).ground, '#f3e4d3');
+  for (const { id } of LINERS.slice(2)) {
+    const { ground, ink } = linerColors({ liner: '#e8c060' }, id);
+    assert.ok(contrast(ground, ink) > 1.7, id);
+    assert.match(linerCss(id, {}), /^background:#35391d url/);
+  }
+  await put({ liner: '', colors: {} });
 });
 
 test('the couple\'s number comes from the server, and the party follows the ceremony without a time', async () => {
@@ -754,7 +771,7 @@ test('the opening colours are saved, checked and put back', async () => {
   const { COLOR_KEYS } = await import('../lib/site.js');
   assert.deepEqual(KEYS.map((k) => k.key), COLOR_KEYS);
   for (const { name, colors } of PALETTES) {
-    assert.deepEqual(Object.keys(colors), COLOR_KEYS.filter((k) => !['ink', 'title'].includes(k)), name); // letters follow the paper
+    assert.deepEqual(Object.keys(colors), COLOR_KEYS.filter((k) => !['ink', 'title', 'liner', 'linerInk'].includes(k)), name); // letters follow the paper, the lining the buttons
     assert.ok(Object.values(colors).every((c) => HEX.test(c)), name);
     assert.ok(contrast(colors.accent, inkOn(colors.accent)) >= 4.5, `${name}: button text`);
     assert.ok(contrast(colors.ground, inkOn(colors.ground)) >= 4.5, `${name}: text on the background`);
@@ -818,6 +835,56 @@ test('a site photo can be changed and put back', async () => {
   await call('/api/admin/site/photo/story1', { method: 'DELETE', auth: true });
   assert.equal((await siteConfig()).SITE.photos.story1, undefined);
   assert.equal((await fetch(base + url)).status, 404);
+});
+
+test('the part of a photo that shows is chosen for the site and for the gifts', async () => {
+  await login();
+  const photo = (body) => call('/api/admin/site/photo', { method: 'POST', auth: true, body: { image_data: PNG, ...body } });
+  const frame = (slot, focus) => call(`/api/admin/site/focus/${slot}`, { method: 'PUT', auth: true, body: { focus } });
+  const focus = async () => (await siteConfig()).SITE.focus;
+  assert.equal((await call('/api/admin/site/focus/hero2', { method: 'PUT', body: { focus: { x: 1, y: 1 } } })).status, 401);
+  assert.equal((await photo({ slot: 'hero2', focus: { x: 50, y: 100, z: 1.504 } })).status, 200);
+  assert.deepEqual(await focus(), { hero2: { x: 50, y: 100, z: 1.5 } });
+  assert.equal((await frame('ceremony', { x: 12.34, y: 0 })).status, 200); // the example photo too
+  assert.deepEqual((await focus()).ceremony, { x: 12.3, y: 0, z: 1 });
+  for (const bad of [{ x: -1, y: 0 }, { x: 0, y: 101 }, { x: 0, y: 0, z: 9 }, { x: 'a', y: 1 }, 'top', {}]) assert.equal((await frame('hero2', bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await frame('nope', { x: 1, y: 1 })).status, 400);
+  await photo({ slot: 'hero2' }); // another photo starts from the middle
+  assert.equal((await focus()).hero2, undefined);
+  await call('/api/admin/site/photo/hero2', { method: 'DELETE', auth: true });
+  await call('/api/admin/site/photo/ceremony', { method: 'DELETE', auth: true });
+  assert.deepEqual(await focus(), {});
+
+  const gift = (await call('/api/admin/catalog', { method: 'POST', auth: true, body: { title: 'Jantar a dois', price: 100, image_data: PNG, image_focus: { x: 50, y: 80, z: 1 } } })).data;
+  const seen = async () => (await call('/api/gifts')).data.items.find((i) => i.id === gift.id).focus;
+  const patch = (body) => call(`/api/admin/catalog/${gift.id}`, { method: 'PATCH', auth: true, body });
+  assert.deepEqual(await seen(), { x: 50, y: 80, z: 1 });
+  await patch({ price: 120 });
+  assert.deepEqual(await seen(), { x: 50, y: 80, z: 1 });
+  await patch({ image_focus: { x: 50, y: 20, z: 2 } });
+  assert.deepEqual(await seen(), { x: 50, y: 20, z: 2 });
+  assert.equal((await patch({ image_focus: { x: 500, y: 20 } })).status, 400);
+  await patch({ image_data: PNG });
+  assert.equal(await seen(), undefined);
+  await call(`/api/admin/catalog/${gift.id}`, { method: 'DELETE', auth: true });
+});
+
+test('every colour of the site reaches the page', async () => {
+  // look.js and colors.js as the browser runs them, on a page that only keeps the variables
+  const vars = {};
+  const page = { documentElement: { style: { setProperty: (k, v) => { vars[k] = v; }, removeProperty: (k) => { delete vars[k]; } }, classList: { toggle() {} } }, querySelector: () => null };
+  const w = {};
+  for (const file of ['conceitos/colors.js', 'look.js']) new Function('window', 'document', readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'))(w, page);
+  w.Look.page({});
+  assert.deepEqual(vars, {}); // nothing chosen: the original design
+  const colors = Object.fromEntries(w.Look.COLORS.map(({ key }, i) => [key, `#${(0x204060 + i * 0x0a0b0c).toString(16)}`]));
+  w.Look.page({ page: { colors } });
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  for (const [key, value] of Object.entries(colors)) {
+    const name = Object.keys(vars).find((k) => vars[k] === value && css.includes(`var(${k}`)) || (key === 'mark' && '--mark-paper');
+    assert.ok(name, `${key} is used by the page`);
+  }
+  assert.ok(vars['--mark-paper'] && vars['--title-day'] && vars['--on-day']);
 });
 
 test('background music uploads, streams by range (Safari needs it) and can be removed', async () => {

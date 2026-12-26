@@ -90,16 +90,41 @@ window.Look = (() => {
     load(used);
   }
 
+  // The part of a photo that shows ({ x, y, z }, chosen in the admin): the visible window sits at x% and
+  // y% of what is left over, z times closer. The same place then shows in a tall or a wide frame.
+  const at = (f) => f && `${f.x}% ${f.y}%`;
+  function frame(img, f) {
+    const { style } = img;
+    const out = f ? 1 - 1 / f.z : 0;
+    style.objectPosition = style.transformOrigin = at(f) || '';
+    style.scale = out ? f.z : '';
+    style.clipPath = out ? `inset(${[f.y, 100 - f.x, 100 - f.y, f.x].map((v) => `${(v * out).toFixed(3)}%`).join(' ')})` : ''; // no bigger than its frame
+  }
+  // Every photo of the page that the couple changed (`photos`) or framed (`focus`).
+  function photos(SITE, root = document) {
+    root.querySelectorAll('[data-photo]').forEach((img) => {
+      const { photo: slot } = img.dataset;
+      if (SITE.photos?.[slot]) img.src = SITE.photos[slot];
+      frame(img, SITE.focus?.[slot]);
+    });
+  }
+
   /* ---------- the site's colours and background ---------- */
+  // `follows`: until it is chosen, it is the same as this other colour. `part`: one part's background.
   const COLORS = [
-    ['ground', 'Fundo', '#a6b3bc', 'top'],
-    ['paper', 'Papel e cartões', '#eeeeea', 'top'],
-    ['ink', 'Letras', '#1c1c1c', 'top'],
-    ['title', 'Nomes e títulos', '#1c1c1c', 'top'],
-    ['accent', 'Botões e detalhes', '#2c3620', 'top'],
-    ['sage', 'Atrás da carta', '#b7c8be', 'letter'],
-    ['blush', 'Atrás dos presentes', '#d6c4b8', 'gifts'],
-  ].map(([key, label, original, at]) => ({ key, label, original, at }));
+    { key: 'ground', label: 'Fundo', original: '#a6b3bc', at: 'top' },
+    { key: 'paper', label: 'Papel e cartões', original: '#eeeeea', at: 'top' },
+    { key: 'ink', label: 'Letras', original: '#1c1c1c', at: 'top' },
+    { key: 'title', label: 'Nomes e títulos', original: '#1c1c1c', at: 'top', follows: 'ink' },
+    { key: 'mark', label: 'Destaques: o “&” e os ícones', original: '#2c3620', at: 'top', follows: 'accent' },
+    { key: 'accent', label: 'Botões e faixa', original: '#2c3620', at: 'top' },
+    { key: 'button', label: 'Letras dos botões', original: '#e3e2da', at: 'top' },
+    { key: 'sage', label: 'Carta', original: '#b7c8be', at: 'letter', part: true },
+    { key: 'day', label: 'O grande dia', original: '#a6b3bc', at: 'day', part: true, follows: 'ground' },
+    { key: 'blush', label: 'Presentes', original: '#d6c4b8', at: 'gifts', part: true },
+    { key: 'reply', label: 'Confirmar presença', original: '#2c3620', at: 'rsvp', part: true, follows: 'accent' },
+    { key: 'foot', label: 'Fim da página', original: '#a6b3bc', at: 'foot', part: true, follows: 'ground' },
+  ];
   const PALETTES = [
     { name: 'Oliva', colors: { ground: '#b9c0a6', paper: '#faf6ec', accent: '#46532d', sage: '#d5dac3', blush: '#e6dcc4' } },
     { name: 'Terracota', colors: { ground: '#dcbfa6', paper: '#fdf8f0', accent: '#994a31', sage: '#ecd8c4', blush: '#e3c4ad' } },
@@ -123,10 +148,12 @@ window.Look = (() => {
     const val = (key) => own[key] || COLORS.find((c) => c.key === key).original;
     const back = backdrop(page.texture, { src: SITE.photos?.pageBack, tone: SITE.tones?.pageBack, veil: page.veil ?? VEIL.page }, own.ground);
 
+    const covered = Boolean(back) && page.cover !== false;
     const { classList } = document.documentElement;
     classList.toggle('has-backdrop', Boolean(back));
-    classList.toggle('is-covered', Boolean(back) && page.cover !== false);
+    classList.toggle('is-covered', covered);
     set('--backdrop-size', back?.size);
+    set('--backdrop-at', page.texture === OWN_PHOTO && at(SITE.focus?.pageBack));
     set('--backdrop-veil', back?.veil);
     if (back) back.url.then((url) => { if (mine === turn) set('--backdrop', `url("${url}")`); });
     else set('--backdrop', '');
@@ -149,18 +176,31 @@ window.Look = (() => {
     set('--muted', ink && readable(mix(ink, val('paper'), 0.28), val('paper')));
     set('--accent', own.accent);
     set('--accent-2', own.accent && mix(own.accent, inkOn(own.accent), 0.12));
-    set('--accent-ink', own.accent && inkOn(own.accent));
+    set('--accent-ink', own.button || (own.accent && inkOn(own.accent)));
+    set('--strong', own.accent); // the dark buttons follow the others once a colour is chosen
+    set('--strong-ink', own.accent && (own.button || inkOn(own.accent)));
     set('--sage', own.sage);
     set('--blush', own.blush);
     set('--title', own.title);
+    // the parts of the page: over a photo that covers it all, none has its own background
+    const behind = (key) => (!covered && own[key]) || base || val('ground');
+    set('--day', !covered && own.day);
+    set('--foot', !covered && own.foot);
+    set('--reply', own.reply);
+    set('--reply-ink', own.reply && inkOn(own.reply));
     // words and marks over each colour stay readable, whatever was chosen
     set2('--on-base', on(base || val('ground')));
     set2('--on-sage', on(val('sage')));
     set2('--on-blush', on(val('blush')));
     set2('--on-slate', on(ground ? mix(ground, '#ffffff', 0.45) : '#c9d2d8'));
-    set2('--mark-paper', readable(val('accent'), val('paper'), 3));
-    set2('--mark-sage', readable(val('accent'), val('sage'), 3));
-    set2('--mark-base', readable(val('accent'), base || val('ground'), 3));
+    set2('--on-day', on(behind('day')));
+    const mark = own.mark || val('accent');
+    const least = own.mark ? 1.8 : 3; // a colour they picked stays as it is, unless it would vanish
+    set2('--mark-paper', readable(mark, val('paper'), least));
+    set2('--mark-sage', readable(mark, val('sage'), least));
+    set2('--mark-foot', readable(mark, behind('foot'), least));
+    set('--title-day', own.title && readable(own.title, behind('day'), 3));
+    set('--title-gifts', own.title && readable(own.title, covered ? base : val('blush'), 3));
 
     const theme = document.querySelector('meta[name="theme-color"]');
     if (theme) theme.content = base || val('ground');
@@ -183,5 +223,5 @@ window.Look = (() => {
     window.parent.postMessage('look-ready', location.origin);
   }
 
-  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, follow };
+  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, photos, frame, at, follow };
 })();
