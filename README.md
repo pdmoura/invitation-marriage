@@ -36,7 +36,11 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 
 **Where guests reply.** The switch **Confirmar presença já na abertura** (Site → Abertura) is on by default: the reply buttons come with the open invitation. Off, the invitation shows only names, date and place, and after 5 seconds it leads to the full site, where the guest replies. The letter turns into the card at the top of the site (a view transition between the two pages; older browsers get a simple fade). The time stops while the guest touches the letter or looks at the map, and phones set to reduce motion wait for the tap.
 
-**Its background.** **Fundo e cores da abertura** has nine photographed backgrounds (linen, marble, wood, leaf shadows, dried flowers, tiles, lace, clay, velvet) for the three openings, in their own colour or painted with the couple's **Fundo** colour. To add one, put `<id>.jpg` and `<id>-mini.jpg` in `public/conceitos/img/fundos` and a line in `TEXTURES` (`public/conceitos/colors.js`).
+**Its look.** **Site → Aparência** changes the background, the colours and the fonts, with a live preview. Two tabs, **Site** and **Abertura**, have a background and colours each; the fonts are shared.
+
+- **Background.** Nine photographed ones (linen, marble, wood, leaf shadows, dried flowers, tiles, lace, clay, velvet), in their own colour or painted with the couple's **Fundo**, or **Sua foto**: a photo of theirs, with **Suavizar a foto** to lay the background colour over it. On the site it can cover the whole page or leave the letter and the gifts on their own colours. To add a ready-made one, put `<id>.jpg` and `<id>-mini.jpg` in `public/conceitos/img/fundos` and a line in `TEXTURES` (`public/conceitos/colors.js`).
+- **Colours.** A ready-made set or one by one, with the picker or a code (`#7a1f3d`). Words over each colour turn dark or light by themselves to stay readable.
+- **Fonts.** Twenty from Google Fonts: one for titles, one for texts, and any passage on its own (names, date, letter, gifts, buttons…). Each is resized by its measured width so it fits where the original did. The list is `FONTS` in `public/look.js`; `lib/site.js` reads that file to know what is valid.
 
 **Its colours.** In the same card there are ready-made sets (Oliva, Terracota, Vinho, Marinho, Rosa antigo, Lavanda) and one picker per colour: background, envelope, paper, wax seal, buttons and ribbon. The preview changes while you choose; guests see it once you save. One palette serves the three openings (`public/conceitos/colors.js`): photographed pieces (linen, wax, satin) are repainted keeping their light and shade, and text colours follow on their own so everything stays readable.
 
@@ -95,6 +99,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
    - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos.
    - **Ordem**: move the parts of the site up or down, or switch one off.
    - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
+   - **Aparência**: background, colours and fonts (see above).
    - **Data e locais**, **Abertura**, and **Prévia do link**.
 
    On a wide screen a phone preview beside it shows the site as a guest sees it, refreshed on every save.

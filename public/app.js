@@ -96,6 +96,12 @@
     $$(`[data-nav="${key}"]`).forEach((el) => { el.hidden = true; });
   }
 
+  // The admin's preview: the look changes there while the couple is choosing it (look.js).
+  window.Look.follow(SITE, () => window.Look.page(SITE), (at) => {
+    const target = at === 'top' ? root : $(`[data-section="${at}"]`);
+    window.scrollTo({ top: at === 'top' ? 0 : target.getBoundingClientRect().top + scrollY, behavior: 'instant' });
+  });
+
   /* ---------------- static bindings ---------------- */
   function bindDetails() {
     const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };

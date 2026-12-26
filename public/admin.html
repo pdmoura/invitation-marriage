@@ -13,6 +13,7 @@
   <script src="/config.js"></script>
   <script src="/i18n.js"></script>
   <script src="/conceitos/colors.js"></script>
+  <script src="/look.js"></script>
   <script src="/admin-import.js" defer></script>
   <script src="/gift-translate.js" defer></script>
   <script src="/admin.js" defer></script>
@@ -325,6 +326,7 @@
           <nav class="studio__nav" aria-label="O que editar" data-site-tabs>
             <a href="#site/textos" data-site-tab="texts"><svg class="i" aria-hidden="true"><use href="#i-type"/></svg>Textos</a>
             <a href="#site/fotos" data-site-tab="photos"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Fotos</a>
+            <a href="#site/aparencia" data-site-tab="look"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg>Aparência</a>
             <a href="#site/ordem" data-site-tab="order"><svg class="i" aria-hidden="true"><use href="#i-list-ordered"/></svg>Ordem</a>
             <a href="#site/musica" data-site-tab="music"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg>Música</a>
             <a href="#site/data" data-site-tab="info"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Data e locais</a>
@@ -348,6 +350,36 @@
             <div data-site-panel="photos" hidden>
               <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar. Ela muda no site na hora.</p></div>
               <div data-photos></div>
+            </div>
+
+            <div data-site-panel="look" hidden>
+              <div class="studio__intro">
+                <h2>Aparência</h2>
+                <div class="tabs tabs--pill" role="tablist" aria-label="O que mudar">
+                  <button type="button" role="tab" data-look-scope="page" aria-selected="true">Site</button>
+                  <button type="button" role="tab" data-look-scope="opening" aria-selected="false">Abertura</button>
+                </div>
+              </div>
+              <section class="card form-card colors" aria-label="Aparência">
+                <div class="colors__preview" data-colors-preview><iframe title="Prévia do que você está mudando" tabindex="-1" loading="lazy"></iframe></div>
+                <div class="colors__pick">
+                  <h3 class="first">Fundo</h3>
+                  <div class="textures" role="group" aria-label="Fundo" data-textures></div>
+                  <div class="backdrop" data-backdrop hidden></div>
+                  <h3>Cores</h3>
+                  <h4>Combinações prontas</h4>
+                  <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
+                  <h4>Cor por cor</h4>
+                  <ul class="swatches" data-swatches></ul>
+                  <h3>Letras</h3>
+                  <p class="hint">Valem para o site e para a abertura.</p>
+                  <ul class="fonts" data-fonts-general></ul>
+                  <details class="fonts__spots" data-fonts-fold>
+                    <summary><span>Mudar só um trecho</span><small data-fonts-count></small><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                    <ul class="fonts" data-fonts-spots></ul>
+                  </details>
+                </div>
+              </section>
             </div>
 
             <div data-site-panel="order" hidden>
@@ -433,19 +465,7 @@
               <section class="card form-card reply-place">
                 <label class="switch"><span><b>Confirmar presença já na abertura</b><small data-reply-note></small></span><input type="checkbox" role="switch" data-reply-switch><i aria-hidden="true"></i></label>
               </section>
-              <section class="card form-card colors" aria-labelledby="colors-title">
-                <div class="colors__head"><h3 id="colors-title">Fundo e cores da abertura</h3><p data-colors-note></p></div>
-                <div class="colors__preview" data-colors-preview><iframe title="Prévia da abertura com as cores" tabindex="-1" loading="lazy"></iframe></div>
-                <div class="colors__pick">
-                  <h4 class="first">Fundo</h4>
-                  <div class="textures" role="group" aria-label="Fundo" data-textures></div>
-                  <p class="hint" data-texture-note></p>
-                  <h4>Combinações de cores</h4>
-                  <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
-                  <h4>Cor por cor</h4>
-                  <ul class="swatches" data-swatches></ul>
-                </div>
-              </section>
+              <a class="card look-link" href="#site/aparencia" data-look-opening><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span><span><b>Fundo, cores e letras</b><small>Ficam em Aparência</small></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </div>
           </div>
 
@@ -468,6 +488,14 @@
       <button class="btn btn--light" type="button" data-site-save><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Salvar</button>
     </div>
   </div>
+
+  <!-- FONT -->
+  <dialog class="sheet" data-font-dialog aria-labelledby="t-font">
+    <form method="dialog">
+      <header class="sheet__head"><h2 id="t-font" data-font-title></h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+      <div class="sheet__body"><div class="fontlist" role="group" aria-labelledby="t-font" data-font-list></div></div>
+    </form>
+  </dialog>
 
   <!-- NEW INVITE -->
   <dialog class="sheet" data-add-dialog aria-labelledby="t-add">

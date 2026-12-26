@@ -47,13 +47,15 @@
   const seatsText = (n) => (n === 1 ? t('open.seats1') : t('open.seatsN', { n }));
   const seatsShort = (n) => `${n} ${t(n === 1 ? 'seat' : 'seats')}`;
 
-  // The couple's colours. In the admin's preview they change while the couple is choosing.
-  const paint = () => window.OpeningColors?.apply(document.body.dataset.opening, SITE.colors, SITE.texture);
+  // The couple's background, colours and fonts. In the admin's preview they change while the couple
+  // is choosing.
+  const paint = () => {
+    const { opening } = document.body.dataset;
+    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, veil: SITE.veil ?? window.Look.VEIL.opening });
+    window.Look.applyFonts(opening, SITE.fonts);
+  };
   paint();
-  if (params.has('embed')) {
-    addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.colors) { SITE.colors = e.data.colors; SITE.texture = e.data.texture; paint(); } });
-    if (window.self !== window.top) window.parent.postMessage('opening-ready', location.origin);
-  }
+  window.Look.follow(SITE, paint);
 
   // How to open it, shown: a hand cursor clicking the label (base.css). The label opens the
   // invitation as well.

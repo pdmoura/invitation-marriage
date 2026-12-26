@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <script src="/config.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/look.js"></script>
+  <script>Look.page();</script>
   <script src="/i18n.js"></script>
   <style>
     .thanks { min-height: 100svh; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
@@ -17,7 +20,7 @@
     .thanks__photo img { width: 100%; height: 100%; object-fit: cover; }
     .thanks__card { background: var(--paper); display: flex; flex-direction: column; }
     .thanks__body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 6vw, 88px); gap: 22px; }
-    .thanks h1 { font: 400 clamp(3.5rem, 2rem + 6vw, 7.5rem)/.88 var(--display); text-transform: uppercase; letter-spacing: -.02em; animation: rise 1s .1s var(--ease) both; }
+    .thanks h1 { font: 400 calc(clamp(3.5rem, 2rem + 6vw, 7.5rem) * var(--k-title, 1))/var(--l-title, .88) var(--display); text-transform: var(--c-title, uppercase); letter-spacing: var(--s-title, -.02em); color: var(--title, inherit); animation: rise 1s .1s var(--ease) both; }
     .thanks__text { font-size: var(--step-lead); max-width: 30ch; animation: rise 1s .2s var(--ease) both; }
     .thanks__actions { display: grid; gap: 10px; max-width: 420px; animation: rise 1s .3s var(--ease) both; }
     @media (max-width: 860px) {
