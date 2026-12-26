@@ -1,5 +1,5 @@
-// Shared behaviour for the opening concepts: who the invite is for, the one-tap reply,
-// the Pix sheet and a few animation helpers. Each concept page only choreographs its reveal.
+// Shared behaviour for the opening concepts: who the invite is for, the move from the letter to the
+// site and a few animation helpers. Each concept page only choreographs its reveal.
 (() => {
   const W = window.WEDDING;
   const params = new URLSearchParams(location.search);
@@ -43,19 +43,17 @@
   const fmt = (o) => new Intl.DateTimeFormat(locale(), { timeZone: tz, ...o }).format(date);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const dateLong = () => cap(fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
-  const deadline = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(W.rsvpDeadline));
-  const seatsText = (n) => (n === 1 ? t('open.seats1') : t('open.seatsN', { n }));
-  const seatsShort = (n) => `${n} ${t(n === 1 ? 'seat' : 'seats')}`;
 
   // The couple's background, colours and fonts. In the admin's preview they change while the couple
   // is choosing.
   const paint = () => {
     const { opening } = document.body.dataset;
-    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, at: window.Look.at(SITE.focus?.openingBack), veil: SITE.veil ?? window.Look.VEIL.opening });
+    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, at: window.Look.at(SITE.focus?.openingBack), veil: SITE.veil ?? window.Look.VEIL.opening }, SITE.liner);
     window.Look.applyFonts(opening, SITE.fonts);
   };
   paint();
-  window.Look.follow(SITE, paint);
+  let looking = ''; // what they are changing, for the page that shows it (the envelope's lining)
+  window.Look.follow(SITE, paint, (at) => { looking = at; dispatchEvent(new CustomEvent('look-at', { detail: at })); });
 
   // How to open it, shown: a hand cursor clicking the label (base.css). The label opens the
   // invitation as well.
@@ -64,14 +62,14 @@
     <svg class="cue__hand" viewBox="0 0 24 24"><path d="M7 15l-1-1V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82Z"/><path d="M10 9v2.5M14 10v1.5M18 11v1" fill="none"/></svg></span>`);
   $('[data-hint]').addEventListener('click', () => $('[data-open]').click());
 
-  const DEMO = { name: 'Joana e família', seats: 4, status: 'pending', demo: true };
+  const DEMO = { name: 'Joana e família' };
   let invite = DEMO;
 
   async function loadInvite() {
     if (!token) return invite;
     try {
       const r = await fetch(`/api/invite/${encodeURIComponent(token)}`);
-      if (r.ok) invite = { ...(await r.json()), demo: false };
+      if (r.ok) invite = await r.json();
       if (!params.get('lang') && LANGS.includes(invite.lang)) lang = invite.lang;
       // A guest link that doesn't exist (typo, deleted invite) must not show the demo guest.
       else if (fromPath && r.status === 404) location.replace('/');
@@ -85,7 +83,6 @@
     document.documentElement.lang = locale();
     $$('[data-i18n]').forEach((el) => { el.innerText = t(mouse ? el.dataset.i18n.replace('open.hint', 'open.click') : el.dataset.i18n); });
     $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
-    $$('[data-deadline]').forEach((el) => { el.textContent = t('open.deadline', { deadline: deadline() }); });
     window.Look.photos(SITE);
     // No time for the party: it follows the ceremony. Same venue: say so instead of repeating it.
     const samePlace = W.party.place === W.ceremony.place && W.party.address === W.ceremony.address;
@@ -93,8 +90,6 @@
       first: W.couple.first,
       second: W.couple.second,
       to: invite.name,
-      seats: seatsText(invite.seats),
-      seatsN: String(invite.seats),
       date: dateLong(),
       shortDate: fmt({ day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.'),
       day: fmt({ day: '2-digit' }),
@@ -107,7 +102,6 @@
       partyTime: W.party.time || t('open.after'),
       partyPlace: samePlace ? t('open.samePlace') : W.party.place,
       city: W.cityShort,
-      deadline: deadline(),
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
     $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
@@ -117,41 +111,42 @@
     if (!W.party.time) $$('[data-i18n="open.receptionAt"]').forEach((el) => { el.textContent = t('open.reception'); });
     // Without a real invite (the gallery, the admin's preview) the site shows the same made-up guest.
     $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : `/?preview${params.has('embed') ? '&embed' : ''}&lang=${lang}`; });
-    $$('[data-calendar]').forEach((a) => { a.href = calendarUrl(); });
-  }
-
-  function calendarUrl() {
-    const start = new Date(W.date);
-    const end = new Date(start.getTime() + 8 * 3600e3);
-    const z = (d) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
-    const q = new URLSearchParams({
-      action: 'TEMPLATE',
-      text: t('calendar.title', { couple: `${W.couple.first} & ${W.couple.second}` }),
-      dates: `${z(start)}/${z(end)}`,
-      location: `${W.ceremony.place}, ${W.ceremony.address}`,
-    });
-    return `https://calendar.google.com/calendar/render?${q}`;
   }
 
   /* ---------- from the letter to the full site ---------- */
-  // The couple can leave the reply for the site: the letter then shows only names, date and place,
-  // and after a few seconds it leads there on its own.
-  const replyOnSite = SITE.reply === 'site';
-  if (replyOnSite) document.documentElement.classList.add('reply-on-site');
-  const PAUSE = 5000; // time to read the letter
+  // The letter shows only names, date and place. After a moment to read it, it comes closer and
+  // becomes the site, where the guest looks around and replies whenever they like.
+  const PAUSE = 4500; // time to read the letter
+  const embedded = window.self !== window.top;
+  const alone = !reduced && (!embedded || params.has('embed')); // it goes on by itself, no button needed
   let leaving = false;
+  let push = null;
+
+  // The site's page and its first photo are fetched while the guest reads, so there is no wait.
+  function warmUp() {
+    const href = $('[data-site]').href;
+    if (HTMLScriptElement.supports?.('speculationrules')) {
+      document.head.append(Object.assign(document.createElement('script'), { type: 'speculationrules', textContent: JSON.stringify({ prefetch: [{ source: 'list', urls: [href] }] }) }));
+    }
+    new Image().src = SITE.photos?.hero1 || '/img/site/hero.jpg';
+    for (const file of ['/styles.css', '/app.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: file }));
+  }
 
   // The letter turns into the card at the top of the site (a view transition between the two pages:
-  // see "from the letter" in styles.css). Where the browser can't, the letter fades and the site rises.
+  // see "from the letter" in styles.css). Where the browser can't, the letter comes closer and fades
+  // and the site rises. The letter's page leaves the history: "back" never lands on a page that
+  // would lead here again.
   async function leave() {
     if (leaving) return;
     leaving = true;
-    document.body.classList.add('is-leaving');
+    const { body } = document;
+    if (body.classList.contains('is-open')) body.classList.add('is-leaving');
     try { sessionStorage.setItem('from-letter', '1'); } catch { /* private mode */ }
     if (!reduced && !('PageRevealEvent' in window)) {
-      await play($('.stage'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 420, easing: 'ease-in' }).finished;
+      await play($('.stage'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.16)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.8,.5)' }).finished;
     }
-    location.href = $('[data-site]').href;
+    const { href } = $('[data-site]');
+    if (embedded) location.href = href; else location.replace(href);
   }
   addEventListener('pageswap', (e) => { if (e.viewTransition && !leaving) e.viewTransition.skipTransition(); });
   addEventListener('pageshow', (e) => { // back from the site: the letter waits, open
@@ -159,197 +154,43 @@
     leaving = false;
     document.body.classList.remove('is-leaving');
     $('.stage').getAnimations().forEach((a) => a.cancel());
-    $('[data-count]')?.remove();
+    push?.cancel();
+    showButton();
   });
+  const showButton = () => document.body.classList.add('has-button');
   function setupLeave() {
-    $$('[data-site]').forEach((a) => a.addEventListener('click', (e) => {
+    $$('[data-site], [data-skip]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();
       leave();
     }));
   }
 
-  // Each opening calls this once the letter is open. The time runs in the button itself, and stops
-  // while the guest is touching the letter, is in another tab (the map) or moves by keyboard.
+  // Each opening calls this once the letter is open. The letter drifts closer while the time runs,
+  // and both stop while the guest is touching it or is in another tab (the map). Someone moving by
+  // keyboard, or with animations turned off, gets a button instead.
   function opened() {
-    if (!replyOnSite) return;
-    $('[data-site]').focus({ preventScroll: true });
-    if (reduced || (window.self !== window.top && !params.has('embed'))) return;
-    const bar = Object.assign(document.createElement('span'), { className: 'after__count' });
-    bar.dataset.count = '';
-    $('[data-site]').append(bar);
-    const count = play(bar, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: PAUSE, easing: 'linear' });
+    warmUp();
+    if (!alone) { showButton(); $('[data-site]').focus({ preventScroll: true }); return; }
+    // it keeps moving past the pause, so nothing stands still while the site's page arrives
+    push = play($('[data-vt="letter"]'), [{ transform: 'none' }, { transform: 'scale(1.09)' }], { duration: PAUSE * 1.5, easing: 'cubic-bezier(.45,0,.9,.75)' });
     let stopped = false;
-    const hold = () => { if (count.playState === 'running') count.pause(); };
-    const go = () => { if (!stopped && !document.hidden && count.playState === 'paused') count.play(); };
+    let time = 0;
+    let last = performance.now();
+    let held = false;
+    const hold = () => { held = true; if (push.playState === 'running') push.pause(); };
+    const go = () => { if (stopped || document.hidden) return; held = false; if (push.playState === 'paused') push.play(); };
     addEventListener('pointerdown', hold);
     addEventListener('pointerup', go);
     addEventListener('pointercancel', go);
     document.addEventListener('visibilitychange', () => (document.hidden ? hold() : go()));
-    addEventListener('keydown', (e) => { if (e.key === 'Tab') { stopped = true; hold(); } });
-    count.finished.then(leave, () => { /* cancelled */ });
-  }
-
-  /* ---------- one-tap reply ---------- */
-  function setupRsvp(root) {
-    const ask = $('[data-rsvp-ask]', root);
-    const done = $('[data-rsvp-done]', root);
-    const show = (answer) => {
-      ask.hidden = true;
-      done.hidden = false;
-      $('[data-done-title]', done).textContent = t(answer === 'yes' ? 'open.doneYes' : 'open.doneNo');
-      $('[data-done-text]', done).textContent = answer === 'yes'
-        ? t('open.doneYesText', { seats: seatsShort(invite.seats), day: fmt({ day: 'numeric', month: 'long' }) })
-        : t('open.doneNoText');
-      if (!reduced) done.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
-    };
-    if (invite.status === 'yes' || invite.status === 'no') show(invite.status);
-
-    $$('[data-rsvp]', root).forEach((btn) => btn.addEventListener('click', async () => {
-      const answer = btn.dataset.rsvp;
-      $$('[data-rsvp]', root).forEach((b) => { b.disabled = true; });
-      try {
-        if (!invite.demo) {
-          const r = await fetch(`/api/invite/${encodeURIComponent(token)}/rsvp`, {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ attending: answer }),
-          });
-          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Erro');
-        }
-        invite.status = answer;
-        navigator.vibrate?.(answer === 'yes' ? [12, 40, 12] : 10);
-        show(answer);
-      } catch (err) {
-        toast(t('rsvp.error'));
-      } finally {
-        $$('[data-rsvp]', root).forEach((b) => { b.disabled = false; });
-      }
-    }));
-    $('[data-rsvp-change]', root)?.addEventListener('click', () => { done.hidden = true; ask.hidden = false; });
-  }
-
-  /* ---------- Pix sheet ---------- */
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const ICON_PIX = '<svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9 9-9Z"/><path d="M8.5 12h7"/></svg>';
-  function buildSheet() {
-    const el = document.createElement('div');
-    el.className = 'sheet';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-labelledby', 'pix-title');
-    el.innerHTML = `
-      <div class="sheet__card paper">
-        <button class="sheet__close" type="button" aria-label="${t('open.close')}" data-pix-close>×</button>
-        <div data-pix-step="choose">
-          <h2 id="pix-title">${esc(t('open.pix'))}</h2>
-          <p>${esc(t('open.pixText'))}</p>
-          <div class="amounts" role="group" aria-label="${esc(t('donate.amount'))}">
-            ${[100, 200, 300, 500, 800, 1000].map((v) => `<button class="amount" type="button" data-amount="${v}" aria-pressed="false">R$ ${v.toLocaleString('pt-BR')}</button>`).join('')}
-          </div>
-          <div class="amount-other">
-            <label for="pix-other">${esc(t('donate.other'))}</label>
-            <input id="pix-other" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">
-          </div>
-          <button class="btn btn--yes" type="button" data-pix-make>${ICON_PIX} ${esc(t('open.pixMake'))}</button>
-        </div>
-        <div data-pix-step="pay" hidden>
-          <h2 data-pix-total></h2>
-          <p>${esc(t('pix.hint'))}</p>
-          <div class="pix-qr" data-pix-qr></div>
-          <div class="pix-code">
-            <input readonly data-pix-payload aria-label="Pix copia e cola">
-            <button class="btn btn--ghost" type="button" data-pix-copy>${esc(t('pix.copy'))}</button>
-          </div>
-          <p class="pix-key">${esc(t('open.pixKey'))} <strong data-pix-key></strong></p>
-          <div class="stack">
-            <button class="btn btn--yes" type="button" data-pix-sent>${esc(t('pix.done'))}</button>
-            <button class="btn btn--no" type="button" data-pix-back>${esc(t('pix.back'))}</button>
-          </div>
-        </div>
-        <div data-pix-step="thanks" hidden>
-          <h2>${esc(t('thanks.title'))}</h2>
-          <p>${esc(t('thanks.pixText'))}</p>
-          <button class="btn btn--yes" type="button" data-pix-close>${esc(t('open.close'))}</button>
-        </div>
-      </div>`;
-    document.body.append(el);
-    return el;
-  }
-
-  function setupPix() {
-    let sheet = null;
-    let amount = null;
-    let txid = null;
-    const step = (name) => $$('[data-pix-step]', sheet).forEach((s) => { s.hidden = s.dataset.pixStep !== name; });
-    const close = () => sheet.classList.remove('is-on');
-    const open = () => {
-      sheet ||= init();
-      step('choose');
-      sheet.classList.add('is-on');
-    };
-    function init() {
-      const s = buildSheet();
-      s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-pix-close]')) close(); });
-      addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-      const other = $('#pix-other', s);
-      $$('[data-amount]', s).forEach((b) => b.addEventListener('click', () => {
-        $$('[data-amount]', s).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        amount = Number(b.dataset.amount);
-        other.value = '';
-      }));
-      other.addEventListener('input', () => {
-        $$('[data-amount]', s).forEach((x) => x.setAttribute('aria-pressed', 'false'));
-        amount = Number(other.value.replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.')) || null;
-      });
-      $('[data-pix-make]', s).addEventListener('click', async (e) => {
-        if (!amount) return toast(t('open.pickAmount'));
-        const btn = e.currentTarget; // currentTarget is gone after the first await
-        btn.disabled = true;
-        try {
-          const r = await fetch('/api/pix', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ customAmount: amount }) });
-          const data = await r.json();
-          if (!r.ok) throw new Error(data.error);
-          txid = data.txid;
-          $('[data-pix-total]', s).textContent = t('open.pixOf', { total: data.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) });
-          $('[data-pix-qr]', s).innerHTML = data.qrSvg;
-          $('[data-pix-payload]', s).value = data.payload;
-          $('[data-pix-key]', s).textContent = data.key;
-          step('pay');
-        } catch (err) {
-          toast(err.message || t('donate.unavailable'));
-        } finally {
-          btn.disabled = false;
-        }
-      });
-      $('[data-pix-copy]', s).addEventListener('click', async () => {
-        const input = $('[data-pix-payload]', s);
-        try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
-        toast(t('pix.copied'));
-      });
-      $('[data-pix-back]', s).addEventListener('click', () => step('choose'));
-      $('[data-pix-sent]', s).addEventListener('click', async () => {
-        try {
-          await fetch('/api/pix/sent', {
-            method: 'POST', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ customAmount: amount, txid, invite: invite.demo ? undefined : token }),
-          });
-        } catch { /* the transfer itself already happened */ }
-        step('thanks');
-      });
-      return s;
-    }
-    // The quick Pix is in reais: an invite in dollars or pesos goes to its gifts, priced like that, on the site.
-    const go = !invite.demo && invite.currency !== 'BRL' ? () => { location.href = `/c/${token}?noenvelope#presentes`; } : open;
-    $$('[data-pix-open]').forEach((b) => b.addEventListener('click', go));
-  }
-
-  let toastEl;
-  function toast(text) {
-    toastEl ||= Object.assign(document.createElement('div'), { className: 'toast', role: 'status' });
-    document.body.append(toastEl);
-    toastEl.textContent = text;
-    toastEl.classList.add('is-on');
-    clearTimeout(toastEl._t);
-    toastEl._t = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
+    addEventListener('keydown', (e) => { if (e.key === 'Tab') { stopped = true; hold(); showButton(); } });
+    (function tick(at) {
+      if (leaving) return;
+      if (!held) time += Math.min(at - last, 100);
+      last = at;
+      if (time >= PAUSE * slow) leave(); else requestAnimationFrame(tick);
+    })(last);
   }
 
   // Replay from the gallery or the "rever" link.
@@ -362,12 +203,10 @@
     await Promise.all([loadInvite(), document.fonts?.ready]);
     bind();
     paint(); // pieces a page adds by script (the seal)
-    setupRsvp(document);
-    setupPix();
     setupReplay();
     setupLeave();
     return invite;
   }
 
-  window.Convite = { ready, opened, replyOnSite, play, anim, wait, reduced, $, $$, toast, t, get invite() { return invite; } };
+  window.Convite = { ready, opened, play, anim, wait, reduced, $, $$, t, get invite() { return invite; }, get looking() { return looking; } };
 })();

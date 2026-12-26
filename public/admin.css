@@ -777,6 +777,7 @@ label.btn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .swatches .swatches__code:hover { border-color: var(--line-2); } .swatches .swatches__code:focus { border-color: var(--brand); background: var(--surface); color: var(--ink); }
 .swatches input[type='color'] { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
 .swatches li { padding: 6px 0; }
+.swatches--liner { margin-top: 12px; }
 .swatches input::-webkit-color-swatch-wrapper { padding: 0; } .swatches input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .swatches input::-moz-color-swatch { border: 0; border-radius: 50%; }
 .swatches li:not(.is-own) .icon-btn { visibility: hidden; }

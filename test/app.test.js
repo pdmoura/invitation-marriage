@@ -686,22 +686,38 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
 });
 
-test('the reply can be on the opening or only on the site', async () => {
-  const put = (body, auth = true) => call('/api/admin/settings', { method: 'PUT', auth, body });
-  assert.equal((await call('/api/admin/settings', { auth: true })).data.opening_reply, 'letter');
-  assert.equal((await siteConfig()).SITE.reply, 'letter');
+test('the invitation shows names, date and place, and leads on to the site', async () => {
+  assert.equal('opening_reply' in (await call('/api/admin/settings', { auth: true })).data, false);
+  const read = (f) => readFileSync(new URL(`../public/conceitos/${f}`, import.meta.url), 'utf8');
+  for (const page of ['envelope.html', 'fita.html', 'postal.html']) {
+    const html = read(page);
+    assert.doesNotMatch(html, /data-rsvp|data-pix-open|data-calendar/, page); // the reply and the gifts are on the site
+    for (const part of ['data-site', 'data-skip', 'data-vt="letter"', 'opened()']) assert.ok(html.includes(part), `${page}: ${part}`);
+  }
+});
 
-  assert.equal((await put({ opening_reply: 'site' }, false)).status, 401);
-  assert.equal((await put({ opening_reply: 'nowhere' })).status, 400);
-  const saved = await put({ opening_reply: 'site' });
-  assert.equal(saved.data.opening_reply, 'site');
-  assert.equal(saved.data.opening, 'envelope'); // the rest stays
-  assert.equal((await siteConfig()).SITE.reply, 'site');
+test("the envelope's lining: a pattern and two colours of its own", async () => {
+  const put = (body) => call('/api/admin/site', { method: 'PUT', auth: true, body });
+  assert.equal((await siteConfig()).SITE.liner, '');
+  assert.equal((await put({ liner: 'nowhere' })).status, 400);
+  const { data } = await put({ liner: 'folhas', colors: { liner: '#F3E4D3', linerInk: '#7a2438' } });
+  assert.equal(data.liner, 'folhas');
+  assert.deepEqual((await siteConfig()).SITE.colors, { liner: '#f3e4d3', linerInk: '#7a2438' });
+  // saving something else doesn't touch it
+  assert.equal((await put({ texts: {} })).data.liner, 'folhas');
 
-  // Saving the site's texts doesn't touch it.
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
-  assert.equal((await siteConfig()).SITE.reply, 'site');
-  assert.equal((await put({ opening_reply: 'letter' })).data.opening_reply, 'letter');
+  // until it is chosen, its colour goes along with the buttons' and the pattern never disappears in it
+  const w = {};
+  new Function('window', readFileSync(new URL('../public/conceitos/colors.js', import.meta.url), 'utf8'))(w);
+  const { LINERS, linerColors, linerCss, contrast } = w.OpeningColors;
+  assert.equal(linerColors({ accent: '#7a2438' }).ground, '#7a2438');
+  assert.equal(linerColors({ accent: '#7a2438', liner: '#f3e4d3' }).ground, '#f3e4d3');
+  for (const { id } of LINERS.slice(2)) {
+    const { ground, ink } = linerColors({ liner: '#e8c060' }, id);
+    assert.ok(contrast(ground, ink) > 1.7, id);
+    assert.match(linerCss(id, {}), /^background:#35391d url/);
+  }
+  await put({ liner: '', colors: {} });
 });
 
 test('the couple\'s number comes from the server, and the party follows the ceremony without a time', async () => {
@@ -755,7 +771,7 @@ test('the opening colours are saved, checked and put back', async () => {
   const { COLOR_KEYS } = await import('../lib/site.js');
   assert.deepEqual(KEYS.map((k) => k.key), COLOR_KEYS);
   for (const { name, colors } of PALETTES) {
-    assert.deepEqual(Object.keys(colors), COLOR_KEYS.filter((k) => !['ink', 'title'].includes(k)), name); // letters follow the paper
+    assert.deepEqual(Object.keys(colors), COLOR_KEYS.filter((k) => !['ink', 'title', 'liner', 'linerInk'].includes(k)), name); // letters follow the paper, the lining the buttons
     assert.ok(Object.values(colors).every((c) => HEX.test(c)), name);
     assert.ok(contrast(colors.accent, inkOn(colors.accent)) >= 4.5, `${name}: button text`);
     assert.ok(contrast(colors.ground, inkOn(colors.ground)) >= 4.5, `${name}: text on the background`);

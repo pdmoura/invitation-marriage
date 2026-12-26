@@ -857,7 +857,6 @@
   ];
   const openingName = (id) => OPENINGS.find((o) => o.id === id)?.name || id;
   let defaultOpening = 'envelope';
-  let replyPlace = 'letter'; // where the guest replies: on the opening, or only on the site
   let rates = { USD: 0, MXN: 0 }; // reais per dollar and per Mexican peso
 
   function renderOpenings() {
@@ -880,9 +879,8 @@
   }
   async function loadOpening() {
     const s = await api('/api/admin/settings');
-    ({ opening: defaultOpening, opening_reply: replyPlace } = s);
+    ({ opening: defaultOpening } = s);
     rates = { USD: s.usd_rate, MXN: s.mxn_rate };
-    renderReplyPlace();
     renderRate();
     renderOpenings();
   }
@@ -899,28 +897,6 @@
       updatePreview();
     }
   }
-
-  /* where the guest replies */
-  const replySwitch = $('[data-reply-switch]');
-  function renderReplyPlace() {
-    replySwitch.checked = replyPlace === 'letter';
-    $('[data-reply-note]').textContent = replySwitch.checked
-      ? 'Os botões “Vou, sim!” e “Não poderei ir” aparecem assim que o convite abre.'
-      : 'O convite mostra só os nomes, a data e o local. Depois de 5 segundos ele leva ao site completo, e a pessoa confirma lá.';
-  }
-  replySwitch.addEventListener('change', async () => {
-    replySwitch.disabled = true;
-    try {
-      ({ opening_reply: replyPlace } = await api('/api/admin/settings', { method: 'PUT', body: { opening_reply: replySwitch.checked ? 'letter' : 'site' } }));
-      toast(replyPlace === 'letter' ? 'A confirmação aparece na abertura' : 'A confirmação fica só no site completo');
-    } catch (err) { toast(err.message); } finally {
-      replySwitch.disabled = false;
-      renderReplyPlace();
-      replySwitch.focus({ preventScroll: true });
-      // both previews start again from the closed invitation (they may have gone on to the site)
-      colorFrames().forEach((f) => { if (f.dataset.url?.startsWith('/conceitos/')) f.src = f.dataset.url; });
-    }
-  });
 
   /* ---------- one invite: send it, change it ---------- */
   const dialog = $('[data-edit-dialog]');
@@ -1370,15 +1346,13 @@
   /* icons: image-plus chevron-right triangle-alert reply eye eye-off link tag calendar-days gift heart house image mail-open sticky-note circle-check map-pin music send bell pix whatsapp user-plus credit-card banknote check x lock pause play */
   const TEXT_GROUPS = [
     ['Abertura do convite', 'mail-open', [
-      ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita'],
-      ['open.question', 'Pergunta'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'],
-      ['open.doneNoText', 'Depois que alguém diz que não vai'], ['open.pixText', 'Texto do presente em Pix']]],
+      ['open.line', 'Frase abaixo dos nomes · envelope e postal'], ['open.fitaLine', 'Frase abaixo dos nomes · fita']]],
     ['Capa', 'house', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
     ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p2Public', 'Segundo parágrafo no site aberto, para quem não tem convite'], ['letter.p3', 'Terceiro parágrafo']]],
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
     ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
-    ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta do passarinho no canto'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
+    ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta do passarinho no canto'], ['open.question', 'Pergunta para famílias'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'], ['open.doneNoText', 'Depois que alguém diz que não vai'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
   ];
   const PHOTO_GROUPS = [
     ['Capa', [['hero1', 'Primeira foto', '/img/site/hero.jpg'], ['hero2', 'Segunda foto', '/img/site/story-2.jpg'], ['hero3', 'Terceira foto', '/img/site/rings.jpg'], ['hero4', 'Quarta foto', '/img/site/story-3.jpg']]],
@@ -1398,7 +1372,7 @@
   let siteTab = 'texts';
   const defaultText = (lang, key) => window.I18N[lang]?.[key] ?? window.I18N.pt[key] ?? '';
   const clone = (x) => JSON.parse(JSON.stringify(x));
-  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, texture: s.texture || '', veil: s.veil ?? Look.VEIL.opening, page: { ...s.page, colors: { ...s.page.colors }, veil: s.page.veil ?? Look.VEIL.page }, fonts: { ...s.fonts }, share: shareValues(s.share), info: infoValues(s) });
+  const editable = (s) => ({ texts: { pt: {}, en: {}, es: {}, ...clone(s.texts || {}) }, order: [...s.order], hidden: [...s.hidden], colors: { ...s.colors }, texture: s.texture || '', liner: s.liner || '', veil: s.veil ?? Look.VEIL.opening, page: { ...s.page, colors: { ...s.page.colors }, veil: s.page.veil ?? Look.VEIL.page }, fonts: { ...s.fonts }, share: shareValues(s.share), info: infoValues(s) });
 
   function infoValues(s) {
     const base = clone(cfg); // config.js already carries the saved details
@@ -1451,7 +1425,7 @@
     if (currentTab !== 'site' || !roomForPreview.matches) return;
     const frame = $('[data-preview-frame]');
     const url = siteTab === 'look' ? lookUrl(textLang) : ['opening', 'music', 'share'].includes(siteTab) ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
-    if (force && frame.dataset.url === url) { frame.contentWindow.location.reload(); return; }
+    if (force && frame.dataset.url === url) { frame.src = url; return; } // it may have gone on to the site
     if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
   }
   roomForPreview.addEventListener('change', () => updatePreview());
@@ -1688,7 +1662,7 @@
   }
 
   /* the look: background, colours and fonts, of the site or of the opening, seen live in the preview */
-  const { PALETTES, TEXTURES, textureSrc, backdrop, keysFor, original, mix, contrast, inkOn, HEX } = window.OpeningColors;
+  const { PALETTES, TEXTURES, LINERS, linerColors, linerCss, textureSrc, backdrop, keysFor, original, mix, contrast, inkOn, HEX } = window.OpeningColors;
   const { FONTS, SPOTS, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf } = Look;
   let lookScope = 'page';
   const onPage = () => lookScope === 'page';
@@ -1699,6 +1673,7 @@
   function colorNow(key) {
     const { colors, texture, veil } = look();
     if (colors[key]) return colors[key];
+    if (key === 'linerInk') return linerColors(colors, draft.liner).ink;
     const { follows } = lookKeys().find((c) => c.key === key) || {};
     if (follows) return colorNow(follows);
     if (key === 'title') return colorNow('ink');
@@ -1742,7 +1717,7 @@
 
     const box = $('[data-backdrop]');
     const own = now.texture === OWN_PHOTO;
-    box.hidden = !now.texture;
+    box.hidden = !own && !(onPage() && now.texture);
     box.replaceChildren(...[
       own && h('div', { className: 'photo-buttons' }, h('label', { className: 'btn btn--sm' }, photoInput('Trocar a foto do fundo'), icon('image'), 'Trocar foto'),
         h('button', { className: 'btn btn--sm', type: 'button', onclick: () => reframe(backSlot(), src) }, icon('crop'), 'Ajustar'),
@@ -1797,11 +1772,24 @@
     } catch (err) { toast(err.message); }
   }
 
+  /* the envelope's lining: a pattern and its colours */
+  function renderLiner() {
+    const box = $('[data-liner]');
+    box.hidden = onPage() || defaultOpening !== 'envelope';
+    if (box.hidden) return;
+    $('[data-liners]').replaceChildren(...LINERS.map(({ id, name }) => h('button', { className: 'texture', type: 'button', 'aria-pressed': String(draft.liner === id), dataset: { liner: id }, onclick: () => {
+      draft.liner = id;
+      changedLook('liner');
+      $(`[data-liners] [data-liner="${id}"]`).focus({ preventScroll: true });
+    } }, h('i', { style: linerCss(id, draft.colors), 'aria-hidden': 'true' }), h('span', { textContent: name }))));
+  }
+
   function renderColors() {
+    renderLiner();
     const now = look();
     const keys = lookKeys();
     const same = (colors) => keys.every(({ key }) => (now.colors[key] || '') === (colors[key] || ''));
-    const dots = onPage() ? ['ground', 'accent', 'sage', 'blush'] : keys.map(({ key }) => key).filter((key) => !['paper', 'ink', 'title'].includes(key)).slice(0, 4);
+    const dots = onPage() ? ['ground', 'accent', 'sage', 'blush'] : keys.filter((c) => !c.liner).map(({ key }) => key).filter((key) => !['paper', 'ink', 'title'].includes(key)).slice(0, 4);
     const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { now.colors = { ...chosen }; changedLook(); } },
       h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, dots.map((key) => h('i', { style: `background:${colors[key]}` }))),
       h('span', { textContent: name }));
@@ -1828,7 +1816,8 @@
       return row;
     };
     const parts = keys.filter((c) => c.part);
-    $('[data-swatches]').replaceChildren(...keys.filter((c) => !c.part).map(swatch), ...(parts.length ? [h('li', { className: 'swatches__title' }, h('h4', { textContent: 'Fundo de cada parte' })), ...parts.map(swatch)] : []));
+    $('[data-swatches]').replaceChildren(...keys.filter((c) => !c.part && !c.liner).map(swatch), ...(parts.length ? [h('li', { className: 'swatches__title' }, h('h4', { textContent: 'Fundo de cada parte' })), ...parts.map(swatch)] : []));
+    $('[data-liner-swatches]').replaceChildren(...keys.filter((c) => c.liner && !(c.key === 'linerInk' && draft.liner === 'liso')).map((c) => swatch({ ...c, at: 'liner' })));
     const warn = [
       now.colors.button && contrast(colorNow('button'), colorNow('accent')) < 3 && 'As letras dos botões quase somem neles: escolha uma cor mais diferente da cor dos botões.',
       contrast(colorNow('accent'), colorNow('paper')) < 1.6 && 'O botão quase some no papel: escolha uma cor mais forte para os botões.',
@@ -1898,13 +1887,18 @@
       const [accent, paper] = ['accent', 'paper'].map((k) => colors[k] || original(defaultOpening, k));
       Object.assign(mine, { sage: mix(paper, accent, 0.16), blush: mix(paper, accent, 0.26) });
     }
-    return { colors: { ...(twin || mine) }, texture, veil };
+    const next = { ...(twin || mine) };
+    // the site has no lining: the one they chose stays
+    if (to === 'opening') for (const k of ['liner', 'linerInk']) if (draft.colors[k]) next[k] = draft.colors[k];
+    return { colors: next, texture, veil };
   }
   function renderCopy() {
     const to = lookScope;
     const next = lookFor(to);
     const now = look();
-    const same = inOrder([next.colors, next.texture]) === inOrder([now.colors, now.texture]);
+    // only what both sides have: a different seal, lining or part of the page is not another look
+    const both = keysOf('page').filter((k) => keysOf('opening').includes(k));
+    const same = next.texture === now.texture && both.every((k) => (next.colors[k] || '') === (now.colors[k] || ''));
     const box = $('[data-look-copy]');
     box.hidden = same || !(Object.keys(next.colors).length || next.texture);
     if (box.hidden) return;
@@ -1937,18 +1931,24 @@
   const lookFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
   let lookTick = 0;
   let lookAt = '';
+  let lookLast = ''; // where the preview was, for when it loads again
   function sendLook(at) {
     if (at) lookAt = at;
     cancelAnimationFrame(lookTick);
     lookTick = requestAnimationFrame(() => {
       if (!draft) return;
-      const { colors, texture, veil, page, fonts } = draft;
-      const message = { look: { colors, texture, veil, page, fonts, photos: site.photos, tones: site.tones, focus: site.focus }, at: lookAt };
-      lookFrames().forEach((f) => f.contentWindow?.postMessage(message, location.origin));
+      const { colors, texture, liner, veil, page, fonts } = draft;
+      const message = { look: { colors, texture, liner, veil, page, fonts, photos: site.photos, tones: site.tones, focus: site.focus }, at: lookAt };
+      lookFrames().forEach((f) => {
+        // the invitation was opened in the preview and went on to the site: back to the envelope
+        const gone = lookAt && !onPage() && f.dataset.url?.startsWith('/conceitos/') && !f.contentWindow?.location.pathname.startsWith('/conceitos/');
+        if (gone) f.src = f.dataset.url; else f.contentWindow?.postMessage(message, location.origin);
+      });
+      if (lookAt) lookLast = lookAt;
       lookAt = '';
     });
   }
-  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'look-ready') sendLook(); });
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'look-ready') sendLook(onPage() ? '' : lookLast); });
   const lookUrl = (lang) => (onPage() ? `/?preview&embed&lang=${lang}` : `/conceitos/${defaultOpening}?embed&lang=${lang}`);
   function showLookPreview() {
     if (roomForPreview.matches) return; // the big preview is on screen

@@ -373,6 +373,11 @@
                   <div class="palettes" role="group" aria-label="Combinações prontas" data-palettes></div>
                   <h4>Cor por cor</h4>
                   <ul class="swatches" data-swatches></ul>
+                  <div data-liner hidden>
+                    <h3>Forro do envelope</h3>
+                    <div class="textures" role="group" aria-label="Desenho do forro" data-liners></div>
+                    <ul class="swatches swatches--liner" data-liner-swatches></ul>
+                  </div>
                   <h3>Letras</h3>
                   <p class="hint">Valem para o site e para a abertura.</p>
                   <ul class="fonts" data-fonts-general></ul>
@@ -461,13 +466,10 @@
             </div>
 
             <div data-site-panel="opening" hidden>
-              <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. Vale para todos; dá para mudar em cada convite.</p></div>
+              <div class="studio__intro"><h2>Abertura do convite</h2><p>A animação que o convidado vê ao tocar no link. O convite mostra os nomes, a data e o local, e segue sozinho para o site, onde a pessoa confirma. Vale para todos; dá para mudar em cada convite.</p></div>
               <div class="openings" role="radiogroup" aria-label="Abertura do convite" data-openings></div>
               <p class="hint" data-opening-overrides></p>
-              <section class="card form-card reply-place">
-                <label class="switch"><span><b>Confirmar presença já na abertura</b><small data-reply-note></small></span><input type="checkbox" role="switch" data-reply-switch><i aria-hidden="true"></i></label>
-              </section>
-              <a class="card look-link" href="#site/aparencia" data-look-opening><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span><span><b>Fundo, cores e letras</b><small>Ficam em Cores e fundo</small></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+              <a class="card look-link" href="#site/aparencia" data-look-opening><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg></span><span><b>Fundo, forro, cores e letras</b><small>Ficam em Cores e fundo</small></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </div>
           </div>
 
