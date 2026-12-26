@@ -88,7 +88,7 @@
   }
 
   /* ---------------- the couple's photos, section order and hidden sections ---------------- */
-  for (const [slot, src] of Object.entries(SITE.photos || {})) $$(`[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
+  window.Look.photos(SITE);
   const mainEl = $('main');
   for (const key of SITE.order || []) { const sec = $(`[data-section="${key}"]`); if (sec) mainEl.append(sec); }
   for (const key of SITE.hidden || []) {
@@ -98,7 +98,8 @@
 
   // The admin's preview: the look changes there while the couple is choosing it (look.js).
   window.Look.follow(SITE, () => window.Look.page(SITE), (at) => {
-    const target = at === 'top' ? root : $(`[data-section="${at}"]`);
+    const target = at === 'top' ? root : at === 'foot' ? $('.back') : $(`[data-section="${at}"]`);
+    if (!target || target.hidden) return;
     window.scrollTo({ top: at === 'top' ? 0 : target.getBoundingClientRect().top + scrollY, behavior: 'instant' });
   });
 
@@ -233,13 +234,13 @@
       card.style.width = `${width}px`;
       // it comes in right behind the one that folds, from just outside the screen
       card.style.transform = `translate3d(${(1 - slideIn) * 48}px, 0, 0)`;
-      const fade = String(Math.max(0, 1 - squeeze * 1.8));
+      const fade = String(Math.min(1, Math.max(0, (0.8 - squeeze) * 2.2)));
       [...card.children].forEach((child) => {
         if (child.classList.contains('deck__spine')) return;
         child.style.opacity = fade;
         child.style.visibility = Number(fade) < 0.05 ? 'hidden' : '';
       });
-      card.classList.toggle('is-spine', squeeze > 0.6);
+      card.classList.toggle('is-spine', squeeze > 0.75);
     });
   }
   deckCards.forEach((card, i) => card.addEventListener('click', (e) => {
@@ -458,9 +459,9 @@
   }
   const grid = $('[data-gift-grid]');
 
-  function giftImage(src, className = '') {
+  function giftImage(src, focus) {
     const img = new Image();
-    img.className = className;
+    window.Look.frame(img, focus);
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
@@ -469,7 +470,7 @@
     return img;
   }
 
-  function tile({ image, title, price, badge, onClick, idx }) {
+  function tile({ image, focus, title, price, badge, onClick, idx }) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'tile';
@@ -481,7 +482,7 @@
         <span class="tile__title"></span>
         <span class="tile__row"><span class="tile__price"></span><span class="tile__go"><span></span>${icon('arrow')}</span></span>
       </span>`;
-    if (image) $('.tile__photo', el).prepend(giftImage(image));
+    if (image) $('.tile__photo', el).prepend(giftImage(image, focus));
     if (badge) $('.tile__badge', el).textContent = badge;
     $('.tile__title', el).textContent = title;
     $('.tile__price', el).textContent = price;
@@ -496,10 +497,10 @@
     $$('[data-gift-list]').forEach((el) => { el.hidden = simple; });
     if (!simple) {
       const tiles = catalog.items.map((item, idx) => tile({
-        image: item.image, title: pick(item.title), price: money(item.price),
+        image: item.image, focus: item.focus, title: pick(item.title), price: money(item.price),
         badge: item.tag ? t(`tag.${item.tag}`) : null, onClick: () => openDonate(item), idx,
       }));
-      tiles.push(tile({ image: SITE.photos?.mexico || '/img/site/mexico.jpg', title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
+      tiles.push(tile({ image: SITE.photos?.mexico || '/img/site/mexico.jpg', focus: SITE.focus?.mexico, title: t('custom.text'), price: t('custom.title'), onClick: () => openDonate(null), idx: tiles.length }));
       grid.replaceChildren(...tiles);
     }
     observeReveals();
@@ -547,7 +548,7 @@
     const thumb = $('[data-donate-thumb]');
     thumb.innerHTML = item ? '' : icon('gift');
     const img = item?.image || (!item ? SITE.photos?.mexico || '/img/site/mexico.jpg' : null);
-    if (img) thumb.append(giftImage(img));
+    if (img) thumb.append(giftImage(img, item ? item.focus : SITE.focus?.mexico));
     $('[data-donate-title]').textContent = item ? pick(item.title) : coupleGift ? t('donate.couple') : t('donate.custom');
     $('[data-donate-desc]').textContent = item ? pick(item.description) : coupleGift ? t('donate.coupleText') : t('custom.text');
     $('[data-donate-qty-row]').hidden = !item?.repeatable;

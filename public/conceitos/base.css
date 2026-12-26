@@ -87,7 +87,7 @@ a { color: inherit; }
     radial-gradient(120% 80% at 50% 40%, rgb(255 255 255 / .1), transparent 60%),
     radial-gradient(140% 110% at 50% 110%, rgb(20 20 16 / .28), transparent 70%),
     linear-gradient(var(--texture-veil, transparent) 0 0),
-    var(--texture, none) center / var(--texture-size, cover),
+    var(--texture, none) var(--texture-at, center) / var(--texture-size, cover),
     var(--ground);
 }
 .has-texture .stage::after { opacity: 0; }

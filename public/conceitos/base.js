@@ -51,7 +51,7 @@
   // is choosing.
   const paint = () => {
     const { opening } = document.body.dataset;
-    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, veil: SITE.veil ?? window.Look.VEIL.opening });
+    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, at: window.Look.at(SITE.focus?.openingBack), veil: SITE.veil ?? window.Look.VEIL.opening });
     window.Look.applyFonts(opening, SITE.fonts);
   };
   paint();
@@ -86,10 +86,7 @@
     $$('[data-i18n]').forEach((el) => { el.innerText = t(mouse ? el.dataset.i18n.replace('open.hint', 'open.click') : el.dataset.i18n); });
     $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
     $$('[data-deadline]').forEach((el) => { el.textContent = t('open.deadline', { deadline: deadline() }); });
-    for (const [slot, src] of Object.entries(SITE.photos || {})) {
-      $$(`img[data-photo="${slot}"]`).forEach((img) => { img.src = src; });
-      $$(`[data-photo-bg="${slot}"]`).forEach((el) => { el.style.backgroundImage = `url("${src}")`; });
-    }
+    window.Look.photos(SITE);
     // No time for the party: it follows the ceremony. Same venue: say so instead of repeating it.
     const samePlace = W.party.place === W.ceremony.place && W.party.address === W.ceremony.address;
     const values = {

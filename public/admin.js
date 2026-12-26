@@ -1190,10 +1190,11 @@
     catalog = await api('/api/admin/catalog');
     renderCatalog();
   }
+  const framed = (img, focus) => { Look.frame(img, focus); return img; };
   function renderCatalog() {
     $('[data-catalog]').replaceChildren(...catalog.map((item, idx) => h('li', { className: 'card good', dataset: { id: item.id } },
       h('button', { className: 'good__open', type: 'button', 'aria-label': `Editar ${item.title}`, onclick: () => editItem(item) },
-        h('span', { className: 'good__photo' }, item.image ? h('img', { src: item.image, alt: '', loading: 'lazy' }) : icon('gift')),
+        h('span', { className: 'good__photo' }, item.image ? framed(h('img', { src: item.image, alt: '', loading: 'lazy' }), item.focus) : icon('gift')),
         item.tag ? h('span', { className: 'pill' }, TAG_LABEL[item.tag] || item.tag) : null,
         h('span', { className: 'good__text' },
           h('b', { textContent: item.title }),
@@ -1240,10 +1241,12 @@
   const itemForm = $('[data-item-form]');
   let editingItem = null;
   const WRITTEN_IN = { pt: 'português', en: 'inglês', es: 'espanhol' };
-  let photo = { data: null, remove: false };
+  let photo = { data: null, remove: false, focus: null };
   function showPhoto(src) {
     const img = $('[data-item-preview]');
     img.hidden = !src;
+    Look.frame(img, photo.focus);
+    $('[data-item-frame]').hidden = !src;
     if (src) img.src = src; else img.removeAttribute('src');
     $('[data-item-nophoto]').hidden = Boolean(src);
     $('[data-item-change]').hidden = !src;
@@ -1251,7 +1254,7 @@
   }
   function editItem(item) {
     editingItem = item;
-    photo = { data: null, remove: false };
+    photo = { data: null, remove: false, focus: item?.focus || null };
     itemForm.reset();
     const f = itemForm.elements;
     $('[data-item-heading]').textContent = item ? 'Editar presente' : 'Novo presente';
@@ -1283,13 +1286,29 @@
     const file = e.target.files[0];
     if (!file) return;
     try {
-      photo = { data: await shrink(file), remove: false };
-      itemDialog._touched = true;
-      showPhoto(photo.data);
+      const data = await shrink(file);
+      const pic = new Image();
+      pic.src = data;
+      await pic.decode();
+      // a photo that already has the list's shape (4 by 5) shows whole: nothing to choose
+      const whole = Math.abs(pic.naturalWidth / pic.naturalHeight - 0.8) < 0.03;
+      const focus = whole ? null : await askFrame({ src: data, kind: 'gift' });
+      if (whole || focus) {
+        photo = { data, remove: false, focus };
+        itemDialog._touched = true;
+        showPhoto(data);
+      }
     } catch { $('[data-item-error]').textContent = 'Não consegui abrir essa foto. Tente JPG ou PNG.'; }
     e.target.value = '';
   });
-  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true }; itemDialog._touched = true; showPhoto(null); });
+  $('[data-item-frame]').addEventListener('click', async () => {
+    const focus = await askFrame({ src: $('[data-item-preview]').src, focus: photo.focus, kind: 'gift' });
+    if (!focus) return;
+    photo.focus = focus;
+    itemDialog._touched = true;
+    Look.frame($('[data-item-preview]'), focus);
+  });
+  $('[data-item-remove-photo]').addEventListener('click', () => { photo = { data: null, remove: true, focus: null }; itemDialog._touched = true; showPhoto(null); });
   $('[data-item-delete]').addEventListener('click', async () => {
     const item = editingItem;
     if (!(await ask({ title: `Tirar “${item.title}” da lista?`, text: `${item.special_prices ? 'Os preços próprios dele nos convites também saem. ' : ''}Não dá para desfazer.`, yes: 'Tirar da lista', no: 'Manter', danger: true }))) return;
@@ -1317,7 +1336,7 @@
       tag: f.tag.value,
       repeatable: f.repeatable.checked,
       ...(photo.data && { image_data: photo.data }),
-      ...(photo.remove && { remove_image: true }),
+      ...(photo.remove ? { remove_image: true } : { image_focus: photo.focus }),
     };
     busy($('[data-item-save]'), async () => {
       try {
@@ -1405,7 +1424,7 @@
     renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderLook(); renderShareEditor();
     checkDirty();
   }
-  function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; img.classList.toggle('is-own', Boolean(site.photos.hero1)); }); }
+  function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; Look.frame(img, site.focus.hero1 || startOf('hero1')); }); }
 
   function openSiteTab(key) {
     const changed = key !== siteTab;
@@ -1482,12 +1501,99 @@
     updatePreview();
   }));
 
+  /* the part of a photo that shows: drag it (or use the arrows) and bring it closer, seen in the same
+     frames as on the site. Look.frame draws it here and there, so what they see is what guests get. */
+  /* "mexico" is quoted: the icon build reads unquoted ones ending in "ico" */
+  const PHONE = 'No celular', COMPUTER = 'No computador';
+  const FRAMES = { // [where, width / height, how big here, what covers its lower edge in %]
+    hero: [[PHONE, 1.09, 1, 8], [COMPUTER, 0.86, 0.72]],
+    portrait: [['Na carta', 0.8, 1]],
+    day: [[PHONE, 16 / 9, 1], [COMPUTER, 1.15, 0.72]],
+    mexico: [['Na lista', 0.8, 1], ['Só contribuição', 4 / 3, 0.62]],
+    postal: [['No postal', 0.72, 1]],
+    thanks: [[PHONE, 4 / 3, 1], [COMPUTER, 0.86, 0.8]],
+    back: [[PHONE, 0.5, 1], [COMPUTER, 1.6, 0.6]],
+    gift: [['Na lista de presentes', 0.8, 1]],
+  };
+  const FRAME_OF = { hero1: 'hero', hero2: 'hero', hero3: 'hero', hero4: 'hero', story1: 'portrait', story2: 'portrait', ceremony: 'day', reception: 'day', dress: 'day', travel: 'day', 'mexico': 'mexico', postal: 'postal', thanks: 'thanks', pageBack: 'back', openingBack: 'back' };
+  const MIDDLE = { x: 50, y: 50, z: 1 };
+  const startOf = (slot) => ({ ...MIDDLE, ...({ hero1: { y: 75 }, postal: { y: 100 } }[slot]) }); // as in styles.css and postal.html
+  async function askFrame({ src, focus, start = MIDDLE, kind }) {
+    const pic = new Image();
+    pic.src = src;
+    try { await pic.decode(); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
+    const d = $('[data-frame]');
+    const range = $('[data-frame-zoom]');
+    const now = { ...(focus || start) };
+    const zooms = kind !== 'back'; // a background always fills the screen
+    const imgs = [];
+    const paint = () => { imgs.forEach((img) => Look.frame(img, now)); range.value = now.z; };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    // how many pixels of the photo are left over in this frame, across and down
+    const spare = (box) => {
+      const s = Math.max(box.clientWidth / pic.naturalWidth, box.clientHeight / pic.naturalHeight) * now.z;
+      return [pic.naturalWidth * s - box.clientWidth, pic.naturalHeight * s - box.clientHeight];
+    };
+    const moveBy = (box, dx, dy) => {
+      const [w, h1] = spare(box);
+      if (w > 1) now.x = clamp(now.x - (dx / w) * 100, 0, 100);
+      if (h1 > 1) now.y = clamp(now.y - (dy / h1) * 100, 0, 100);
+      paint();
+    };
+    const zoomTo = (z) => { now.z = zooms ? clamp(z, 1, 3) : 1; paint(); };
+    const frame = ([label, ratio, size, foot]) => {
+      const img = h('img', { src, alt: '', draggable: false });
+      imgs.push(img);
+      const box = h('div', { className: 'frame__box', tabIndex: 0, role: 'group', 'aria-label': `${label}: arraste a foto ou use as setas do teclado`, style: `aspect-ratio:${ratio}` }, img, foot ? h('i', { style: `height:${foot}%`, 'aria-hidden': 'true' }) : null);
+      const down = new Map(); // fingers on the photo: one moves it, two bring it closer
+      const gap = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+      box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); down.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+      box.addEventListener('pointermove', (e) => {
+        const was = down.get(e.pointerId);
+        if (!was) return;
+        const before = down.size === 2 && gap();
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (before) zoomTo(now.z * (gap() / before)); else if (down.size === 1) moveBy(box, e.clientX - was.x, e.clientY - was.y);
+      });
+      for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, (e) => down.delete(e.pointerId));
+      box.addEventListener('wheel', (e) => { if (!zooms) return; e.preventDefault(); zoomTo(now.z * (e.deltaY < 0 ? 1.06 : 0.94)); }, { passive: false });
+      box.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+        if (step) { e.preventDefault(); moveBy(box, ...step); }
+      });
+      return h('figure', { style: `flex:${ratio * size} 1 0` }, box, h('figcaption', { textContent: label }));
+    };
+    const list = FRAMES[kind];
+    const box = $('[data-frames]');
+    box.style.maxWidth = `calc(46svh * ${list.reduce((sum, [, ratio, size]) => sum + ratio * size, 0)})`;
+    box.replaceChildren(...list.map(frame));
+    $('[data-frame-closer]').hidden = !zooms;
+    range.oninput = () => zoomTo(Number(range.value));
+    $('[data-frame-reset]').onclick = () => { Object.assign(now, start); paint(); };
+    paint();
+    d.showModal();
+    return new Promise((resolve) => {
+      let answer = null;
+      $('[data-frame-yes]').onclick = () => { answer = { x: Math.round(now.x * 10) / 10, y: Math.round(now.y * 10) / 10, z: Math.round(now.z * 100) / 100 }; d.close(); };
+      $('[data-frame-no]').onclick = () => d.close();
+      d.onclose = () => { box.replaceChildren(); resolve(answer); };
+    });
+  }
+  // The same for a file that was just picked: null when they gave up on it.
+  async function askFrameFile(file, options) {
+    const src = URL.createObjectURL(file);
+    try { return await askFrame({ src, ...options }); } finally { URL.revokeObjectURL(src); }
+  }
+
   /* photos: saved as soon as they are picked */
   function photoCard([slot, label, original, caption]) {
     const own = site.photos[slot];
     const input = h('input', { type: 'file', accept: 'image/*', className: 'sr-only', 'aria-label': `Trocar a foto: ${label}` });
+    const img = h('img', { src: own || original, alt: '', loading: 'lazy' });
+    Look.frame(img, site.focus[slot] || startOf(slot));
     const card = h('li', { className: 'card shot' },
-      h('label', { className: 'shot__frame' }, input, h('img', { src: own || original, alt: '', loading: 'lazy' }), h('span', { className: 'shot__change' }, icon('upload'), 'Trocar')),
+      h('label', { className: 'shot__frame' }, input, img, h('span', { className: 'shot__change' }, icon('upload'), 'Trocar')),
+      h('button', { className: 'shot__change shot__adjust', type: 'button', 'aria-label': `Escolher a parte que aparece: ${label}`, onclick: () => reframe(slot, own || original, card) }, icon('crop'), 'Ajustar'),
       h('div', { className: 'shot__foot' }, h('span', { textContent: label }),
         own ? h('button', { className: 'undo', type: 'button', 'aria-label': `Voltar ${label} à foto de exemplo`, onclick: () => changePhoto(slot, null, card) }, icon('undo-2'), 'Desfazer') : null));
     if (caption) {
@@ -1505,23 +1611,40 @@
   function renderPhotos() {
     $('[data-photos]').replaceChildren(...PHOTO_GROUPS.flatMap(([title, slots]) => [h('h3', { className: 'shots-title', textContent: title }), h('ul', { className: 'shots' }, slots.map(photoCard))]));
   }
-  async function changePhoto(slot, file, card) {
-    card.classList.add('is-busy');
+  const askSlot = (slot) => ({ start: startOf(slot), kind: FRAME_OF[slot] });
+  // The link's preview is cut from the cover photo, around the same part.
+  async function followCover(source) {
+    const auto = source
+      ? await api('/api/admin/site/photo', { method: 'POST', body: { slot: 'shareAuto', image_data: cropPhoto(await createImageBitmap(source), site.focus.hero1 || startOf('hero1')) } })
+      : await api('/api/admin/site/photo/shareAuto', { method: 'DELETE' });
+    site = { ...site, photos: auto.photos };
+  }
+  async function reframe(slot, src, card) {
     try {
+      const focus = await askFrame({ src, focus: site.focus[slot], ...askSlot(slot) });
+      if (!focus) return;
+      card?.classList.add('is-busy');
+      site = { ...site, focus: (await api(`/api/admin/site/focus/${slot}`, { method: 'PUT', body: { focus } })).focus };
+      if (slot === 'hero1' && site.photos.hero1) await followCover(await (await fetch(src)).blob());
+      if (card) { renderPhotos(); renderHero(); renderShareEditor(); updatePreview(true); } else sendLook('top');
+      toast('Pronto. A foto já aparece assim no site.');
+    } catch (err) {
+      card?.classList.remove('is-busy');
+      toast(err.message);
+    }
+  }
+  async function changePhoto(slot, file, card) {
+    try {
+      const focus = file && await askFrameFile(file, askSlot(slot));
+      if (file && !focus) return;
+      card.classList.add('is-busy');
       let image_data;
-      let cover; // the link's preview follows the cover photo
       if (file) { try { image_data = await shrink(file, 1800, 1_400_000); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); } }
       const saved = file
-        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data } })
+        ? await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data, focus } })
         : await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
-      site = { ...site, photos: saved.photos };
-      if (slot === 'hero1') {
-        if (file) cover = await cropPhoto(await createImageBitmap(file), .4);
-        const auto = cover
-          ? await api('/api/admin/site/photo', { method: 'POST', body: { slot: 'shareAuto', image_data: cover } })
-          : await api('/api/admin/site/photo/shareAuto', { method: 'DELETE' });
-        site = { ...site, photos: auto.photos };
-      }
+      site = { ...site, photos: saved.photos, focus: saved.focus };
+      if (slot === 'hero1') await followCover(file);
       renderPhotos();
       renderHero();
       renderShareEditor();
@@ -1565,7 +1688,7 @@
   }
 
   /* the look: background, colours and fonts, of the site or of the opening, seen live in the preview */
-  const { PALETTES, TEXTURES, textureSrc, backdrop, keysFor, original, contrast, inkOn, HEX } = window.OpeningColors;
+  const { PALETTES, TEXTURES, textureSrc, backdrop, keysFor, original, mix, contrast, inkOn, HEX } = window.OpeningColors;
   const { FONTS, SPOTS, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf } = Look;
   let lookScope = 'page';
   const onPage = () => lookScope === 'page';
@@ -1576,7 +1699,10 @@
   function colorNow(key) {
     const { colors, texture, veil } = look();
     if (colors[key]) return colors[key];
+    const { follows } = lookKeys().find((c) => c.key === key) || {};
+    if (follows) return colorNow(follows);
     if (key === 'title') return colorNow('ink');
+    if (key === 'button' && colors.accent) return inkOn(colors.accent);
     if (key === 'ink' && colors.paper) return inkOn(colors.paper);
     const back = key === 'ground' && backdrop(texture, { src: site.photos[backSlot()], tone: site.tones[backSlot()], veil });
     return back?.ground || firstColor(key);
@@ -1619,6 +1745,7 @@
     box.hidden = !now.texture;
     box.replaceChildren(...[
       own && h('div', { className: 'photo-buttons' }, h('label', { className: 'btn btn--sm' }, photoInput('Trocar a foto do fundo'), icon('image'), 'Trocar foto'),
+        h('button', { className: 'btn btn--sm', type: 'button', onclick: () => reframe(backSlot(), src) }, icon('crop'), 'Ajustar'),
         h('button', { className: 'btn btn--sm btn--danger', type: 'button', onclick: removeBackPhoto }, icon('trash-2'), 'Tirar')),
       own && h('label', { className: 'veil' }, h('span', { textContent: 'Suavizar a foto' }),
         h('input', { type: 'range', min: 0, max: 90, step: 5, value: now.veil, oninput: (e) => { now.veil = Number(e.target.value); sendLook('top'); checkDirty(); } }),
@@ -1641,13 +1768,15 @@
     const slot = backSlot();
     const now = look();
     const box = $('[data-textures]');
-    box.classList.add('is-busy');
     try {
+      const focus = await askFrameFile(file, askSlot(slot));
+      if (!focus) return;
+      box.classList.add('is-busy');
       let image_data, tone;
       try { [image_data, tone] = await Promise.all([shrink(file, 1800, 1_400_000), toneOf(file)]); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
-      const saved = await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data, tone } });
+      const saved = await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data, tone, focus } });
       const live = (slot === 'pageBack' ? site.page : site).texture === OWN_PHOTO;
-      site = { ...site, photos: saved.photos, tones: saved.tones };
+      site = { ...site, photos: saved.photos, tones: saved.tones, focus: saved.focus };
       now.texture = OWN_PHOTO;
       delete now.colors.ground;
       changedLook('top');
@@ -1661,7 +1790,7 @@
     if (!(await ask({ title: 'Tirar a foto do fundo?', text: 'O fundo volta a ser o original. Para usar a foto de novo, é só escolher outra vez.', yes: 'Tirar foto', no: 'Manter', danger: true }))) return;
     try {
       const saved = await api(`/api/admin/site/photo/${slot}`, { method: 'DELETE' });
-      site = { ...site, photos: saved.photos, tones: saved.tones, texture: saved.texture, page: saved.page };
+      site = { ...site, photos: saved.photos, tones: saved.tones, focus: saved.focus, texture: saved.texture, page: saved.page };
       now.texture = '';
       changedLook('top');
       toast('Foto do fundo removida');
@@ -1672,7 +1801,7 @@
     const now = look();
     const keys = lookKeys();
     const same = (colors) => keys.every(({ key }) => (now.colors[key] || '') === (colors[key] || ''));
-    const dots = keys.map(({ key }) => key).filter((key) => !['paper', 'ink', 'title'].includes(key)).slice(0, 4);
+    const dots = onPage() ? ['ground', 'accent', 'sage', 'blush'] : keys.map(({ key }) => key).filter((key) => !['paper', 'ink', 'title'].includes(key)).slice(0, 4);
     const palette = (name, colors, chosen) => h('button', { className: 'palette', type: 'button', 'aria-pressed': String(same(chosen)), onclick: () => { now.colors = { ...chosen }; changedLook(); } },
       h('span', { className: 'palette__dots', 'aria-hidden': 'true' }, dots.map((key) => h('i', { style: `background:${colors[key]}` }))),
       h('span', { textContent: name }));
@@ -1680,7 +1809,7 @@
     const at = document.activeElement?.closest?.('[data-palettes]') ? $$('[data-palettes] button').indexOf(document.activeElement) : -1;
     $('[data-palettes]').replaceChildren(palette('Original', originals, {}), ...(onPage() ? Look.PALETTES : PALETTES).map((p) => palette(p.name, p.colors, p.colors)));
     if (at >= 0) $$('[data-palettes] button')[at].focus({ preventScroll: true });
-    $('[data-swatches]').replaceChildren(...keys.map(({ key, label, at: place }) => {
+    const swatch = ({ key, label, at: place }) => {
       const id = `color-${key}`;
       const input = h('input', { type: 'color', id, value: colorNow(key), 'aria-label': label });
       const code = h('input', { type: 'text', className: 'swatches__code', value: colorNow(key), maxLength: 7, spellcheck: false, autocapitalize: 'off', autocomplete: 'off', 'aria-label': `Código da cor: ${label.toLowerCase()}` });
@@ -1697,13 +1826,16 @@
       });
       code.addEventListener('change', renderColors);
       return row;
-    }));
+    };
+    const parts = keys.filter((c) => c.part);
+    $('[data-swatches]').replaceChildren(...keys.filter((c) => !c.part).map(swatch), ...(parts.length ? [h('li', { className: 'swatches__title' }, h('h4', { textContent: 'Fundo de cada parte' })), ...parts.map(swatch)] : []));
     const warn = [
+      now.colors.button && contrast(colorNow('button'), colorNow('accent')) < 3 && 'As letras dos botões quase somem neles: escolha uma cor mais diferente da cor dos botões.',
       contrast(colorNow('accent'), colorNow('paper')) < 1.6 && 'O botão quase some no papel: escolha uma cor mais forte para os botões.',
       now.colors.ink && contrast(colorNow('ink'), colorNow('paper')) < 4 && 'As letras quase somem no papel: escolha uma cor mais forte para as letras.',
       now.colors.title && contrast(colorNow('title'), colorNow('paper')) < 2.5 && 'Os nomes quase somem no papel: escolha uma cor mais forte para eles.',
     ].filter(Boolean);
-    if (onPage() && now.texture && now.cover) $('[data-swatches]').append(h('li', {}, h('p', { className: 'hint', textContent: 'Com o fundo na página toda, “Atrás da carta” e “Atrás dos presentes” colorem só os cartões e os detalhes.' })));
+    if (onPage() && now.texture && now.cover) $('[data-swatches]').append(h('li', {}, h('p', { className: 'hint', textContent: 'Com a imagem na página toda, o fundo de cada parte fica atrás dela. Para ver essas cores, desligue “Na página toda” lá em cima.' })));
     $('[data-swatches]').append(...warn.map((text) => h('li', { className: 'swatches__warn', textContent: text })));
   }
 
@@ -1751,13 +1883,57 @@
     $('.fontlist [aria-pressed="true"]', dialog)?.scrollIntoView({ block: 'nearest' });
   }
 
+  /* the same look on the other side: what they chose for the opening goes to the site, or back */
+  const sideOf = (scope) => (scope === 'page' ? draft.page : draft);
+  const palettesOf = (scope) => (scope === 'page' ? Look.PALETTES : PALETTES);
+  const keysOf = (scope) => (scope === 'page' ? Look.COLORS : keysFor(defaultOpening)).map((c) => c.key);
+  function lookFor(to) {
+    const from = to === 'page' ? 'opening' : 'page';
+    const { colors, texture, veil } = sideOf(from);
+    const ready = palettesOf(from).find((p) => keysOf(from).every((k) => (p.colors[k] || '') === (colors[k] || '')));
+    const twin = ready && palettesOf(to).find((p) => p.name === ready.name)?.colors;
+    const mine = Object.fromEntries(keysOf(to).filter((k) => colors[k]).map((k) => [k, colors[k]]));
+    // the site has two more: soft tints of the paper with their buttons' colour
+    if (to === 'page' && !twin && (colors.accent || colors.paper)) {
+      const [accent, paper] = ['accent', 'paper'].map((k) => colors[k] || original(defaultOpening, k));
+      Object.assign(mine, { sage: mix(paper, accent, 0.16), blush: mix(paper, accent, 0.26) });
+    }
+    return { colors: { ...(twin || mine) }, texture, veil };
+  }
+  function renderCopy() {
+    const to = lookScope;
+    const next = lookFor(to);
+    const now = look();
+    const same = inOrder([next.colors, next.texture]) === inOrder([now.colors, now.texture]);
+    const box = $('[data-look-copy]');
+    box.hidden = same || !(Object.keys(next.colors).length || next.texture);
+    if (box.hidden) return;
+    box.replaceChildren(h('span', {}, h('b', { textContent: onPage() ? 'A abertura está com outro visual' : 'O site está com outro visual' }), h('small', { textContent: 'O mesmo fundo e as mesmas cores, com um toque.' })),
+      h('button', { className: 'btn btn--sm', type: 'button', onclick: () => copyLook(to, next) }, icon('palette'), onPage() ? 'Usar no site todo' : 'Usar na abertura'));
+  }
+  async function copyLook(to, next) {
+    const slot = to === 'page' ? 'pageBack' : 'openingBack';
+    const other = to === 'page' ? 'openingBack' : 'pageBack';
+    try {
+      if (next.texture === OWN_PHOTO) { // each side keeps its own copy of the photo
+        const blob = await (await fetch(site.photos[other])).blob();
+        const saved = await api('/api/admin/site/photo', { method: 'POST', body: { slot, image_data: await shrink(blob, 1800, 1_400_000), tone: site.tones[other], focus: site.focus[other] } });
+        site = { ...site, photos: saved.photos, tones: saved.tones, focus: saved.focus };
+      }
+      Object.assign(sideOf(to), next);
+      changedLook('top');
+      toast('Visual copiado. Salve para valer no site.');
+    } catch (err) { toast(err.message); }
+  }
+
   function renderLook() {
     if (!draft) return;
+    renderCopy();
     renderTextures();
     renderColors();
     renderFonts();
   }
-  function changedLook(at) { renderTextures(); renderColors(); sendLook(at); checkDirty(); }
+  function changedLook(at) { renderCopy(); renderTextures(); renderColors(); sendLook(at); checkDirty(); }
   const lookFrames = () => [$('[data-colors-preview] iframe'), $('[data-preview-frame]')];
   let lookTick = 0;
   let lookAt = '';
@@ -1767,7 +1943,7 @@
     lookTick = requestAnimationFrame(() => {
       if (!draft) return;
       const { colors, texture, veil, page, fonts } = draft;
-      const message = { look: { colors, texture, veil, page, fonts, photos: site.photos, tones: site.tones }, at: lookAt };
+      const message = { look: { colors, texture, veil, page, fonts, photos: site.photos, tones: site.tones, focus: site.focus }, at: lookAt };
       lookFrames().forEach((f) => f.contentWindow?.postMessage(message, location.origin));
       lookAt = '';
     });
@@ -1813,14 +1989,14 @@
   }
 
   // 1200×630, the size every app asks for, and light enough for WhatsApp to show it large.
-  function cropPhoto(bitmap, at) {
+  function cropPhoto(bitmap, { x, y, z = 1 }) {
     const W = 1200, H = 630;
-    const scale = Math.max(W / bitmap.width, H / bitmap.height);
+    const scale = Math.max(W / bitmap.width, H / bitmap.height) * z;
     const w = W / scale, hh = H / scale;
     const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bitmap, (bitmap.width - w) * at, (bitmap.height - hh) * at, w, hh, 0, 0, W, H);
+    ctx.drawImage(bitmap, (bitmap.width - w) * (x / 100), (bitmap.height - hh) * (y / 100), w, hh, 0, 0, W, H);
     let out = '';
     for (const q of [0.86, 0.78, 0.68, 0.55]) { out = canvas.toDataURL('image/jpeg', q); if (out.length * 0.75 <= 290_000) break; }
     return out;
@@ -1855,7 +2031,7 @@
     d.showModal();
     return new Promise((resolve) => {
       let photo = null;
-      $('[data-crop-yes]').onclick = () => { photo = cropPhoto(bitmap, range.value / 100); d.close(); };
+      $('[data-crop-yes]').onclick = () => { photo = cropPhoto(bitmap, { x: range.value, y: range.value }); d.close(); };
       $('[data-crop-no]').onclick = () => d.close();
       d.onclose = () => { URL.revokeObjectURL(url); img.removeAttribute('src'); resolve(photo); };
     });

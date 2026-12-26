@@ -68,9 +68,10 @@
     .front__photo {
       position: relative;
       height: 100%;
-      background: #30382b url(/img/site/hero.jpg) 50% 100% / cover;
+      background: #30382b;
       overflow: hidden;
     }
+    .front__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
     .front__photo::after { /* print grain + a soft vignette */
       content: '';
       position: absolute;
@@ -180,7 +181,8 @@
         <span class="postcard__shadow" data-shadow></span>
         <div class="postcard__inner" data-inner>
           <div class="face front">
-            <div class="front__photo" data-photo-bg="postal">
+            <div class="front__photo">
+              <img data-photo="postal" src="/img/site/hero.jpg" alt="">
               <div class="front__title">
                 <h1><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h1>
                 <p><span data-bind="shortDate">17.07.2027</span> · Formosa</p>

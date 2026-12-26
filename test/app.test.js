@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../lib/db.js';
@@ -818,6 +819,56 @@ test('a site photo can be changed and put back', async () => {
   await call('/api/admin/site/photo/story1', { method: 'DELETE', auth: true });
   assert.equal((await siteConfig()).SITE.photos.story1, undefined);
   assert.equal((await fetch(base + url)).status, 404);
+});
+
+test('the part of a photo that shows is chosen for the site and for the gifts', async () => {
+  await login();
+  const photo = (body) => call('/api/admin/site/photo', { method: 'POST', auth: true, body: { image_data: PNG, ...body } });
+  const frame = (slot, focus) => call(`/api/admin/site/focus/${slot}`, { method: 'PUT', auth: true, body: { focus } });
+  const focus = async () => (await siteConfig()).SITE.focus;
+  assert.equal((await call('/api/admin/site/focus/hero2', { method: 'PUT', body: { focus: { x: 1, y: 1 } } })).status, 401);
+  assert.equal((await photo({ slot: 'hero2', focus: { x: 50, y: 100, z: 1.504 } })).status, 200);
+  assert.deepEqual(await focus(), { hero2: { x: 50, y: 100, z: 1.5 } });
+  assert.equal((await frame('ceremony', { x: 12.34, y: 0 })).status, 200); // the example photo too
+  assert.deepEqual((await focus()).ceremony, { x: 12.3, y: 0, z: 1 });
+  for (const bad of [{ x: -1, y: 0 }, { x: 0, y: 101 }, { x: 0, y: 0, z: 9 }, { x: 'a', y: 1 }, 'top', {}]) assert.equal((await frame('hero2', bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await frame('nope', { x: 1, y: 1 })).status, 400);
+  await photo({ slot: 'hero2' }); // another photo starts from the middle
+  assert.equal((await focus()).hero2, undefined);
+  await call('/api/admin/site/photo/hero2', { method: 'DELETE', auth: true });
+  await call('/api/admin/site/photo/ceremony', { method: 'DELETE', auth: true });
+  assert.deepEqual(await focus(), {});
+
+  const gift = (await call('/api/admin/catalog', { method: 'POST', auth: true, body: { title: 'Jantar a dois', price: 100, image_data: PNG, image_focus: { x: 50, y: 80, z: 1 } } })).data;
+  const seen = async () => (await call('/api/gifts')).data.items.find((i) => i.id === gift.id).focus;
+  const patch = (body) => call(`/api/admin/catalog/${gift.id}`, { method: 'PATCH', auth: true, body });
+  assert.deepEqual(await seen(), { x: 50, y: 80, z: 1 });
+  await patch({ price: 120 });
+  assert.deepEqual(await seen(), { x: 50, y: 80, z: 1 });
+  await patch({ image_focus: { x: 50, y: 20, z: 2 } });
+  assert.deepEqual(await seen(), { x: 50, y: 20, z: 2 });
+  assert.equal((await patch({ image_focus: { x: 500, y: 20 } })).status, 400);
+  await patch({ image_data: PNG });
+  assert.equal(await seen(), undefined);
+  await call(`/api/admin/catalog/${gift.id}`, { method: 'DELETE', auth: true });
+});
+
+test('every colour of the site reaches the page', async () => {
+  // look.js and colors.js as the browser runs them, on a page that only keeps the variables
+  const vars = {};
+  const page = { documentElement: { style: { setProperty: (k, v) => { vars[k] = v; }, removeProperty: (k) => { delete vars[k]; } }, classList: { toggle() {} } }, querySelector: () => null };
+  const w = {};
+  for (const file of ['conceitos/colors.js', 'look.js']) new Function('window', 'document', readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'))(w, page);
+  w.Look.page({});
+  assert.deepEqual(vars, {}); // nothing chosen: the original design
+  const colors = Object.fromEntries(w.Look.COLORS.map(({ key }, i) => [key, `#${(0x204060 + i * 0x0a0b0c).toString(16)}`]));
+  w.Look.page({ page: { colors } });
+  const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
+  for (const [key, value] of Object.entries(colors)) {
+    const name = Object.keys(vars).find((k) => vars[k] === value && css.includes(`var(${k}`)) || (key === 'mark' && '--mark-paper');
+    assert.ok(name, `${key} is used by the page`);
+  }
+  assert.ok(vars['--mark-paper'] && vars['--title-day'] && vars['--on-day']);
 });
 
 test('background music uploads, streams by range (Safari needs it) and can be removed', async () => {

@@ -131,6 +131,7 @@ window.OpeningColors = (() => {
     const behind = back?.base || ground; // what the words end up on
     root.classList.toggle('has-texture', Boolean(back));
     set('--texture-size', back?.size);
+    set('--texture-at', texture === 'foto' && photo.at);
     set('--texture-veil', back?.veil);
     if (back) back.url.then((url) => { if (mine === turn) set('--texture', `url("${url}")`); });
     else set('--texture', '');
