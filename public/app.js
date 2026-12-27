@@ -330,7 +330,7 @@
     if (pathToken && LANGS.includes(invite.lang) && !params.get('lang') && storage.get(`wedding-lang-override-${pathToken}`, null) == null) lang = invite.lang;
   }
 
-  // The reply, from the section at the end of the page or from the bird: both always say the same.
+  // The reply, from the section at the end of the page or from the kittens: both always say the same.
   async function sendAnswer(answer, errorEl) {
     const buttons = $$('[data-answer], [data-nudge-answer]');
     buttons.forEach((b) => (b.disabled = true));
@@ -355,17 +355,32 @@
   $$('[data-answer]').forEach((btn) => btn.addEventListener('click', () => sendAnswer(btn.dataset.answer, $('[data-rsvp-error]'))));
   $$('[data-change-answer]').forEach((b) => b.addEventListener('click', () => showRsvp('pending')));
 
-  /* ---------------- the bird: keeps the reply at hand while the guest looks around ---------------- */
-  // It waits in the corner with the envelope and a small question. After a yes it celebrates; after a
-  // no it hangs its head for a moment. Then it goes home: closed, but one tap away for whoever wants
-  // to change the answer. Its question comes back while the mouse is over it.
+  /* ---------------- the kittens: keep the reply at hand while the guest looks around ---------------- */
+  // They wait in the corner with the envelope and a small question. After a yes they celebrate and he
+  // kisses her; after a no they hug for a moment. Then they cuddle, smaller: closed, but one tap away
+  // for whoever wants to change the answer. Their question comes back while the mouse is over them.
+  // (How they move: gatinhos.js.)
   const nudge = $('[data-nudge]');
   const nudgeCard = $('[data-nudge-card]');
-  const nudgeBird = $('[data-nudge-bird]');
+  const nudgeCats = $('[data-nudge-cats]');
   let nudgeAsking = false; // changing an answer already given
   let nudgeTimer = 0;
   const answered = () => invite && invite.status !== 'pending';
-  const pose = (name) => { nudge.dataset.pose = name; };
+  let kittens = null;
+  const pose = (name) => {
+    if (nudge.dataset.pose === name) return;
+    kittens?.go(name === 'home' && nudge.dataset.pose === 'sad' ? 'homeSad' : name);
+    nudge.dataset.pose = name;
+  };
+  function sendHearts() {
+    [[-26, 13, 0], [4, 17, 160], [30, 12, 320]].forEach(([x, size, delay]) => {
+      const heart = document.createElement('i');
+      heart.style.cssText = `--x:${x}px;--s:${size}px;animation-delay:${delay}ms`;
+      heart.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.6 2 12.2 2 8.3 2 5.3 4.3 3 7.2 3c1.9 0 3.7 1 4.8 2.7C13.1 4 14.9 3 16.8 3 19.7 3 22 5.3 22 8.3c0 3.9-3 7.3-10 12.7Z"/></svg>';
+      heart.addEventListener('animationend', () => heart.remove());
+      nudgeCats.append(heart);
+    });
+  }
   const nudgeOpen = () => nudge.classList.contains('is-open');
 
   function renderNudge() {
@@ -376,7 +391,7 @@
       : invite.status === 'yes' ? $('[data-yes-text]').textContent : t('open.doneNoText');
     $('[data-nudge-ask]').hidden = done;
     $('[data-nudge-change]').hidden = !done;
-    nudgeBird.setAttribute('aria-label', t(answered() ? 'nudge.see' : 'nudge.open'));
+    nudgeCats.setAttribute('aria-label', t(answered() ? 'nudge.see' : 'nudge.open'));
     $('[data-nudge-open]').textContent = t(!answered() ? 'nudge.ask' : invite.status === 'yes' ? 'nudge.done' : 'nudge.rethink');
   }
   function openNudge(open, { focus = true } = {}) {
@@ -385,15 +400,16 @@
     // on the way out the card keeps its words until it has faded
     if (open) renderNudge(); else nudgeTimer = setTimeout(renderNudge, 450);
     nudge.classList.toggle('is-open', open);
-    nudgeBird.setAttribute('aria-expanded', String(open));
+    nudgeCats.setAttribute('aria-expanded', String(open));
+    if (open) kittens?.perk();
     if (answered() && !nudge.matches('.is-cheering, .is-sad')) pose('home');
-    if (focus) (open ? $$('button:not([data-nudge-close])', nudgeCard).find((b) => b.offsetParent) : nudgeBird).focus({ preventScroll: true });
+    if (focus) (open ? $$('button:not([data-nudge-close])', nudgeCard).find((b) => b.offsetParent) : nudgeCats).focus({ preventScroll: true });
   }
   function nudgeAnswered() {
     const wasOpen = nudgeOpen();
     nudgeAsking = false;
     clearTimeout(nudgeTimer);
-    // first the card fades, then the bird walks home
+    // first the card fades, then the kittens settle down
     const home = () => {
       const focus = nudgeCard.contains(document.activeElement);
       if (wasOpen) openNudge(false, { focus });
@@ -406,32 +422,36 @@
     renderNudge();
     nudge.classList.add('is-answered');
     if (wasOpen) $('[data-nudge-close]').focus({ preventScroll: true });
-    nudgeTimer = setTimeout(home, wasOpen ? 4600 : 2600);
+    nudgeTimer = setTimeout(home, 5200); // the time their whole reaction takes
   }
   function startNudge() {
     pose(answered() ? 'home' : 'ask');
+    kittens = window.Gatinhos.mount($('[data-nudge-stage]'), { mood: nudge.dataset.pose, hearts: sendHearts, still: reduceMotion });
     nudge.classList.toggle('is-answered', answered());
     root.classList.add('has-nudge'); // the music button moves to the other corner
     nudge.hidden = false;
-    // On phones it speaks once the guest leaves the first screen, which already has the reply button.
+    // On phones they speak once the guest leaves the first screen, which already has the reply button.
     const speak = () => nudge.classList.toggle('is-quiet', innerWidth <= 720 && scrollY < innerHeight * .3);
     speak();
     addEventListener('scroll', speak, { passive: true });
-    // It comes in once the first screen has settled, and steps aside where the page itself asks.
+    let awayTimer = 0;
+    // They come in once the first screen has settled, and step aside where the page itself asks.
     setTimeout(() => nudge.classList.add('is-in'), answered() ? 600 : 2200);
     new IntersectionObserver(([e]) => {
       nudge.classList.toggle('is-away', e.isIntersecting);
+      clearTimeout(awayTimer);
+      awayTimer = setTimeout(() => kittens.sleep(e.isIntersecting), e.isIntersecting ? 900 : 0); // out of sight: nothing moves
       if (e.isIntersecting && nudgeOpen()) openNudge(false, { focus: false });
     }, { rootMargin: '-25% 0px -25% 0px' }).observe($('#rsvp'));
   }
-  nudgeBird.addEventListener('click', () => openNudge(!nudgeOpen()));
+  nudgeCats.addEventListener('click', () => openNudge(!nudgeOpen()));
   $('[data-nudge-open]').addEventListener('click', () => openNudge(true));
   $('[data-nudge-close]').addEventListener('click', () => openNudge(false));
   $('[data-nudge-hush]').addEventListener('click', () => {
     nudge.classList.add('is-hushed', 'is-hushing'); // until the next visit, or the mouse comes back
-    nudgeBird.focus({ preventScroll: true });
+    nudgeCats.focus({ preventScroll: true });
   });
-  nudge.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') nudge.classList.add('is-hover'); });
+  nudge.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { nudge.classList.add('is-hover'); kittens?.perk(); } });
   nudge.addEventListener('pointerleave', () => nudge.classList.remove('is-hover', 'is-hushing'));
   $('[data-nudge-change]').addEventListener('click', () => { nudgeAsking = true; clearTimeout(nudgeTimer); nudge.classList.remove('is-cheering', 'is-sad'); pose('ask'); renderNudge(); $('[data-nudge-answer]').focus({ preventScroll: true }); });
   $$('[data-nudge-answer]').forEach((b) => b.addEventListener('click', () => sendAnswer(b.dataset.nudgeAnswer, $('[data-nudge-error]'))));
