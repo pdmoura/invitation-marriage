@@ -64,8 +64,8 @@ window.I18N = {
 
     'thanks.label': 'Presente recebido', 'thanks.title': 'Muito obrigado!', 'thanks.titleName': 'Obrigado, {name}!',
     'thanks.text': 'Seu presente chegou com todo o carinho. Prometemos usar com sabedoria (ou quase).',
-    'thanks.pixText': 'Assim que o Pix cair, a gente comemora. Se quiser, mande um aviso para sabermos que foi você!',
-    'thanks.whatsapp': 'Avisar os noivos no WhatsApp', 'thanks.back': 'Voltar ao convite',
+    'thanks.pixText': 'Assim que o Pix cair, a gente comemora.', 'thanks.pixAsk': 'Se quiser, mande um aviso para sabermos que foi você!',
+    'thanks.whatsapp': 'Avisar os noivos no WhatsApp', 'thanks.back': 'Voltar ao convite', 'thanks.backSite': 'Voltar ao site',
     'thanks.waMsg': '🎁 Acabei de enviar um presente de casamento!',
 
     'hero.leadPublic': 'vão se casar.', 'footer.titlePublic': 'Com carinho',
@@ -146,8 +146,8 @@ window.I18N = {
 
     'thanks.label': 'Gift received', 'thanks.title': 'Thank you so much!', 'thanks.titleName': 'Thank you, {name}!',
     'thanks.text': 'Your gift arrived with all its love. We promise to spend it wisely (mostly).',
-    'thanks.pixText': "As soon as the Pix arrives we'll celebrate. Feel free to message us so we know it was you!",
-    'thanks.whatsapp': 'Message the couple on WhatsApp', 'thanks.back': 'Back to the invitation',
+    'thanks.pixText': "As soon as the Pix arrives we'll celebrate.", 'thanks.pixAsk': 'Feel free to message us so we know it was you!',
+    'thanks.whatsapp': 'Message the couple on WhatsApp', 'thanks.back': 'Back to the invitation', 'thanks.backSite': 'Back to the site',
     'thanks.waMsg': '🎁 I just sent you a wedding gift!',
 
     'hero.leadPublic': 'are getting married.', 'footer.titlePublic': 'With love',
@@ -228,8 +228,8 @@ window.I18N = {
 
     'thanks.label': 'Regalo recibido', 'thanks.title': '¡Muchas gracias!', 'thanks.titleName': '¡Gracias, {name}!',
     'thanks.text': 'Tu regalo llegó con todo el cariño. Prometemos usarlo con sabiduría (o casi).',
-    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos. ¡Si quieres, avísanos para saber que fuiste tú!',
-    'thanks.whatsapp': 'Avisar a los novios por WhatsApp', 'thanks.back': 'Volver a la invitación',
+    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos.', 'thanks.pixAsk': '¡Si quieres, avísanos para saber que fuiste tú!',
+    'thanks.whatsapp': 'Avisar a los novios por WhatsApp', 'thanks.back': 'Volver a la invitación', 'thanks.backSite': 'Volver al sitio',
     'thanks.waMsg': '🎁 ¡Acabo de enviarles un regalo de boda!',
 
     'hero.leadPublic': 'se casan.', 'footer.titlePublic': 'Con cariño',
