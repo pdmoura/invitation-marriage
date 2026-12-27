@@ -109,11 +109,11 @@
     $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
     $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; });
     const coupleChat = $('[data-whatsapp-couple]');
+    coupleChat.hidden = !cfg.whatsapp;
     if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
-    else coupleChat.hidden = true;
   }
   bindDetails();
-  // The place and the times only come to guests. Someone who opened their invitation before and is
+  // The place, the times and the couple's number only come to guests. Someone who opened their invitation before and is
   // now at the site's plain address gets them here, with the code this browser remembers.
   async function loadDetails() {
     if (!invite || invite.preview || SITE.guest !== false) return;

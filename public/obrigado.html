@@ -48,7 +48,6 @@
   </main>
   <script>
     (() => {
-      const cfg = window.WEDDING;
       const params = new URLSearchParams(location.search);
       const method = params.get('metodo');
       const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -73,12 +72,17 @@
       title.textContent = first ? t('thanks.titleName', { name: first }) : t('thanks.title');
       document.querySelector('[data-text]').textContent = method === 'pix' ? t('thanks.pixText') : t('thanks.text');
 
-      if (cfg.whatsapp) {
+      // The couple's number only comes to guests: ask for it with the code this browser remembers.
+      const showChat = () => {
+        const { whatsapp } = window.WEDDING;
+        if (!whatsapp) return;
         const msg = [t('thanks.waMsg'), guest.name ? `— ${guest.name}` : null, guest.message ? `\n"${guest.message}"` : null].filter(Boolean).join('\n');
         const a = document.querySelector('[data-whatsapp]');
-        a.href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`;
+        a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`;
         a.hidden = false;
-      }
+      };
+      if (token && !window.WEDDING.whatsapp) document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(token)}`, onload: showChat }));
+      else showChat();
     })();
   </script>
 </body>
