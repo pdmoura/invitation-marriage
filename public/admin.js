@@ -1352,7 +1352,7 @@
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
     ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
-    ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta do passarinho no canto'], ['open.question', 'Pergunta para famílias'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'], ['open.doneNoText', 'Depois que alguém diz que não vai'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
+    ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta dos gatinhos no canto'], ['open.question', 'Pergunta para famílias'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'], ['open.doneNoText', 'Depois que alguém diz que não vai'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
   ];
   const PHOTO_GROUPS = [
     ['Capa', [['hero1', 'Primeira foto', '/img/site/hero.jpg'], ['hero2', 'Segunda foto', '/img/site/story-2.jpg'], ['hero3', 'Terceira foto', '/img/site/rings.jpg'], ['hero4', 'Quarta foto', '/img/site/story-3.jpg']]],

@@ -35,6 +35,7 @@
   <script>Look.page();</script>
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>
+  <script src="/gatinhos.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/music.js" defer></script>
 </head>
@@ -208,7 +209,7 @@
     </section>
   </main>
 
-  <!-- The joao-de-barro that keeps the reply at hand while the guest looks around (app.js, "the bird") -->
+  <!-- The two kittens that keep the reply at hand while the guest looks around (app.js, "the kittens") -->
   <aside class="nudge" data-nudge data-guest-only hidden>
     <div class="nudge__card" data-nudge-card role="dialog" aria-labelledby="nudge-title">
       <button class="nudge__close" type="button" data-nudge-close data-i18n-label="open.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -225,8 +226,8 @@
       <button class="nudge__say" type="button" data-nudge-open>Já confirmou sua presença?</button>
       <button class="nudge__hush" type="button" data-nudge-hush data-i18n-label="nudge.hide"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <button class="nudge__bird" type="button" data-nudge-bird aria-expanded="false">
-      <span class="nudge__poses" aria-hidden="true"><img data-pose="ask" src="/img/passarinho/ask.webp?v=2" alt="" width="300" height="300"><img data-pose="happy" src="/img/passarinho/happy.webp?v=2" alt="" width="300" height="300"><img data-pose="sad" src="/img/passarinho/sad.webp?v=2" alt="" width="300" height="300"><img data-pose="home" src="/img/passarinho/nest.webp?v=2" alt="" width="300" height="300"></span>
+    <button class="nudge__cats" type="button" data-nudge-cats aria-expanded="false">
+      <span class="nudge__stage" data-nudge-stage aria-hidden="true"></span>
       <span class="nudge__check" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
     </button>
   </aside>
