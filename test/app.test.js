@@ -607,12 +607,17 @@ const login = async () => {
 };
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-test('place and times go to guests and to the couple, never to someone without an invite', async () => {
+test('place, times and the couple\'s number go to guests and to the couple, never to someone without an invite', async () => {
   await login();
   const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Bia', seats: 1 } });
   await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Somnium', 'day.foot': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
-  const secret = /Somnium|16h|T16:|Via 18|maps\.app|15h|Formosa/;
-  for (const path of ['/config.js', '/config.js?c=nao-existe', '/']) assert.doesNotMatch((await call(path)).data.replace(/<body>[\s\S]*/, ''), secret, path);
+  const secret = /Somnium|16h|T16:|Via 18|maps\.app|15h|Formosa|900000000|911111111/;
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { whatsapp: '(61) 91111-1111' } } });
+  assert.equal((await siteConfig({ code: inv.token })).WEDDING.whatsapp, '5561911111111');
+  assert.equal((await siteConfig({ open: true })).WEDDING.whatsapp, '');
+  assert.doesNotMatch((await call('/config.js')).data, secret);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: {} } });
+  for (const path of ['/config.js', '/config.js?c=nao-existe', '/', '/presentes', '/obrigado']) assert.doesNotMatch((await call(path)).data.replace(/<body>[\s\S]*/, ''), secret, path);
   const open = await siteConfig({ open: true });
   assert.equal(open.SITE.guest, false);
   assert.equal(open.SITE.texts.pt['letter.p1'], 'Oi');
@@ -620,6 +625,7 @@ test('place and times go to guests and to the couple, never to someone without a
   for (const conf of [await siteConfig(), await siteConfig({ code: inv.token })]) {
     assert.equal(conf.SITE.guest, true);
     assert.match(conf.WEDDING.ceremony.place, /Somnium/);
+    assert.equal(conf.WEDDING.whatsapp, '5561900000000');
     assert.equal(conf.SITE.texts.pt['day.foot'], 'Vans às 15h');
   }
   // The guest's own pages ask with their code; the open site doesn't.

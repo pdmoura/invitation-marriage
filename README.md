@@ -26,7 +26,7 @@ More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/ins
 
 **Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening leads on to the full site (`/c/<code>?noenvelope`).
 
-**What people without an invite see.** The main address shows only the names, the day, the letter and the gift list. The place, the times, the dress code and anything about replying are left out of the page and also of `/config.js`, which sends them only with a valid invite code (`/config.js?c=<code>`) or to the logged-in admin.
+**What people without an invite see.** The main address shows only the names, the day, the letter and the gift list. The place, the times, the dress code, the couple's WhatsApp number and anything about replying are left out of the page and also of `/config.js`, which sends them only with a valid invite code (`/config.js?c=<code>`) or to the logged-in admin.
 
 **The letter.** Everyone reads the same one (Site → Textos), unless an invite has its own: **Convidados → (invite) → Carta para este convidado**. Blank lines split paragraphs and `{nome}` becomes the invite's name.
 

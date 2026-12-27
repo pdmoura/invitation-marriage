@@ -41,14 +41,13 @@
         <p class="thanks__text" data-text></p>
         <div class="thanks__actions">
           <a class="btn btn--accent btn--lg" data-whatsapp target="_blank" rel="noopener" hidden data-t="thanks.whatsapp"></a>
-          <a class="btn btn--ghost btn--lg" href="/" data-back data-t="thanks.back"></a>
+          <a class="btn btn--ghost btn--lg" href="/" data-back></a>
         </div>
       </div>
     </div>
   </main>
   <script>
     (() => {
-      const cfg = window.WEDDING;
       const params = new URLSearchParams(location.search);
       const method = params.get('metodo');
       const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -60,7 +59,9 @@
       let guest = {};
       try { guest = JSON.parse(sessionStorage.getItem('wedding-guest')) || {}; } catch {}
       const token = read('wedding-invite');
-      if (token) document.querySelector('[data-back]').href = `/c/${token}`;
+      const back = document.querySelector('[data-back]');
+      back.textContent = t(token ? 'thanks.back' : 'thanks.backSite');
+      if (token) back.href = `/c/${token}`;
 
       // Card payments: confirm with Stripe so the gift shows up in the admin panel even without a webhook.
       const sessionId = params.get('session_id');
@@ -73,12 +74,18 @@
       title.textContent = first ? t('thanks.titleName', { name: first }) : t('thanks.title');
       document.querySelector('[data-text]').textContent = method === 'pix' ? t('thanks.pixText') : t('thanks.text');
 
-      if (cfg.whatsapp) {
+      // The couple's number only comes to guests: ask for it with the code this browser remembers.
+      const showChat = () => {
+        const { whatsapp } = window.WEDDING;
+        if (!whatsapp) return;
+        if (method === 'pix') document.querySelector('[data-text]').append(` ${t('thanks.pixAsk')}`);
         const msg = [t('thanks.waMsg'), guest.name ? `— ${guest.name}` : null, guest.message ? `\n"${guest.message}"` : null].filter(Boolean).join('\n');
         const a = document.querySelector('[data-whatsapp]');
-        a.href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`;
+        a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`;
         a.hidden = false;
-      }
+      };
+      if (token && !window.WEDDING.whatsapp) document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(token)}`, onload: showChat }));
+      else showChat();
     })();
   </script>
 </body>
