@@ -90,10 +90,49 @@ window.Look = (() => {
     load(used);
   }
 
-  // The part of a photo that shows ({ x, y, z }, chosen in the admin): the visible window sits at x% and
-  // y% of what is left over, z times closer. The same place then shows in a tall or a wide frame.
+  // The part of a photo that has to show, chosen in the admin: a box ({ x, y, w, h }, in % of the photo).
+  // Whatever the shape of the frame, the photo comes as close as it can with the whole box in view; in a
+  // frame too narrow or too low for it, the middle or upper part of the box shows. Photos chosen before the box (and
+  // the backgrounds) have { x, y, z }: the visible window sits at x% and y% of what is left over, z times
+  // closer. `seen` turns the first into the second for a photo of pw × ph in a frame of fw × fh, whose
+  // last `covered` pixels are behind something.
   const at = (f) => f && `${f.x}% ${f.y}%`;
+  function seen(f, pw, ph, fw, fh, covered = 0) {
+    if (!f || f.w === undefined) return f;
+    const cover = Math.max(fw / pw, fh / ph);
+    const clear = fh - covered;
+    const [w, h] = [(f.w / 100) * pw, (f.h / 100) * ph];
+    const z = Math.min(3, Math.max(1, (Math.min(fw / w, clear / h) * 0.92) / cover)); // with some air around it
+    const scale = cover * z;
+    const place = (start, size, photo, window, view) => {
+      const from = start + (size - view) * (size > view ? 0.3 : 0.5); // too big for it: its upper part, where the faces are
+      const left = photo - window;
+      return left < 0.5 ? 50 : Math.min(100, Math.max(0, (from / left) * 100));
+    };
+    return { x: place((f.x / 100) * pw, w, pw, fw / scale, fw / scale), y: place((f.y / 100) * ph, h, ph, fh / scale, clear / scale), z };
+  }
+  // The box depends on the frame, so it is worked out again when the frame changes or the photo arrives.
+  const boxes = new WeakMap();
+  const fit = (img) => {
+    const { naturalWidth: pw, naturalHeight: ph, clientWidth: fw, clientHeight: fh } = img;
+    if (!boxes.has(img) || !pw || !fw || !fh) return;
+    const cut = getComputedStyle(img).getPropertyValue('--covered').trim();
+    put(img, seen(boxes.get(img), pw, ph, fw, fh, cut.endsWith('%') ? (parseFloat(cut) / 100) * fh : parseFloat(cut) || 0));
+  };
+  const sizes = window.ResizeObserver && new ResizeObserver((all) => all.forEach((e) => fit(e.target)));
+  const arrived = (e) => fit(e.currentTarget);
   function frame(img, f) {
+    if (f?.w === undefined) {
+      if (boxes.delete(img)) sizes?.unobserve(img);
+      put(img, f);
+      return;
+    }
+    const known = boxes.has(img);
+    boxes.set(img, f);
+    if (!known) { img.addEventListener('load', arrived); sizes?.observe(img); }
+    fit(img);
+  }
+  function put(img, f) {
     const { style } = img;
     const out = f ? 1 - 1 / f.z : 0;
     style.objectPosition = style.transformOrigin = at(f) || '';
@@ -223,5 +262,5 @@ window.Look = (() => {
     window.parent.postMessage('look-ready', location.origin);
   }
 
-  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, photos, frame, at, follow };
+  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, photos, frame, seen, at, follow };
 })();

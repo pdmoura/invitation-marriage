@@ -96,7 +96,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 7. **Recebidos** tab: every gift with name and message. A Pix the guest says they sent waits on top: check your bank app, then **Confirmar que chegou**. **Registrar presente** adds gifts given outside the site.
 8. **Site** tab, everything the guests see:
    - **Textos**: every text of the invitation and the site, in the three languages; *Texto original* puts one back.
-   - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos. **Ajustar** chooses the part that shows: drag the photo and bring it closer, seen in the same frames as on a phone and on a computer. The original file is kept whole; only `{ x, y, z }` is saved (`Look.frame` in `public/look.js`).
+   - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos. **Ajustar** crops it like a profile picture: a box over the whole photo, which the site keeps in view on every screen, with the phone, tablet and computer frames shown under it. The original file is kept whole; only the box, `{ x, y, w, h }` in % of the photo, is saved (`Look.seen` and `Look.frame` in `public/look.js`).
    - **Ordem**: move the parts of the site up or down, or switch one off.
    - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
    - **Cores e fundo**: background, colours and fonts (see above).

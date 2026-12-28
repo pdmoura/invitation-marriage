@@ -855,6 +855,9 @@ test('the part of a photo that shows is chosen for the site and for the gifts', 
   assert.deepEqual((await focus()).ceremony, { x: 12.3, y: 0, z: 1 });
   for (const bad of [{ x: -1, y: 0 }, { x: 0, y: 101 }, { x: 0, y: 0, z: 9 }, { x: 'a', y: 1 }, 'top', {}]) assert.equal((await frame('hero2', bad)).status, 400, JSON.stringify(bad));
   assert.equal((await frame('nope', { x: 1, y: 1 })).status, 400);
+  assert.equal((await frame('hero2', { x: 31.64, y: 59.7, w: 50.8, h: 37.5 })).status, 200); // the box that has to show
+  assert.deepEqual((await focus()).hero2, { x: 31.6, y: 59.7, w: 50.8, h: 37.5 });
+  for (const bad of [{ x: 60, y: 0, w: 50, h: 50 }, { x: 0, y: 0, w: 1, h: 50 }, { x: -2, y: 0, w: 50, h: 50 }, { x: 0, y: 0, w: 50 }]) assert.equal((await frame('hero2', bad)).status, 400, JSON.stringify(bad));
   await photo({ slot: 'hero2' }); // another photo starts from the middle
   assert.equal((await focus()).hero2, undefined);
   await call('/api/admin/site/photo/hero2', { method: 'DELETE', auth: true });
@@ -873,6 +876,22 @@ test('the part of a photo that shows is chosen for the site and for the gifts', 
   await patch({ image_data: PNG });
   assert.equal(await seen(), undefined);
   await call(`/api/admin/catalog/${gift.id}`, { method: 'DELETE', auth: true });
+});
+
+test('the box chosen on a photo is in view whatever the shape of the screen', () => {
+  const w = {};
+  new Function('window', 'document', readFileSync(new URL('../public/look.js', import.meta.url), 'utf8'))(w, {});
+  const [pw, ph] = [1200, 1600]; // a tall photo, with the couple at the bottom
+  const box = { x: 40, y: 62, w: 24, h: 22 };
+  for (const [fw, fh, covered] of [[296, 282, 28], [366, 371, 28], [740, 317, 28], [796, 614, 28], [702, 828, 0], [1262, 1008, 0], [1000, 400, 0], [200, 900, 0]]) {
+    const { x, y, z } = w.Look.seen(box, pw, ph, fw, fh, covered);
+    const scale = Math.max(fw / pw, fh / ph) * z;
+    const left = ((pw - fw / scale) * x) / 100, top = ((ph - fh / scale) * y) / 100;
+    const [l, t, r, b] = [(box.x * pw) / 100, (box.y * ph) / 100, ((box.x + box.w) * pw) / 100, ((box.y + box.h) * ph) / 100];
+    assert.ok(z >= 1 && z <= 3 && left <= l && top <= t && left + fw / scale >= r && top + (fh - covered) / scale >= b, `${fw}x${fh}`);
+  }
+  const old = { x: 50, y: 20, z: 2 };
+  assert.equal(w.Look.seen(old, pw, ph, 300, 300), old); // framed before the box existed
 });
 
 test('every colour of the site reaches the page', async () => {
