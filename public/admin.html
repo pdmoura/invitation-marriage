@@ -349,7 +349,7 @@
             </div>
 
             <div data-site-panel="photos" hidden>
-              <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar, ou em “Ajustar” para escolher a parte que aparece. Muda no site na hora.</p></div>
+              <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar, ou em “Ajustar” para recortar a parte que aparece. Muda no site na hora.</p></div>
               <div data-photos></div>
             </div>
 
@@ -755,9 +755,9 @@
     <form method="dialog">
       <header class="sheet__head"><h2 id="t-frame">Qual parte aparece?</h2></header>
       <div class="sheet__body">
-        <p class="hint">Arraste a foto até aparecer o que vocês querem.</p>
+        <p class="hint" data-frame-hint></p>
+        <div class="cut" data-cut hidden><img alt="" draggable="false" data-cut-photo><div class="cut__box" tabindex="0" role="group" data-cut-box><i data-corner="nw"></i><i data-corner="ne"></i><i data-corner="sw"></i><i data-corner="se"></i></div></div>
         <div class="frame__list" data-frames></div>
-        <label class="crop__move" data-frame-closer><span>Aproximar</span><input type="range" min="1" max="3" step="0.01" value="1" data-frame-zoom></label>
         <button class="btn btn--sm frame__reset" type="button" data-frame-reset><svg class="i" aria-hidden="true"><use href="#i-undo-2"/></svg>Voltar ao começo</button>
       </div>
       <footer class="sheet__foot"><button class="btn" type="button" data-frame-no>Cancelar</button><button class="btn btn--primary" type="button" data-frame-yes>Usar assim</button></footer>

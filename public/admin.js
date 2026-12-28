@@ -1475,12 +1475,13 @@
     updatePreview();
   }));
 
-  /* the part of a photo that shows: drag it (or use the arrows) and bring it closer, seen in the same
-     frames as on the site. Look.frame draws it here and there, so what they see is what guests get. */
+  /* the part of a photo that shows: a box over the whole photo, as when choosing a profile picture. The
+     site keeps the box in view on every screen (Look.seen), and the same frames are shown under it, so
+     what they see is what guests get. A background fills the screen: there the photo itself is dragged. */
   /* "mexico" is quoted: the icon build reads unquoted ones ending in "ico" */
-  const PHONE = 'No celular', COMPUTER = 'No computador';
+  const PHONE = 'Celular', TABLET = 'Tablet', COMPUTER = 'Computador';
   const FRAMES = { // [where, width / height, how big here, what covers its lower edge in %]
-    hero: [[PHONE, 1.09, 1, 8], [COMPUTER, 0.86, 0.72]],
+    hero: [[PHONE, 1.09, 1, 8], [TABLET, 1.75, 0.72, 7], [COMPUTER, 0.86, 1]],
     portrait: [['Na carta', 0.8, 1]],
     day: [[PHONE, 16 / 9, 1], [COMPUTER, 1.15, 0.72]],
     mexico: [['Na lista', 0.8, 1], ['Só contribuição', 4 / 3, 0.62]],
@@ -1496,12 +1497,13 @@
     const pic = new Image();
     pic.src = src;
     try { await pic.decode(); } catch { throw new Error('Não consegui abrir essa foto. Tente JPG ou PNG.'); }
+    if (kind !== 'back') return askBox({ src, pic, focus, start, kind });
     const d = $('[data-frame]');
-    const range = $('[data-frame-zoom]');
+    $('[data-cut]').hidden = true;
+    $('[data-frame-hint]').textContent = 'Arraste a foto até aparecer o que vocês querem.';
     const now = { ...(focus || start) };
-    const zooms = kind !== 'back'; // a background always fills the screen
     const imgs = [];
-    const paint = () => { imgs.forEach((img) => Look.frame(img, now)); range.value = now.z; };
+    const paint = () => imgs.forEach((img) => Look.frame(img, now));
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     // how many pixels of the photo are left over in this frame, across and down
     const spare = (box) => {
@@ -1514,23 +1516,14 @@
       if (h1 > 1) now.y = clamp(now.y - (dy / h1) * 100, 0, 100);
       paint();
     };
-    const zoomTo = (z) => { now.z = zooms ? clamp(z, 1, 3) : 1; paint(); };
     const frame = ([label, ratio, size, foot]) => {
       const img = h('img', { src, alt: '', draggable: false });
       imgs.push(img);
       const box = h('div', { className: 'frame__box', tabIndex: 0, role: 'group', 'aria-label': `${label}: arraste a foto ou use as setas do teclado`, style: `aspect-ratio:${ratio}` }, img, foot ? h('i', { style: `height:${foot}%`, 'aria-hidden': 'true' }) : null);
-      const down = new Map(); // fingers on the photo: one moves it, two bring it closer
-      const gap = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-      box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); down.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
-      box.addEventListener('pointermove', (e) => {
-        const was = down.get(e.pointerId);
-        if (!was) return;
-        const before = down.size === 2 && gap();
-        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (before) zoomTo(now.z * (gap() / before)); else if (down.size === 1) moveBy(box, e.clientX - was.x, e.clientY - was.y);
-      });
-      for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, (e) => down.delete(e.pointerId));
-      box.addEventListener('wheel', (e) => { if (!zooms) return; e.preventDefault(); zoomTo(now.z * (e.deltaY < 0 ? 1.06 : 0.94)); }, { passive: false });
+      let was = null;
+      box.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; box.setPointerCapture(e.pointerId); was = e; });
+      box.addEventListener('pointermove', (e) => { if (!was || !e.isPrimary) return; moveBy(box, e.clientX - was.clientX, e.clientY - was.clientY); was = e; });
+      for (const type of ['pointerup', 'pointercancel']) box.addEventListener(type, () => { was = null; });
       box.addEventListener('keydown', (e) => {
         const step = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
         if (step) { e.preventDefault(); moveBy(box, ...step); }
@@ -1541,16 +1534,113 @@
     const box = $('[data-frames]');
     box.style.maxWidth = `calc(46svh * ${list.reduce((sum, [, ratio, size]) => sum + ratio * size, 0)})`;
     box.replaceChildren(...list.map(frame));
-    $('[data-frame-closer]').hidden = !zooms;
-    range.oninput = () => zoomTo(Number(range.value));
     $('[data-frame-reset]').onclick = () => { Object.assign(now, start); paint(); };
     paint();
     d.showModal();
     return new Promise((resolve) => {
       let answer = null;
-      $('[data-frame-yes]').onclick = () => { answer = { x: Math.round(now.x * 10) / 10, y: Math.round(now.y * 10) / 10, z: Math.round(now.z * 100) / 100 }; d.close(); };
+      $('[data-frame-yes]').onclick = () => { answer = { x: Math.round(now.x * 10) / 10, y: Math.round(now.y * 10) / 10, z: 1 }; d.close(); };
       $('[data-frame-no]').onclick = () => d.close();
       d.onclose = () => { box.replaceChildren(); resolve(answer); };
+    });
+  }
+  // The box over the whole photo. It moves with a finger, the mouse or the arrows; the corners, two
+  // fingers, the wheel or + and − change its size.
+  function askBox({ src, pic, focus, start, kind }) {
+    const d = $('[data-frame]');
+    const area = $('[data-cut]');
+    const box = $('[data-cut-box]');
+    const list = FRAMES[kind];
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const { naturalWidth: pw, naturalHeight: ph } = pic;
+    // what shows today in the first frame, a little inside of it
+    const today = ({ x, y, z }) => {
+      const s = Math.max(list[0][1] / pw, 1 / ph) * z;
+      const [w, h1] = [(list[0][1] / s / pw) * 100, (1 / s / ph) * 100];
+      const inside = 0.92;
+      return { x: ((100 - w) * x) / 100 + (w * (1 - inside)) / 2, y: ((100 - h1) * y) / 100 + (h1 * (1 - inside)) / 2, w: w * inside, h: h1 * inside };
+    };
+    const first = today(start);
+    const now = { ...(!focus ? first : focus.w === undefined ? today(focus) : focus) };
+    const shots = list.map(([label, ratio, size, foot]) => {
+      const img = h('img', { src, alt: '', draggable: false });
+      const shot = h('div', { className: 'frame__box frame__box--see', style: `aspect-ratio:${ratio}${foot ? `;--covered:${foot}%` : ''}` }, img, foot ? h('i', { style: `height:${foot}%`, 'aria-hidden': 'true' }) : null);
+      return [img, h('figure', { style: `flex:${ratio * size} 1 0` }, shot, h('figcaption', { textContent: label }))];
+    });
+    const paint = () => {
+      Object.assign(box.style, { left: `${now.x}%`, top: `${now.y}%`, width: `${now.w}%`, height: `${now.h}%` });
+      shots.forEach(([img]) => Look.frame(img, { ...now }));
+    };
+    const LEAST = 12;
+    const moveBy = (dx, dy) => { now.x = clamp(now.x + dx, 0, 100 - now.w); now.y = clamp(now.y + dy, 0, 100 - now.h); paint(); };
+    const growBy = (k) => { // around its middle, with the same shape
+      const by = clamp(k, LEAST / Math.min(now.w, now.h), Math.min(100 / now.w, 100 / now.h));
+      const [w, h1] = [now.w * by, now.h * by];
+      now.x = clamp(now.x + (now.w - w) / 2, 0, 100 - w); now.y = clamp(now.y + (now.h - h1) / 2, 0, 100 - h1);
+      now.w = w; now.h = h1;
+      paint();
+    };
+    const pull = (corner, dx, dy) => {
+      const [right, low] = [now.x + now.w, now.y + now.h];
+      if (corner.includes('w')) { now.x = clamp(now.x + dx, 0, right - LEAST); now.w = right - now.x; } else now.w = clamp(now.w + dx, LEAST, 100 - now.x);
+      if (corner.includes('n')) { now.y = clamp(now.y + dy, 0, low - LEAST); now.h = low - now.y; } else now.h = clamp(now.h + dy, LEAST, 100 - now.y);
+      paint();
+    };
+    const down = new Map();
+    let corner = '';
+    const gap = () => { const [a, b] = [...down.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    area.onpointerdown = (e) => {
+      e.preventDefault();
+      box.focus({ preventScroll: true });
+      area.setPointerCapture(e.pointerId);
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (down.size > 1) { corner = ''; return; }
+      corner = e.target.dataset.corner || '';
+      if (corner || box.contains(e.target)) return;
+      const r = area.getBoundingClientRect(); // outside of it: it comes to the finger
+      moveBy(((e.clientX - r.left) / r.width) * 100 - now.x - now.w / 2, ((e.clientY - r.top) / r.height) * 100 - now.y - now.h / 2);
+    };
+    area.onpointermove = (e) => {
+      const was = down.get(e.pointerId);
+      if (!was) return;
+      const before = down.size === 2 && gap();
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (before) { growBy(gap() / before); return; }
+      if (down.size > 1) return;
+      const by = [((e.clientX - was.x) / area.clientWidth) * 100, ((e.clientY - was.y) / area.clientHeight) * 100];
+      if (corner) pull(corner, ...by); else moveBy(...by);
+    };
+    area.onpointerup = area.onpointercancel = (e) => down.delete(e.pointerId);
+    area.onwheel = (e) => { e.preventDefault(); growBy(e.deltaY < 0 ? 1.05 : 0.95); };
+    box.onkeydown = (e) => {
+      const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key];
+      const size = { '+': 1.05, '=': 1.05, '-': 0.95 }[e.key];
+      if (!step && !size) return;
+      e.preventDefault();
+      if (step) moveBy(...step); else growBy(size);
+    };
+    box.setAttribute('aria-label', 'Parte que aparece: use as setas para mover, + e − para mudar o tamanho');
+    $('[data-frame-hint]').textContent = 'Deixe os rostos, ou o mais importante, dentro da moldura: é o que aparece em qualquer tela. Puxe os cantos para mudar o tamanho.';
+    $('[data-cut-photo]').src = src;
+    area.hidden = false;
+    const frames = $('[data-frames]');
+    frames.style.maxWidth = `calc(19svh * ${list.reduce((sum, [, ratio, size]) => sum + ratio * size, 0)})`;
+    frames.replaceChildren(...shots.map(([, figure]) => figure));
+    $('[data-frame-reset]').onclick = () => { Object.assign(now, first); paint(); };
+    paint();
+    d.showModal();
+    paint();
+    box.focus({ preventScroll: true });
+    return new Promise((resolve) => {
+      let answer = null;
+      const tenth = (n) => Math.round(n * 10) / 10;
+      $('[data-frame-yes]').onclick = () => {
+        const [x, y] = [tenth(now.x), tenth(now.y)];
+        answer = { x, y, w: Math.min(tenth(now.w), tenth(100 - x)), h: Math.min(tenth(now.h), tenth(100 - y)) };
+        d.close();
+      };
+      $('[data-frame-no]').onclick = () => d.close();
+      d.onclose = () => { frames.replaceChildren(); area.hidden = true; $('[data-cut-photo]').removeAttribute('src'); down.clear(); resolve(answer); };
     });
   }
   // The same for a file that was just picked: null when they gave up on it.
@@ -1989,7 +2079,8 @@
   }
 
   // 1200×630, the size every app asks for, and light enough for WhatsApp to show it large.
-  function cropPhoto(bitmap, { x, y, z = 1 }) {
+  function cropPhoto(bitmap, focus) {
+    const { x, y, z = 1 } = Look.seen(focus, bitmap.width, bitmap.height, 1200, 630);
     const W = 1200, H = 630;
     const scale = Math.max(W / bitmap.width, H / bitmap.height) * z;
     const w = W / scale, hh = H / scale;
