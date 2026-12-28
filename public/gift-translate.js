@@ -26,16 +26,33 @@ globalThis.GiftTranslate = (() => {
     return LANGS.includes(found) ? found : guess;
   }
 
+  // A date the couple goes on. Alone, the word becomes a day of the calendar ("data"), a visit or a
+  // meeting; asked about as a romantic date it comes out right, and "romantic" is taken off again.
+  const DATE = { pt: /\bencontros?\b/i, en: /\bdates?\b/i, es: /\bcitas?\b/i };
+  const ROMANTIC = { pt: '$& romântico', en: 'romantic $&', es: '$& romántica' };
+  const OTHER_DATE = /rom[aáâ]ntic|famil|amig|friend|\b(save the|wedding|due|delivery|birth) dates?\b|\bdates? of\b|\bto date\b/i;
+
   async function translate(text, from, to, opts) {
+    if (DATE[from].test(text) && !OTHER_DATE.test(text)) {
+      const plural = /s$/i.test(DATE[from].exec(text)[0]) && from !== 'en' ? 's' : '';
+      const out = await translateAs(text.replace(DATE[from], ROMANTIC[from] + plural), text, from, to, opts);
+      const plain = out.replace(/\s*\brom[aáâ]ntic[ao]?s?\b/i, '').trim();
+      if (plain !== out && DATE[to].test(plain)) return /^\p{Lu}/u.test(text) ? plain[0].toUpperCase() + plain.slice(1) : plain;
+    }
+    return translateAs(text, text, from, to, opts);
+  }
+
+  // `text` is what is asked; `written` is what the couple wrote, whose capital and full stop it keeps.
+  async function translateAs(text, written, from, to, opts) {
     const data = await ask(text, REGION[from], REGION[to], opts);
     // The machine's own version first: the others come from old translations people sent in.
     const machine = data.matches?.find((m) => m['created-by'] === 'MT!')?.translation;
     let out = decode(String(machine || data.responseData?.translatedText || '')).replace(/\s+/g, ' ').trim();
     if (Number(data.responseStatus) !== 200 || !out || /^MYMEMORY WARNING/i.test(out)) throw new Error('no translation');
-    if (/^\p{Lu}/u.test(text)) out = out[0].toUpperCase() + out.slice(1);
-    const end = /[.!?…]$/.exec(text)?.[0];
+    if (/^\p{Lu}/u.test(written)) out = out[0].toUpperCase() + out.slice(1);
+    const end = /[.!?…]$/.exec(written)?.[0];
     if (end && !/[.!?…]$/.test(out)) out += end;
-    else if (!end && !/\.$/.test(text)) out = out.replace(/([^.])\.$/, '$1');
+    else if (!end) out = out.replace(/([^.])\.$/, '$1');
     return out;
   }
 

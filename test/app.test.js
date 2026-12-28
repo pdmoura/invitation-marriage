@@ -464,6 +464,27 @@ test('the panel finds the language of a gift and fills in the other two', async 
   assert.equal(again.title.es, 'Molcajete nuevo');
 });
 
+test('a date the couple goes on is not a day of the calendar', async () => {
+  await import('../public/gift-translate.js');
+  const answers = {
+    'Pizza romantic Date': ['Encontro romântico com pizza', 'Cita romántica con pizza'],
+    'Dos citas románticas': ['Dois encontros românticos', 'Two romantic dates'],
+    'Save the date cards': ['Cartões "reserve a data"', 'Tarjetas'],
+    'Romantic date': ['Encontro romântico', 'Cita romántica'],
+  };
+  const fetch = async (url) => {
+    const q = new URL(url).searchParams;
+    const [, to] = q.get('langpair').split('|');
+    const translatedText = answers[q.get('q')][to === 'pt-BR' ? 0 : 1];
+    return { json: async () => ({ responseStatus: 200, responseData: { translatedText } }) };
+  };
+  const title = async (text, lang) => (await globalThis.GiftTranslate.complete({ title: text, lang }, { fetch })).title;
+  assert.deepEqual(await title('Pizza Date', 'en'), { en: 'Pizza Date', pt: 'Encontro com pizza', es: 'Cita con pizza' });
+  assert.deepEqual(await title('Dos citas', 'es'), { es: 'Dos citas', pt: 'Dois encontros', en: 'Two dates' });
+  assert.equal((await title('Save the date cards', 'en')).pt, 'Cartões "reserve a data"');
+  assert.equal((await title('Romantic date', 'en')).es, 'Cita romántica'); // written that way: it stays
+});
+
 test('one family can get its own price for a gift', async () => {
   const fam = (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Padrinhos', seats: 2 } })).data;
   const other = (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Vizinhos', seats: 2 } })).data;

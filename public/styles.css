@@ -364,16 +364,17 @@ textarea { resize: vertical; }
 .pix__qr svg { width: 100%; height: auto; }
 .pix__hint { font-size: var(--step-body); max-width: 34ch; }
 .pix__copy { display: flex; gap: 8px; width: 100%; }
-.pix__copy input { font-size: .875rem; }
+.pix__copy input { font-size: .875rem; min-width: 0; }
+.pix__copy .btn { min-width: 7em; }
 .pix__receiver { font-size: var(--step-small); color: var(--muted); }
 
 .toast {
-  position: fixed; z-index: 60; left: 50%; top: 16px; transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
+  position: fixed; z-index: 60; inset: 16px 0 auto; margin: 0 auto; width: fit-content; border: 0; text-align: center; transform: translateY(-12px); opacity: 0; pointer-events: none;
   background: var(--ink); color: var(--paper); padding: 12px 18px; font-size: var(--step-small); transition: transform .35s var(--ease), opacity .35s var(--ease);
   max-width: calc(100% - 32px);
 }
 .toast:empty, .toast:not(.show) { visibility: hidden; }
-.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+.toast.show { transform: none; opacity: 1; visibility: visible; }
 
 /* ---------- /presentes: the gift list on its own ---------- */
 .giftpage__cta { display: none; }

@@ -45,7 +45,7 @@ window.I18N = {
     'donate.unavailable': 'Pagamentos ainda não estão ativos. Volte em breve!',
     'donate.loading': 'Um instante…', 'donate.amountError': 'Escreva o valor do presente.', 'donate.amountMax': 'O valor máximo é {max}.', 'donate.cardMin': 'No cartão, o mínimo é {min}.', 'donate.cardMinPix': 'No cartão, o mínimo é {min}. Por Pix, pode ser qualquer valor.',
     'pix.title': 'Pague com Pix', 'pix.hint': 'Abra o app do seu banco, escolha Pix → Ler QR code, ou copie o código abaixo.',
-    'pix.copy': 'Copiar', 'pix.copied': 'Código copiado! Agora é só colar no app do banco.', 'pix.done': 'Já fiz o Pix', 'pix.back': 'Voltar',
+    'pix.copy': 'Copiar', 'pix.copiedShort': 'Copiado', 'pix.copied': 'Código copiado! Agora é só colar no app do banco.', 'pix.done': 'Já fiz o Pix', 'pix.back': 'Voltar',
 
     'rsvp.aside': 'Um toque basta. Reservamos {seats} para vocês. Responda até {deadline}.',
     'rsvp.reserved': 'Reservamos {seats} para vocês.',
@@ -127,7 +127,7 @@ window.I18N = {
     'donate.unavailable': 'Payments are not active yet. Please come back soon!',
     'donate.loading': 'One moment…', 'donate.amountError': 'Enter the gift amount.', 'donate.amountMax': 'The maximum is {max}.', 'donate.cardMin': 'The minimum by card is {min}.', 'donate.cardMinPix': 'The minimum by card is {min}. With Pix, any amount works.',
     'pix.title': 'Pay with Pix', 'pix.hint': 'Open your bank app, choose Pix → Scan QR code, or copy the code below.',
-    'pix.copy': 'Copy', 'pix.copied': 'Code copied! Paste it in your bank app.', 'pix.done': "I've sent the Pix", 'pix.back': 'Back',
+    'pix.copy': 'Copy', 'pix.copiedShort': 'Copied', 'pix.copied': 'Code copied! Paste it in your bank app.', 'pix.done': "I've sent the Pix", 'pix.back': 'Back',
 
     'rsvp.aside': 'One tap is all it takes. We saved {seats} for you. Please reply by {deadline}.',
     'rsvp.reserved': 'We saved {seats} for you.',
@@ -209,7 +209,7 @@ window.I18N = {
     'donate.unavailable': 'Los pagos aún no están activos. ¡Vuelve pronto!',
     'donate.loading': 'Un momento…', 'donate.amountError': 'Escribe el valor del regalo.', 'donate.amountMax': 'El valor máximo es {max}.', 'donate.cardMin': 'Con tarjeta, el mínimo es {min}.', 'donate.cardMinPix': 'Con tarjeta, el mínimo es {min}. Con Pix puede ser cualquier valor.',
     'pix.title': 'Paga con Pix', 'pix.hint': 'Abre la app de tu banco, elige Pix → Leer código QR, o copia el código de abajo.',
-    'pix.copy': 'Copiar', 'pix.copied': '¡Código copiado! Pégalo en la app del banco.', 'pix.done': 'Ya hice el Pix', 'pix.back': 'Volver',
+    'pix.copy': 'Copiar', 'pix.copiedShort': 'Copiado', 'pix.copied': '¡Código copiado! Pégalo en la app del banco.', 'pix.done': 'Ya hice el Pix', 'pix.back': 'Volver',
 
     'rsvp.aside': 'Basta un toque. Reservamos {seats} para ustedes. Responde antes del {deadline}.',
     'rsvp.reserved': 'Reservamos {seats} para ustedes.',
