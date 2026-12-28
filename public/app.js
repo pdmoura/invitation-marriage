@@ -263,10 +263,20 @@
   let toastTimer;
   function toast(text) {
     const el = $('[data-toast]');
-    el.textContent = text;
-    el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    // A popover inside the open gift window: the only place that shows above it.
+    if (el.showPopover) {
+      if (el.matches(':popover-open')) el.hidePopover();
+      (dlg.open ? dlg : document.body).append(el);
+      el.showPopover();
+    }
+    el.textContent = text;
+    void el.offsetWidth; // so it slides in
+    el.classList.add('show');
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+      toastTimer = setTimeout(() => { if (el.showPopover && el.matches(':popover-open')) el.hidePopover(); }, 400);
+    }, 3200);
   }
 
   /* ---------------- personalized invite + one-tap RSVP ---------------- */
@@ -666,10 +676,15 @@
     }
   });
   $('[data-pix-back]').addEventListener('click', () => { pixView.hidden = true; form.hidden = false; });
-  $('[data-copy-pix]').addEventListener('click', async () => {
+  let copiedTimer;
+  $('[data-copy-pix]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
     const input = $('[data-pix-payload]');
     try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
     toast(t('pix.copied'));
+    btn.textContent = t('pix.copiedShort'); // also right under the finger
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => { btn.textContent = t('pix.copy'); }, 3200);
   });
   $('[data-pix-done]').addEventListener('click', async (e) => {
     if (invite?.preview) { closeDonate(); return; } // the couple trying it out: nothing to record
