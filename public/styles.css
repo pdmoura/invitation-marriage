@@ -340,7 +340,7 @@ textarea { resize: vertical; }
 .sheet.closing { animation: sheetOut .28s var(--ease) both; }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(24px); } }
 @keyframes sheetOut { to { opacity: 0; transform: translateY(18px); } }
-.sheet__panel { position: relative; background: var(--paper); padding: 28px; max-height: calc(100svh - 24px); overflow-y: auto; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .45); /* taste-skill-ignore: dialog floats above the page */ }
+.sheet__panel { position: relative; background: var(--paper); padding: 28px; max-height: calc(100svh - 24px); overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .45); /* taste-skill-ignore: dialog floats above the page */ }
 .sheet__panel::before { content: ''; display: block; height: 10px; margin: -28px -28px 22px; background: var(--ribbon) repeat-x left top / 28px 100%; }
 .sheet__close { position: absolute; top: 22px; right: 16px; width: 44px; height: 44px; border: 0; background: var(--paper-2); cursor: pointer; display: grid; place-items: center; }
 .sheet__close svg { width: 20px; height: 20px; stroke-width: 1.8; }
@@ -356,6 +356,7 @@ textarea { resize: vertical; }
 .sheet__total strong { font: 400 var(--step-head)/1 var(--display); font-variant-numeric: tabular-nums; }
 .sheet__pay { display: grid; gap: 10px; }
 .sheet__note { font-size: var(--step-small); text-align: center; color: var(--muted); margin-top: -4px; }
+.sheet__note:empty, .sheet .form-error:empty { display: none; }
 .sheet__pix { text-align: center; justify-items: center; }
 
 .sheet__total-big { font: 400 var(--step-head)/1 var(--display); margin-top: -8px; }

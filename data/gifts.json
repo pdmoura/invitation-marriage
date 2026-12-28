@@ -1,9 +1,5 @@
 {
   "currency": "BRL",
-  "customAmount": {
-    "min": 10,
-    "max": 50000
-  },
   "items": [
     {
       "id": "passagens",
