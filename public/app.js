@@ -536,7 +536,12 @@
   const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500], MXN: [300, 500, 1000, 2000, 3000] };
 
   const abroad = () => Boolean(catalog) && catalog.currency !== 'BRL';
-  const donateTotal = () => (donate.item ? donate.item.price * donate.qty : Math.round(Number(amountInput.value || 0) * 100) / 100);
+  // What the guest typed, in any of the usual ways: 50, 25,50, 25.50, 1.000 or 1,000.50.
+  const typedAmount = () => {
+    const [, whole, decimals = ''] = amountInput.value.replace(/[^\d.,]/g, '').match(/^(.*?)(?:[.,](\d{0,2}))?$/);
+    return Number(`${whole.replace(/\D/g, '') || 0}.${decimals || 0}`);
+  };
+  const donateTotal = () => (donate.item ? donate.item.price * donate.qty : typedAmount());
   function refreshTotal() {
     $('[data-donate-qty]').textContent = donate.qty;
     $('[data-donate-total]').textContent = money(donateTotal());
@@ -574,7 +579,6 @@
     $('[data-donate-qty-row]').hidden = !item?.repeatable;
     $('[data-donate-amount-row]').hidden = Boolean(item);
     amountInput.value = '';
-    amountInput.min = catalog.customAmount.min;
     amountInput.setAttribute('aria-label', t('donate.other'));
     $('[data-donate-symbol]').textContent = { USD: 'US$', MXN: 'MXN $' }[catalog.currency] || 'R$';
     // Abroad the card is the way to pay, so it comes first.
@@ -585,9 +589,10 @@
     pay(second).classList.replace('btn--accent', 'btn--ghost');
     if (!item) renderAmounts();
     $$('[data-pay]', form).forEach((b) => { b.hidden = !payments[b.dataset.pay]; b.disabled = false; });
-    $('[data-donate-note]').textContent = payments.pix || payments.card ? (payments.pix ? t('donate.pixNote') : '') : t('donate.unavailable');
+    $('[data-donate-note]').textContent = payments.pix || payments.card ? '' : t('donate.unavailable');
     refreshTotal();
     dlg.showModal();
+    $('.sheet__panel', dlg).scrollTop = 0; // not where the last gift was left
     lockScroll(true);
   }
   function closeDonate() {
@@ -604,7 +609,7 @@
     refreshTotal();
   }));
   amountInput.addEventListener('input', () => {
-    $$('.amount', dlg).forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.value) === Number(amountInput.value))));
+    $$('.amount', dlg).forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.value) === typedAmount())));
     refreshTotal();
   });
   $('[data-simple-give]').addEventListener('click', () => openDonate(null, true));
@@ -617,7 +622,7 @@
   }
   const payload = () => ({
     items: donate.item ? [{ id: donate.item.id, qty: donate.qty }] : [],
-    customAmount: donate.item ? undefined : Number(amountInput.value),
+    customAmount: donate.item ? undefined : typedAmount(),
     name: form.name.value, message: form.message.value, invite: giftToken || undefined, lang, currency: catalog.currency,
   });
 
@@ -626,10 +631,12 @@
     const method = e.submitter?.dataset.pay || 'pix';
     errorEl.textContent = '';
     if (!donate.item) {
-      const v = Number(amountInput.value);
-      const { min, max } = catalog.customAmount;
-      if (!(v >= min && v <= max)) { errorEl.textContent = t('donate.amountError', { min: money(min), max: money(max) }); amountInput.focus(); return; }
+      const v = typedAmount();
+      const { max } = catalog.customAmount;
+      if (!(v > 0 && v <= max)) { errorEl.textContent = t(v > 0 ? 'donate.amountMax' : 'donate.amountError', { max: money(max) }); amountInput.focus({ preventScroll: true }); errorEl.scrollIntoView({ block: 'nearest' }); return; }
     }
+    // Any amount goes by Pix; Stripe refuses card payments under this one.
+    if (method === 'card' && donateTotal() < catalog.cardMin) { errorEl.textContent = t(payments.pix ? 'donate.cardMinPix' : 'donate.cardMin', { min: money(catalog.cardMin) }); errorEl.scrollIntoView({ block: 'nearest' }); return; }
     if (!form.name.value.trim()) { form.name.focus(); form.name.reportValidity(); return; }
     try { sessionStorage.setItem('wedding-guest', JSON.stringify({ name: form.name.value, message: form.message.value })); } catch { /* ignore */ }
     const btn = e.submitter;

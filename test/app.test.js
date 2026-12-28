@@ -528,6 +528,19 @@ test('each language has its currency, and what is charged is what was shown', as
   for (const i of [garcia, ana]) await call(`/api/admin/invites/${i.id}`, { method: 'DELETE', auth: true });
 });
 
+test('guests give any amount: Pix has no minimum, the card only Stripe\'s', async () => {
+  const pix = (body) => call('/api/pix', { method: 'POST', body });
+  for (const amount of [0.01, 1, 5.5, 200000]) assert.equal((await pix({ customAmount: amount })).data.total, amount);
+  assert.equal((await pix({ customAmount: 0.01, currency: 'MXN' })).data.total, 0.01); // less than a centavo in reais
+  for (const amount of [0, -5, 'abc', 1000000]) assert.equal((await pix({ customAmount: amount })).status, 400, String(amount));
+  const card = (customAmount, currency) => call('/api/checkout', { method: 'POST', body: { customAmount, currency, name: 'A' } });
+  for (const [amount, currency] of [[0.5, 'BRL'], [0.5, 'USD'], [10, 'MXN']]) {
+    assert.equal((await card(amount - 0.01, currency)).status, 400, currency);
+    assert.equal((await card(amount, currency)).status, 200, currency);
+    assert.equal(checkoutParams.line_items[0].price_data.unit_amount, amount * 100);
+  }
+});
+
 test('an invite in dollars sees and pays dollars, with its own prices or the couple\'s rate', async () => {
   const add = async (body) => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { seats: 2, ...body } })).data;
   const john = await add({ name: 'John & Mary', lang: 'en' });
@@ -545,7 +558,7 @@ test('an invite in dollars sees and pays dollars, with its own prices or the cou
   let list = await listFor(john.token);
   assert.equal(list.currency, 'USD');
   assert.equal(price(list, 'passagens'), 91); // 500 / 5.50
-  assert.deepEqual(list.customAmount, { min: 2, max: 9091 });
+  assert.deepEqual([list.customAmount, list.cardMin], [{ min: 0.01, max: 999999.99 }, 0.5]);
   assert.equal((await listFor(null)).currency, 'BRL');
   assert.equal(price(await listFor(ana.token), 'passagens'), 500);
 
