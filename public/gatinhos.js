@@ -112,7 +112,8 @@ window.Gatinhos = (() => {
   precision highp float;
   uniform sampler2D ta, tb, tc; uniform float mixed, blink; uniform vec2 eyes[4]; uniform vec2 radius;
   in vec2 ua; in vec2 ub; in vec2 uc; in vec2 pos; out vec4 color;
-  vec4 pick(sampler2D t, vec2 u) { return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : texture(t, u, -.6); }
+  // Read first, then cut: read only inside the drawing, iPhones pick a wrong size of it along its edge and a thin square shows.
+  vec4 pick(sampler2D t, vec2 u) { vec4 c = texture(t, u, -.6); vec2 inside = step(vec2(0.), u) * step(u, vec2(1.)); return c * inside.x * inside.y; }
   void main() {
     color = mix(pick(ta, ua), pick(tb, ub), mixed);
     if (blink > 0.) {
@@ -188,6 +189,7 @@ window.Gatinhos = (() => {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, images[i]);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); // the smaller sizes, never needed here, have colour up to the edge
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       ready[i] = true;
