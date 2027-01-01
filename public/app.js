@@ -49,6 +49,7 @@
   const pick = (obj) => (obj && typeof obj === 'object' ? obj[lang] || obj.pt : obj);
 
   function applyLanguage() {
+    prepareLooks();
     root.lang = locale();
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
@@ -56,7 +57,7 @@
     $$('[data-long-date-weekday]').forEach((el) => { el.textContent = fmtDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); });
     $$('[data-short-date]').forEach((el) => { el.textContent = shortDate(); });
     $('[data-day-title]').textContent = t('day.title', { day: dayLabel() });
-    $('[data-dresscode]').textContent = pick(cfg.dressCode);
+    $$('[data-dresscode]').forEach((el) => { el.textContent = pick(cfg.dressCode); });
     $('[data-rsvp-deadline-line]').textContent = t('letter.deadline', { deadline: deadlineLabel() });
     // No time for the party: it follows the ceremony. Same venue: say so instead of repeating it.
     const samePlace = cfg.party.place === cfg.ceremony.place && cfg.party.address === cfg.ceremony.address;
@@ -249,6 +250,93 @@
     const y = deckSection.offsetTop + (span * (i * (REST + MOVE) + REST / 2)) / deckLength;
     if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' });
   }));
+
+  /* ---------------- what to wear: the dress card opens the couple's ideas ---------------- */
+  const looks = $('[data-looks]');
+  const looksCard = $('[data-looks-card]');
+  const looksGrid = $('[data-looks-grid]');
+  const looksOne = $('[data-looks-one]');
+  const looksStrip = $('[data-looks-strip]');
+  const outfits = () => SITE.outfits || [];
+  const smallLook = (src) => src.replace(/^(\/img\/traje\/\d+)\.webp$/, '$1-p.webp'); // ours have a small version
+  let lookAt = 0;
+  function prepareLooks() { // the card only opens when there is something to see
+    looksCard.classList.toggle('has-looks', outfits().length > 0);
+    $('[data-looks-open]').hidden = !outfits().length;
+  }
+  function renderLooks() {
+    const label = (i) => t('looks.photo', { n: i + 1, total: outfits().length });
+    const photo = (src, alt, loading) => Object.assign(new Image(), { loading, decoding: 'async', alt, src });
+    looksGrid.replaceChildren(...outfits().map((src, i) => {
+      const li = document.createElement('li');
+      const b = Object.assign(document.createElement('button'), { type: 'button' });
+      b.append(photo(smallLook(src), label(i), 'eager'));
+      b.addEventListener('click', () => showLook(i));
+      li.append(b);
+      return li;
+    }));
+    looksStrip.replaceChildren(...outfits().map((src, i) => {
+      const f = document.createElement('figure');
+      f.append(photo(src, label(i), 'lazy'));
+      return f;
+    }));
+  }
+  function countLooks(i) {
+    lookAt = i;
+    $('[data-looks-count]').textContent = `${i + 1} / ${outfits().length}`;
+    $$('[data-looks-step]').forEach((b) => { b.disabled = i + Number(b.dataset.looksStep) < 0 || i + Number(b.dataset.looksStep) >= outfits().length; });
+  }
+  function showLook(i, smooth = false) {
+    looksGrid.hidden = true;
+    looksOne.hidden = false;
+    looks.classList.add('is-one');
+    looksStrip.scrollTo({ left: i * looksStrip.clientWidth, behavior: smooth && !reduceMotion ? 'smooth' : 'instant' });
+    countLooks(i);
+    if (!smooth) looksStrip.focus({ preventScroll: true });
+  }
+  function allLooks() {
+    const from = looks.classList.contains('is-one') ? lookAt : -1;
+    looksGrid.hidden = false;
+    looksOne.hidden = true;
+    looks.classList.remove('is-one');
+    if (from >= 0) $$('button', looksGrid)[from]?.focus(); // back where they were
+  }
+  function openLooks() {
+    renderLooks();
+    looks.classList.remove('is-one');
+    allLooks();
+    looks.showModal();
+    $('.sheet__panel', looks).scrollTop = 0;
+    lockScroll(true);
+  }
+  function closeLooks() {
+    if (!looks.open) return;
+    looks.classList.add('closing');
+    setTimeout(() => { looks.classList.remove('closing'); looks.close(); }, reduceMotion ? 0 : 260);
+  }
+  // The whole card opens them, once it's the open one (folded, a click unfolds it: see above).
+  looksCard.addEventListener('click', (e) => {
+    if (!outfits().length || looksCard.classList.contains('is-spine') || e.target.closest('a,button') || String(getSelection())) return;
+    openLooks();
+  });
+  $('[data-looks-open]').addEventListener('click', openLooks);
+  $('[data-looks-close]').addEventListener('click', closeLooks);
+  $('[data-looks-all]').addEventListener('click', allLooks);
+  $$('[data-looks-step]').forEach((b) => b.addEventListener('click', () => showLook(Math.min(outfits().length - 1, Math.max(0, lookAt + Number(b.dataset.looksStep))), true)));
+  looksStrip.addEventListener('scroll', () => { // swiped with a finger
+    if (looksStrip.clientWidth && !looksOne.hidden) { const i = Math.round(looksStrip.scrollLeft / looksStrip.clientWidth); if (i !== lookAt) countLooks(i); }
+  }, { passive: true });
+  addEventListener('resize', () => { if (looks.open && !looksOne.hidden) showLook(lookAt); });
+  looks.addEventListener('keydown', (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by || looksOne.hidden) return;
+    e.preventDefault();
+    const i = lookAt + by;
+    if (i >= 0 && i < outfits().length) showLook(i, true);
+  });
+  looks.addEventListener('close', () => lockScroll(false));
+  looks.addEventListener('cancel', (e) => { e.preventDefault(); if (looksOne.hidden) closeLooks(); else allLooks(); });
+  looks.addEventListener('click', (e) => { if (e.target === looks) closeLooks(); });
 
   let ticking = false;
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
@@ -712,5 +800,6 @@
     observeReveals();
     startLenis();
     onScroll();
+    dispatchEvent(new Event('site-ready')); // the opening waits for it (conceitos/base.js)
   })();
 })();

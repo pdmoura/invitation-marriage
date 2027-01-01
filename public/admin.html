@@ -351,6 +351,12 @@
             <div data-site-panel="photos" hidden>
               <div class="studio__intro"><h2>Fotos</h2><p>Toque numa foto para trocar, ou em “Ajustar” para recortar a parte que aparece. Muda no site na hora.</p></div>
               <div data-photos></div>
+              <div class="looks-edit">
+                <h3 class="shots-title">Ideias de looks</h3>
+                <p class="looks-edit__text">Aparecem quando o convidado toca no card do traje. Use as setas para mudar a ordem.</p>
+                <ul class="shots" data-outfits></ul>
+                <button class="undo looks-edit__reset" type="button" data-outfits-reset hidden><svg class="i" aria-hidden="true"><use href="#i-undo-2"/></svg>Voltar às fotos originais</button>
+              </div>
             </div>
 
             <div data-site-panel="look" hidden>
@@ -395,8 +401,19 @@
             </div>
 
             <div data-site-panel="music" hidden>
-              <div class="studio__intro"><h2>Música de fundo</h2><p>Começa quando o convidado toca para abrir o convite e continua no site.</p></div>
-              <div data-music></div>
+              <div class="studio__intro"><h2>Música de fundo</h2><p>Toca no convite e no site, sem parar na passagem. Muitos celulares só deixam o som começar no primeiro toque, que é o de abrir o convite.</p></div>
+              <div class="songs" data-music></div>
+              <div class="card play" data-play hidden>
+                <h3>Como tocam</h3>
+                <label class="field"><span>Começa com</span><select data-play-start></select></label>
+                <fieldset class="choice"><legend>Depois dela</legend><div>
+                  <label><input type="radio" name="play-then" value="next"><span>Tocar as outras</span></label>
+                  <label><input type="radio" name="play-then" value="loop"><span>Repetir a mesma</span></label>
+                </div></fieldset>
+                <p class="hint" data-play-hint></p>
+                <p class="hint">Vale para o site e para todos os convites. Para um convite tocar diferente, abra o convite em <a href="#convidados">Convidados</a>.</p>
+                <p class="hint" data-play-own></p>
+              </div>
             </div>
 
             <form data-site-panel="info" data-info-form hidden>
@@ -584,6 +601,13 @@
         </details>
         <a class="link" data-edit-gifts target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver a lista como este convidado</a>
         <label class="field"><span>Abertura do convite</span><select name="opening" data-opening-select></select></label>
+        <div data-invite-music hidden>
+          <label class="field"><span>Música do convite</span><select name="music_start"></select></label>
+          <fieldset class="choice invite-then" data-invite-then hidden><legend>Depois dela</legend><div>
+            <label><input type="radio" name="music_then" value="next"><span>Tocar as outras</span></label>
+            <label><input type="radio" name="music_then" value="loop"><span>Repetir a mesma</span></label>
+          </div></fieldset>
+        </div>
         <details class="fold" data-own-letter>
           <summary><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg><span>Carta para este convidado</span><small data-letter-state></small><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="fold__body">

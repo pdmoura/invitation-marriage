@@ -14,21 +14,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="/img/site/hero.jpg">
   <link rel="stylesheet" href="/styles.css">
-  <script>
-    // Coming from the invitation, its letter turns into this page's card ("from the letter" in styles.css).
-    addEventListener('pagereveal', (e) => {
-      let from = null;
-      try { from = sessionStorage.getItem('from-letter'); sessionStorage.removeItem('from-letter'); } catch { /* private mode */ }
-      const vt = e.viewTransition;
-      if (!vt) return;
-      vt.ready.catch(() => {});
-      if (!from) { vt.skipTransition(); return; }
-      const page = document.documentElement.classList;
-      page.add('from-letter', 'is-arriving');
-      vt.finished.finally(() => page.remove('is-arriving'));
-    });
-    addEventListener('pageswap', (e) => e.viewTransition?.skipTransition());
-  </script>
   <script src="/config.js"></script>
   <script src="/conceitos/colors.js"></script>
   <script src="/look.js"></script>
@@ -138,12 +123,15 @@
           </div>
             <figure class="deck__photo"><img data-photo="reception" src="/img/site/reception.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
-          <article class="deck__card deck__card--slate">
+          <article class="deck__card deck__card--slate" data-looks-card>
             <div class="deck__info">
             <p class="deck__time" data-i18n="day.dressShort">Traje</p>
             <h3 data-i18n="day.dress">Esporte fino</h3>
             <p class="deck__text" data-dresscode></p>
-            <button class="deck__link" type="button" data-add-calendar><span data-i18n="calendar.save">Salvar na agenda</span></button>
+            <div class="deck__links">
+              <button class="deck__link" type="button" data-looks-open hidden><span data-i18n="looks.open">Ver ideias de looks</span></button>
+              <button class="deck__link" type="button" data-add-calendar><span data-i18n="calendar.save">Salvar na agenda</span></button>
+            </div>
           </div>
             <figure class="deck__photo"><img data-photo="dress" src="/img/site/toast.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
@@ -265,6 +253,27 @@
   </footer>
 
   <!-- DONATE (one step, no cart) -->
+  <!-- WHAT TO WEAR: the couple's ideas, all together and then one by one -->
+  <dialog class="sheet looks" data-looks aria-labelledby="looks-title">
+    <div class="sheet__panel" data-lenis-prevent>
+      <button class="sheet__close" type="button" data-looks-close data-i18n-label="looks.close" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="looks__head">
+        <h2 id="looks-title" data-i18n="looks.title">Ideias de looks</h2>
+        <p data-dresscode></p>
+      </div>
+      <ul class="looks__grid" data-looks-grid></ul>
+      <div class="looks__one" data-looks-one hidden>
+        <div class="looks__strip" data-looks-strip tabindex="-1"></div>
+        <div class="looks__nav">
+          <button class="looks__all" type="button" data-looks-all data-i18n="looks.back">Ver todas</button>
+          <span data-looks-count aria-live="polite"></span>
+          <button class="looks__step" type="button" data-looks-step="-1" data-i18n-label="looks.prev" aria-label="Foto anterior"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button class="looks__step" type="button" data-looks-step="1" data-i18n-label="looks.next" aria-label="Próxima foto"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="sheet" data-donate aria-labelledby="donate-title">
     <div class="sheet__panel" data-lenis-prevent>
       <button class="sheet__close" type="button" data-donate-close aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>

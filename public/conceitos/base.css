@@ -235,7 +235,6 @@ a { color: inherit; }
 .is-done .after { opacity: 1; transform: none; pointer-events: auto; }
 
 /* On the way to the site, the letter becomes the card at its top (styles.css has the other half). */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 .is-leaving [data-vt='letter'] { view-transition-name: letter; }
 .is-leaving [data-vt='couple'] { view-transition-name: couple; }
 

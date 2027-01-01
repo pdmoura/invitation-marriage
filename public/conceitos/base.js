@@ -16,6 +16,7 @@
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const ours = $$('style, link[rel="stylesheet"]', document.head); // the opening's own styles: out when the site comes in
   // ?slow=4 plays every step four times slower (for reviewing the motion frame by frame).
   const slow = Math.max(1, Number(params.get('slow')) || 1);
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms * slow));
@@ -122,41 +123,94 @@
   let leaving = false;
   let push = null;
 
-  // The site's page and its first photo are fetched while the guest reads, so there is no wait.
-  function warmUp() {
-    const href = $('[data-site]').href;
-    if (HTMLScriptElement.supports?.('speculationrules')) {
-      document.head.append(Object.assign(document.createElement('script'), { type: 'speculationrules', textContent: JSON.stringify({ prefetch: [{ source: 'list', urls: [href] }] }) }));
+  // The site takes the place of the opening in this same page: nothing loads again and the song goes
+  // on. Its page, styles, scripts and first photo are fetched while the guest reads.
+  const listening = new AbortController(); // what the opening listens to, until it leaves
+  const on = (target, type, fn) => target.addEventListener(type, fn, { signal: listening.signal });
+  const arrives = (el) => new Promise((ok, no) => { el.onload = ok; el.onerror = no; });
+  let site = null;
+  const prepare = () => (site ??= (async () => {
+    const res = await fetch($('[data-site]').href, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('site');
+    const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+    // The couple's photos from the start, not the example ones first.
+    $$('[data-photo]', page).forEach((img) => { const src = SITE.photos?.[img.dataset.photo]; if (src) img.setAttribute('src', src); });
+    const styles = $$('style, link[rel="stylesheet"]', page.head).map((el) => {
+      const copy = document.importNode(el, true);
+      copy.media = 'not all'; // loaded, but without touching the opening
+      const done = el.matches('link') ? arrives(copy) : null;
+      document.head.append(copy);
+      // a font that doesn't come is no reason to wait
+      return done && (el.getAttribute('href').startsWith('/') ? done : done.catch(() => {})).then(() => copy) || copy;
+    });
+    const here = new Set([...document.scripts].map((s) => s.src && new URL(s.src).pathname));
+    const scripts = $$('script', page).filter((s) => !s.src || !here.has(new URL(s.getAttribute('src'), location.href).pathname));
+    const code = scripts.filter((s) => s.src).map((s) => {
+      const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: s.getAttribute('src') });
+      document.head.append(link);
+      return arrives(link);
+    });
+    const photo = new Image();
+    photo.src = $('[data-photo="hero1"]', page)?.getAttribute('src') || '/img/site/hero.jpg';
+    const soon = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
+    const [sheets] = await Promise.all([soon(Promise.all(styles), 8000), Promise.all(code), soon(photo.decode().catch(() => {}), 2500)]);
+    if (!sheets) throw new Error('styles');
+    return { page, styles: sheets, scripts };
+  })());
+
+  // Everything of the opening out, everything of the site in. Resolves once the site has filled itself in.
+  async function become({ page, styles, scripts }, href) {
+    listening.abort();
+    const { documentElement: html, body } = document;
+    history.replaceState(null, '', href); // "back" never lands on an opening that would lead here again
+    const song = $('.music-btn');
+    html.removeAttribute('style');
+    html.className = '';
+    html.lang = page.documentElement.lang;
+    [...body.attributes].forEach(({ name }) => body.removeAttribute(name));
+    [...page.body.attributes].forEach(({ name, value }) => body.setAttribute(name, value));
+    document.title = page.title;
+    $('meta[name="theme-color"]')?.setAttribute('content', $('meta[name="theme-color"]', page)?.content || '');
+    ours.forEach((el) => el.remove());
+    styles.forEach((el) => el.removeAttribute('media'));
+    scripts.forEach((s) => s.remove());
+    body.replaceChildren(...[...page.body.childNodes].map((n) => document.importNode(n, true)));
+    if (song) body.append(song);
+    scrollTo(0, 0);
+    const filled = new Promise((ok) => { addEventListener('site-ready', ok, { once: true }); setTimeout(ok, 900); });
+    for (const s of scripts) {
+      const run = document.createElement('script');
+      if (s.src) { run.src = s.getAttribute('src'); run.async = false; } else run.textContent = s.textContent;
+      document.head.append(run);
     }
-    new Image().src = SITE.photos?.hero1 || '/img/site/hero.jpg';
-    for (const file of ['/styles.css', '/app.js']) document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: file }));
+    await filled;
   }
 
-  // The letter turns into the card at the top of the site (a view transition between the two pages:
-  // see "from the letter" in styles.css). Where the browser can't, the letter comes closer and fades
-  // and the site rises. The letter's page leaves the history: "back" never lands on a page that
-  // would lead here again.
+  // The letter turns into the card at the top of the site (a view transition: see "from the letter"
+  // in styles.css). Where the browser can't, the letter comes closer and fades and the site rises.
   async function leave() {
     if (leaving) return;
     leaving = true;
-    const { body } = document;
-    if (body.classList.contains('is-open')) body.classList.add('is-leaving');
-    try { sessionStorage.setItem('from-letter', '1'); } catch { /* private mode */ }
-    if (!reduced && !('PageRevealEvent' in window)) {
-      await play($('.stage'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.16)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.8,.5)' }).finished;
-    }
     const { href } = $('[data-site]');
-    if (embedded) location.href = href; else location.replace(href);
+    if (embedded) { location.href = href; return; } // the admin's preview
+    let next;
+    try { next = await prepare(); } catch { location.replace(href); return; } // the old way, rather than not at all
+    const { body, documentElement: html } = document;
+    if (reduced) { await become(next, href); return; }
+    if (!document.startViewTransition) {
+      await play($('.stage'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.16)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.8,.5)' }).finished;
+      await become(next, href);
+      return;
+    }
+    if (body.classList.contains('is-open')) body.classList.add('is-leaving');
+    const vt = document.startViewTransition(async () => {
+      const ready = become(next, href);
+      html.classList.add('from-letter', 'is-arriving');
+      await ready;
+    });
+    vt.ready.catch(() => {});
+    vt.finished.finally(() => html.classList.remove('is-arriving'));
   }
-  addEventListener('pageswap', (e) => { if (e.viewTransition && !leaving) e.viewTransition.skipTransition(); });
-  addEventListener('pageshow', (e) => { // back from the site: the letter waits, open
-    if (!e.persisted) return;
-    leaving = false;
-    document.body.classList.remove('is-leaving');
-    $('.stage').getAnimations().forEach((a) => a.cancel());
-    push?.cancel();
-    showButton();
-  });
   const showButton = () => document.body.classList.add('has-button');
   function setupLeave() {
     $$('[data-site], [data-skip]').forEach((a) => a.addEventListener('click', (e) => {
@@ -170,7 +224,7 @@
   // and both stop while the guest is touching it or is in another tab (the map). Someone moving by
   // keyboard, or with animations turned off, gets a button instead.
   function opened() {
-    warmUp();
+    if (!embedded) prepare().catch(() => {});
     if (!alone) { showButton(); $('[data-site]').focus({ preventScroll: true }); return; }
     // it keeps moving past the pause, so nothing stands still while the site's page arrives
     push = play($('[data-vt="letter"]'), [{ transform: 'none' }, { transform: 'scale(1.09)' }], { duration: PAUSE * 1.5, easing: 'cubic-bezier(.45,0,.9,.75)' });
@@ -180,11 +234,11 @@
     let held = false;
     const hold = () => { held = true; if (push.playState === 'running') push.pause(); };
     const go = () => { if (stopped || document.hidden) return; held = false; if (push.playState === 'paused') push.play(); };
-    addEventListener('pointerdown', hold);
-    addEventListener('pointerup', go);
-    addEventListener('pointercancel', go);
-    document.addEventListener('visibilitychange', () => (document.hidden ? hold() : go()));
-    addEventListener('keydown', (e) => { if (e.key === 'Tab') { stopped = true; hold(); showButton(); } });
+    on(window, 'pointerdown', hold);
+    on(window, 'pointerup', go);
+    on(window, 'pointercancel', go);
+    on(document, 'visibilitychange', () => (document.hidden ? hold() : go()));
+    on(window, 'keydown', (e) => { if (e.key === 'Tab') { stopped = true; hold(); showButton(); } });
     (function tick(at) {
       if (leaving) return;
       if (!held) time += Math.min(at - last, 100);
@@ -196,7 +250,7 @@
   // Replay from the gallery or the "rever" link.
   function setupReplay() {
     $$('[data-replay]').forEach((b) => b.addEventListener('click', () => location.reload()));
-    addEventListener('message', (e) => { if (e.data === 'replay') location.reload(); });
+    on(window, 'message', (e) => { if (e.data === 'replay') location.reload(); });
   }
 
   async function ready() {
