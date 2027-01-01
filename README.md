@@ -98,7 +98,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
    - **Textos**: every text of the invitation and the site, in the three languages; *Texto original* puts one back.
    - **Fotos**: tap a photo to change it (applies at once), with captions for the letter's two photos. **Ajustar** crops it like a profile picture: a box over the whole photo, which the site keeps in view on every screen, with the phone, tablet and computer frames shown under it. The original file is kept whole; only the box, `{ x, y, w, h }` in % of the photo, is saved (`Look.seen` and `Look.frame` in `public/look.js`).
    - **Ordem**: move the parts of the site up or down, or switch one off.
-   - **Música**: an MP3 or M4A up to 12 MB. It starts with the guest's tap that opens the invitation (browsers block sound before a tap) and carries on into the site; a round button pauses it.
+   - **Música**: one or more songs (MP3 or M4A, up to 12 MB each), which one starts (the first, a random one on each visit, or always the same) and what comes after it (the others in order, or the same again). Each invite can have its own way (the invite's **Música do convite**). It starts by itself where the browser allows sound, otherwise with the guest's first touch (the tap that opens the invitation), and never stops on the way to the site: the opening turns into the site in the same page (`public/conceitos/base.js`). A round button pauses it for that visit. The volume is `VOLUME` in `public/music.js`.
    - **Cores e fundo**: background, colours and fonts (see above).
    - **Data e locais**, **Abertura**, and **Prévia do link**.
 

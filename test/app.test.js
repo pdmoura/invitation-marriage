@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../lib/db.js';
 import { createApp } from '../lib/app.js';
 
+let db;
 let server;
 let base;
 let cookie = '';
@@ -43,7 +44,7 @@ async function call(path, { method = 'GET', body, auth = false } = {}) {
 }
 
 before(async () => {
-  const db = await openDb({ sqliteFile: ':memory:' });
+  db = await openDb({ sqliteFile: ':memory:' });
   const app = createApp({
     db,
     stripe: fakeStripe,
@@ -699,7 +700,7 @@ test('site editing needs the admin password', async () => {
   assert.equal((await call('/api/admin/site')).status, 401);
   assert.equal((await call('/api/admin/site', { method: 'PUT', body: { hidden: ['gifts'] } })).status, 401);
   assert.equal((await call('/api/admin/site/photo', { method: 'POST', body: { slot: 'hero1', image_data: PNG } })).status, 401);
-  assert.equal((await fetch(`${base}/api/admin/site/music`, { method: 'PUT', headers: { 'Content-Type': 'audio/mpeg' }, body: Buffer.alloc(64) })).status, 401);
+  assert.equal((await fetch(`${base}/api/admin/site/music`, { method: 'POST', headers: { 'Content-Type': 'audio/mpeg' }, body: Buffer.alloc(64) })).status, 401);
 });
 
 test('texts, order, hidden parts and details reach the public site', async () => {
@@ -877,6 +878,42 @@ test('a site photo can be changed and put back', async () => {
   assert.equal((await fetch(base + url)).status, 404);
 });
 
+test('the ideas of what to wear: shown to guests only, and the couple adds, moves and removes them', async () => {
+  await login();
+  const outfits = async () => (await siteConfig()).SITE.outfits;
+  const original = await outfits();
+  assert.equal(original.length, 8);
+  for (const src of original) for (const file of [src, src.replace('.webp', '-p.webp')]) assert.equal((await fetch(base + file)).status, 200, file);
+  const change = (method, body, auth = true) => call('/api/admin/site/outfits', { method, auth, body });
+  for (const [method, body] of [['POST', { image_data: PNG }], ['PUT', { src: original[0], remove: true }], ['DELETE']]) assert.equal((await change(method, body, false)).status, 401);
+
+  const added = (await change('POST', { image_data: PNG })).data;
+  assert.equal(added.outfits.length, 9);
+  assert.equal(added.outfitsChanged, true);
+  const mine = added.outfits[8];
+  assert.equal((await fetch(base + mine)).status, 200);
+  assert.deepEqual((await change('PUT', { src: mine, move: -1 })).data.outfits, [...original.slice(0, 7), mine, original[7]]);
+  await change('PUT', { src: original[0], move: -1 }); // already the first one
+  assert.equal((await outfits())[0], original[0]);
+  assert.equal((await change('PUT', { src: original[0], move: 5 })).status, 400);
+  assert.equal((await change('PUT', { src: '/media/other.png', remove: true })).status, 400);
+  await change('PUT', { src: original[1], remove: true });
+  await change('PUT', { src: mine, remove: true });
+  assert.equal((await fetch(base + mine)).status, 404);
+  assert.deepEqual(await outfits(), original.filter((_, i) => i !== 1));
+
+  // all of them out: the card opens nothing; and back to the first ones
+  for (const src of await outfits()) await change('PUT', { src, remove: true });
+  assert.deepEqual(await outfits(), []);
+  const back = (await change('DELETE')).data;
+  assert.deepEqual([back.outfits, back.outfitsChanged], [original, false]);
+
+  // someone without an invite doesn't get them
+  const w = {};
+  new Function('window', await (await fetch(`${base}/config.js`)).text())(w);
+  assert.deepEqual(w.SITE.outfits, []);
+});
+
 test('the part of a photo that shows is chosen for the site and for the gifts', async () => {
   await login();
   const photo = (body) => call('/api/admin/site/photo', { method: 'POST', auth: true, body: { image_data: PNG, ...body } });
@@ -946,21 +983,64 @@ test('every colour of the site reaches the page', async () => {
   assert.ok(vars['--mark-paper'] && vars['--title-day'] && vars['--on-day']);
 });
 
-test('background music uploads, streams by range (Safari needs it) and can be removed', async () => {
+test('songs: several, in any order, each streamed by range (Safari needs it), and one by one removed', async () => {
   await login();
   const song = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(5000, 7)]);
-  const put = (type, body) => fetch(`${base}/api/admin/site/music`, { method: 'PUT', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent('Nossa canção.mp3'), Cookie: cookie }, body });
-  assert.equal((await put('text/html', Buffer.from('<h1>'))).status, 400);
-  assert.equal((await put('audio/mpeg', song)).status, 200);
+  const send = (type, body, name = 'Nossa canção.mp3') => fetch(`${base}/api/admin/site/music`, { method: 'POST', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(name), Cookie: cookie }, body });
+  const change = (body) => call('/api/admin/site/music', { method: 'PUT', auth: true, body });
+  const play = (body) => call('/api/admin/site/music/play', { method: 'PUT', auth: true, body });
+  const names = async () => (await siteConfig()).SITE.music?.songs.map((s) => s.name) ?? null;
+  assert.equal((await send('text/html', Buffer.from('<h1>'))).status, 400);
+  assert.equal((await send('audio/mpeg', song)).status, 200);
   const { music } = (await siteConfig()).SITE;
-  assert.equal(music.name, 'Nossa canção');
-  const part = await fetch(base + music.src, { headers: { Range: 'bytes=0-1' } });
+  assert.deepEqual([music.songs[0].name, music.start, music.then], ['Nossa canção', 'first', 'next']);
+  const { src } = music.songs[0];
+  const part = await fetch(base + src, { headers: { Range: 'bytes=0-1' } });
   assert.equal(part.status, 206);
   assert.equal(part.headers.get('content-range'), `bytes 0-1/${song.length}`);
   assert.equal((await part.arrayBuffer()).byteLength, 2);
-  assert.equal((await fetch(base + music.src, { headers: { Range: 'bytes=999999-' } })).status, 416);
-  await call('/api/admin/site/music', { method: 'DELETE', auth: true });
-  assert.equal((await siteConfig()).SITE.music, null);
+  assert.equal((await fetch(base + src, { headers: { Range: 'bytes=999999-' } })).status, 416);
+
+  await send('audio/mpeg', song, 'Segunda.mp3');
+  await send('audio/mpeg', song, 'Terceira.mp3');
+  assert.deepEqual(await names(), ['Nossa canção', 'Segunda', 'Terceira']);
+  await change({ src, move: 1 });
+  assert.deepEqual(await names(), ['Segunda', 'Nossa canção', 'Terceira']);
+  assert.equal((await change({ src: '/media/other.mp3', remove: true })).status, 400);
+
+  // how they play: everywhere, and in one invite
+  assert.equal((await play({ start: 'nope', then: 'loop' })).status, 400);
+  assert.equal((await play({ start: 'random', then: 'never' })).status, 400);
+  assert.equal((await play({ start: 'random', then: 'loop' })).status, 200);
+  const { data: invite } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Com música', seats: 1 } });
+  const patch = (body) => call(`/api/admin/invites/${invite.id}`, { method: 'PATCH', auth: true, body });
+  const config = async (query = '') => { const w = {}; new Function('window', await (await fetch(`${base}/config.js${query}`)).text())(w); const m = w.SITE.music; return m && [m.start, m.then]; };
+  const mine = `?c=${invite.token}`;
+  assert.deepEqual(await config(mine), ['random', 'loop']);
+  assert.equal((await patch({ music: { start: '/media/other.mp3', then: 'loop' } })).status, 400);
+  assert.deepEqual((await patch({ music: { start: src, then: 'next' } })).data.music, { start: src, then: 'next' });
+  assert.deepEqual(await config(mine), [src, 'next']);
+  assert.deepEqual(await config(), ['random', 'loop']);
+  await patch({ name: 'Com música, outro nome' });
+  assert.deepEqual(await config(mine), [src, 'next']); // saving something else keeps it
+
+  // the song goes: the site and the invite stop asking for it
+  await play({ start: src, then: 'loop' });
+  await change({ src, remove: true });
+  assert.equal((await fetch(base + src)).status, 404);
+  assert.deepEqual(await config(), ['first', 'loop']);
+  assert.deepEqual(await config(mine), ['first', 'loop']);
+  assert.equal((await call('/api/admin/invites', { auth: true })).data.find((i) => i.id === invite.id).music, null);
+  for (const s of (await siteConfig()).SITE.music.songs) await change({ src: s.src, remove: true });
+  assert.equal(await names(), null);
+  await call(`/api/admin/invites/${invite.id}`, { method: 'DELETE', auth: true });
+});
+
+test('the single song from before there could be several keeps playing', async () => {
+  const before = await db.get("SELECT value FROM settings WHERE key = 'site'");
+  await db.run("INSERT INTO settings (key, value) VALUES ('site', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [JSON.stringify({ music: { src: '/media/old.mp3', name: 'Antiga' } })]);
+  assert.deepEqual((await siteConfig()).SITE.music, { songs: [{ src: '/media/old.mp3', name: 'Antiga' }], start: 'first', then: 'next' });
+  await db.run("UPDATE settings SET value = ? WHERE key = 'site'", [before?.value ?? '{}']);
 });
 
 test('no page tells visitors to ask for an invite, and every editable text exists in the three languages', async () => {

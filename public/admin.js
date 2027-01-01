@@ -926,6 +926,7 @@
     specialCurrency = inv.currency;
     ownPrices = { BRL: {}, USD: {}, MXN: {} };
     f.opening.value = inv.opening || '';
+    fillInviteMusic(inv.music);
     f.status.value = inv.status;
     $('[data-edit-error]').textContent = '';
     $('[data-edit-title]').textContent = inv.name;
@@ -1045,6 +1046,18 @@
     $('[data-special-count]').textContent = n || '';
     $('[data-special]').open = n > 0;
   }
+  // The invite's own song: '' is the same as the others.
+  function fillInviteMusic(own) {
+    const f = editForm.elements;
+    const { songs, start, then } = site?.music || { songs: [] };
+    $('[data-invite-music]').hidden = !songs.length;
+    f.music_start.replaceChildren(h('option', { value: '', textContent: `Igual aos outros (${songs.length ? playShort(start) : ''})` }), ...playOptions());
+    f.music_start.value = own?.start || '';
+    f.music_then.value = own?.then || then || 'next';
+    paintInviteThen();
+  }
+  const paintInviteThen = () => { $('[data-invite-then]').hidden = !editForm.elements.music_start.value || (site?.music?.songs.length || 0) < 2; };
+  editForm.elements.music_start.addEventListener('change', paintInviteThen);
   editForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = editForm.elements;
@@ -1052,7 +1065,7 @@
       try {
         await api(`/api/admin/invites/${editing.id}`, {
           method: 'PATCH',
-          body: Object.assign(editPeople.value(), Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'share_title', 'share_text', 'letter_title', 'letter_text'].map((k) => [k, k.startsWith('letter_') && f.letter_own.value !== 'own' ? '' : f[k].value]))),
+          body: Object.assign(editPeople.value(), !$('[data-invite-music]').hidden && { music: f.music_start.value ? { start: f.music_start.value, then: f.music_then.value } : '' }, Object.fromEntries(['name', 'seats', 'phone', 'notes', 'lang', 'gift_mode', 'currency', 'opening', 'status', 'share_title', 'share_text', 'letter_title', 'letter_text'].map((k) => [k, k.startsWith('letter_') && f.letter_own.value !== 'own' ? '' : f[k].value]))),
         });
         const prices = Object.fromEntries($$('[data-special-list] input').map((i) => [i.dataset.item, i.value]));
         if (Object.keys(prices).length) await api(`/api/admin/invites/${editing.id}/prices`, { method: 'PUT', body: { prices } });
@@ -1395,7 +1408,7 @@
     renderSite();
   }
   function renderSite() {
-    renderTexts(); renderPhotos(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderLook(); renderShareEditor();
+    renderTexts(); renderPhotos(); renderOutfits(); renderOrder(); renderMusic(); renderInfo(); renderHero(); renderLook(); renderShareEditor();
     checkDirty();
   }
   function renderHero() { $$('[data-hero-photo]').forEach((img) => { img.src = site.photos.hero1 || '/img/site/hero.jpg'; Look.frame(img, site.focus.hero1 || startOf('hero1')); }); }
@@ -1675,6 +1688,48 @@
   function renderPhotos() {
     $('[data-photos]').replaceChildren(...PHOTO_GROUPS.flatMap(([title, slots]) => [h('h3', { className: 'shots-title', textContent: title }), h('ul', { className: 'shots' }, slots.map(photoCard))]));
   }
+  // Ideas of what to wear, behind the dress card: saved at once, like the other photos.
+  function renderOutfits() {
+    const list = site.outfits;
+    const input = h('input', { type: 'file', accept: 'image/*', multiple: true, className: 'sr-only', 'aria-label': 'Adicionar fotos de looks' });
+    const add = h('li', { className: 'card shot shot--add' }, h('label', { className: 'shot__frame' }, input, icon('plus'), h('span', { textContent: 'Adicionar fotos' })));
+    input.addEventListener('change', () => { if (input.files.length) addOutfits([...input.files], add); });
+    $('[data-outfits]').replaceChildren(...list.map((src, i) => {
+      const n = i + 1;
+      const act = (body, done) => changeOutfits(() => api('/api/admin/site/outfits', { method: 'PUT', body: { src, ...body } }), card, done);
+      const card = h('li', { className: 'card shot shot--look' },
+        h('div', { className: 'shot__frame' }, h('img', { src: src.replace(/^(\/img\/traje\/\d+)\.webp$/, '$1-p.webp'), alt: `Ideia ${n}`, loading: 'lazy' })),
+        h('div', { className: 'shot__foot' },
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Mostrar antes', 'aria-label': `Mostrar a ideia ${n} antes`, disabled: i === 0, onclick: () => act({ move: -1 }) }, icon('chevron-left')),
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Mostrar depois', 'aria-label': `Mostrar a ideia ${n} depois`, disabled: n === list.length, onclick: () => act({ move: 1 }) }, icon('chevron-right')),
+          h('button', { className: 'icon-btn icon-btn--sm shot__out', type: 'button', title: 'Tirar', 'aria-label': `Tirar a ideia ${n}`, onclick: async () => { if (await ask({ title: 'Tirar esta foto?', text: 'Ela deixa de aparecer nas ideias de looks.', yes: 'Tirar', danger: true })) act({ remove: true }, 'Foto tirada das ideias'); } }, icon('trash-2'))));
+      return card;
+    }), add);
+    $('[data-outfits-reset]').hidden = !site.outfitsChanged;
+  }
+  async function changeOutfits(send, card, done) {
+    card?.classList.add('is-busy');
+    try {
+      const saved = await send();
+      site = { ...site, outfits: saved.outfits, outfitsChanged: saved.outfitsChanged };
+      if (done) toast(done);
+    } catch (err) { toast(err.message); }
+    renderOutfits();
+    updatePreview(true);
+  }
+  const addOutfits = (files, card) => changeOutfits(async () => {
+    let saved;
+    for (const file of files) {
+      let image_data;
+      try { image_data = await shrink(file, 1800, 1_400_000); } catch { throw new Error(`Não consegui abrir ${file.name}. Tente JPG ou PNG.`); }
+      saved = await api('/api/admin/site/outfits', { method: 'POST', body: { image_data } });
+      site = { ...site, outfits: saved.outfits, outfitsChanged: saved.outfitsChanged }; // kept even if the next one fails
+    }
+    return saved;
+  }, card, files.length > 1 ? `${files.length} fotos adicionadas` : 'Foto adicionada');
+  $('[data-outfits-reset]').addEventListener('click', async () => {
+    if (await ask({ title: 'Voltar às fotos originais?', text: 'As fotos de looks que vocês adicionaram são apagadas.', yes: 'Voltar', danger: true })) changeOutfits(() => api('/api/admin/site/outfits', { method: 'DELETE' }), null, 'Voltaram as fotos originais');
+  });
   const askSlot = (slot) => ({ start: startOf(slot), kind: FRAME_OF[slot] });
   // The link's preview is cut from the cover photo, around the same part.
   async function followCover(source) {
@@ -2174,72 +2229,122 @@
     renderShareEditor();
   }));
 
-  /* music */
+  /* music: the songs, and how they play */
   let player = null;
   const clock = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
+  const songName = (src) => site.music?.songs.find((s) => s.src === src)?.name;
+  function playName(start) { return { first: 'A primeira da lista', random: 'Uma sorteada a cada visita' }[start] || songName(start) || 'A primeira da lista'; }
+  const playShort = (start) => songName(start) || playName(start).toLowerCase();
+  function playOptions() {
+    return [...['first', 'random'].map((v) => h('option', { value: v, textContent: playName(v) })),
+      h('optgroup', { label: 'Sempre esta' }, ...(site.music?.songs || []).map((s) => h('option', { value: s.src, textContent: s.name })))];
+  }
   function renderMusic(status = '') {
     player?.pause();
     player = null;
-    const m = site.music;
-    const pick = () => {
-      const input = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.ogg,.wav', className: 'sr-only', 'aria-label': 'Escolher uma música' });
-      input.addEventListener('change', () => { if (input.files[0]) sendMusic(input.files[0]); });
-      return input;
-    };
-    const box = $('[data-music]');
-    if (!m) {
-      box.replaceChildren(h('label', { className: 'drop' }, pick(), h('span', { className: 'drop__icon' }, icon('music')),
-        h('strong', { textContent: status || 'Escolher uma música' }), h('span', { textContent: 'MP3 ou M4A, até 12 MB' })));
-      return;
-    }
-    const bar = h('i');
-    const time = h('small', { textContent: status || 'Tocando no convite e no site' });
-    const btn = h('button', { className: 'track__play', type: 'button', 'aria-label': 'Ouvir' }, icon('play'));
-    const paint = () => { btn.replaceChildren(icon(player.paused ? 'play' : 'pause')); btn.setAttribute('aria-label', player.paused ? 'Ouvir' : 'Pausar'); };
-    btn.addEventListener('click', () => {
-      if (!player) {
-        player = new Audio(m.src);
-        ['play', 'pause', 'ended'].forEach((t) => player.addEventListener(t, paint));
-        player.addEventListener('timeupdate', () => {
-          bar.style.transform = `translateX(${-100 + (player.currentTime / player.duration || 0) * 100}%)`;
-          time.textContent = `${clock(player.currentTime)} de ${clock(player.duration)}`;
-        });
-        player.addEventListener('error', () => toast('Este navegador não conseguiu tocar a música.'));
-      }
-      if (player.paused) player.play().catch(() => {}); else player.pause();
-    });
-    box.replaceChildren(h('div', { className: 'card track' }, btn,
-      h('div', { className: 'track__main' }, h('b', { textContent: m.name }), time, h('span', { className: 'meter' }, bar)),
-      h('div', { className: 'track__act' },
-        h('label', { className: 'btn btn--sm' }, pick(), icon('upload'), 'Trocar'),
-        h('button', { className: 'btn btn--sm btn--danger', type: 'button', onclick: removeMusic }, icon('trash-2'), 'Tirar'))));
+    const songs = site.music?.songs || [];
+    const input = h('input', { type: 'file', accept: 'audio/*,.mp3,.m4a,.aac,.ogg,.wav', multiple: true, className: 'sr-only', 'aria-label': 'Adicionar músicas' });
+    input.addEventListener('change', () => { if (input.files.length) sendSongs([...input.files]); });
+    $('[data-music]').replaceChildren(...songs.map((s, i) => songCard(s, i, songs.length)),
+      h('label', { className: `drop${songs.length ? ' drop--more' : ''}` }, input, h('span', { className: 'drop__icon' }, icon(songs.length ? 'plus' : 'music')),
+        h('strong', { textContent: status || (songs.length ? 'Adicionar mais músicas' : 'Escolher músicas') }), h('span', { textContent: 'MP3 ou M4A, até 12 MB cada' })));
+    renderPlay();
   }
-  const AUDIO_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' };
-  async function sendMusic(file) {
-    if (file.size > 12 * 1024 * 1024) { toast('Essa música passa de 12 MB. Escolha uma menor.'); return; }
-    renderMusic('Enviando a música…');
+  function songCard(song, i, total) {
+    const bar = h('i');
+    const time = h('small', { textContent: total > 1 ? `${i + 1}ª da lista` : 'Tocando no convite e no site' });
+    const btn = h('button', { className: 'track__play', type: 'button', 'aria-label': `Ouvir ${song.name}` }, icon('play'));
+    let mine = null;
+    const paint = () => { btn.replaceChildren(icon(mine.paused ? 'play' : 'pause')); btn.setAttribute('aria-label', `${mine.paused ? 'Ouvir' : 'Pausar'} ${song.name}`); };
+    btn.addEventListener('click', () => {
+      if (!mine) {
+        mine = new Audio(song.src);
+        ['play', 'pause', 'ended'].forEach((t) => mine.addEventListener(t, paint));
+        mine.addEventListener('timeupdate', () => {
+          bar.style.transform = `translateX(${-100 + (mine.currentTime / mine.duration || 0) * 100}%)`;
+          time.textContent = `${clock(mine.currentTime)} de ${clock(mine.duration)}`;
+        });
+        mine.addEventListener('error', () => toast('Este navegador não conseguiu tocar a música.'));
+      }
+      if (player !== mine) player?.pause(); // one at a time
+      player = mine;
+      if (mine.paused) mine.play().catch(() => {}); else mine.pause();
+    });
+    const card = h('div', { className: 'card track' }, btn,
+      h('div', { className: 'track__main' }, h('b', { textContent: song.name }), time, h('span', { className: 'meter' }, bar)),
+      h('div', { className: 'track__act' },
+        ...(total > 1 ? [
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Subir', 'aria-label': `Subir ${song.name}`, disabled: i === 0, onclick: () => changeSongs(card, { src: song.src, move: -1 }) }, icon('chevron-up')),
+          h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Descer', 'aria-label': `Descer ${song.name}`, disabled: i === total - 1, onclick: () => changeSongs(card, { src: song.src, move: 1 }) }, icon('chevron-down')),
+        ] : []),
+        h('button', { className: 'icon-btn icon-btn--sm', type: 'button', title: 'Tirar', 'aria-label': `Tirar ${song.name}`, onclick: () => removeSong(song, card, total) }, icon('trash-2'))));
+    return card;
+  }
+  function renderPlay() {
+    const m = site.music;
+    $('[data-play]').hidden = !m;
+    if (!m) return;
+    $('[data-play-start]').replaceChildren(...playOptions());
+    $('[data-play-start]').value = m.start;
+    $$('[name="play-then"]').forEach((r) => { r.checked = r.value === m.then; });
+    const many = m.songs.length > 1;
+    $('[data-play] .choice').hidden = !many;
+    $('[data-play-hint]').textContent = !many ? 'Com uma música só, ela se repete. Adicione outras para sortear ou tocar em sequência.'
+      : m.then === 'loop' ? 'A música se repete até o convidado sair ou pausar.' : 'Quando ela acaba, tocam as outras na ordem da lista, e depois começa de novo.';
+    renderOwnSongs();
+  }
+  function renderOwnSongs() {
+    const own = invites.filter((i) => i.music);
+    $('[data-play-own]').textContent = own.length ? `Com música própria: ${own.map((i) => `${i.name} (${playShort(i.music.start)})`).join(', ')}.` : '';
+  }
+  async function changeSongs(card, body, done) {
+    card.classList.add('is-busy');
     try {
-      const type = file.type.startsWith('audio/') ? file.type : AUDIO_EXT[file.name.split('.').pop().toLowerCase()] || file.type || 'application/octet-stream';
-      const res = await fetch('/api/admin/site/music', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Não consegui enviar a música. Tente de novo.');
-      site = { ...site, music: data.music };
-      toast('Música no convite');
-    } catch (err) { toast(err.message === 'Failed to fetch' ? 'Sem conexão. Confira a internet e tente de novo.' : err.message); }
+      const { music } = await api('/api/admin/site/music', { method: 'PUT', body });
+      site = { ...site, music };
+      if (body.remove) await refresh(); // invites that had it follow the site again
+      if (done) toast(done);
+    } catch (err) { toast(err.message); }
     renderMusic();
     renderTodo();
     updatePreview(true);
   }
-  async function removeMusic() {
-    if (!(await ask({ title: 'Tirar a música?', text: 'O convite e o site ficam em silêncio. Para voltar, é só enviar de novo.', yes: 'Tirar música', no: 'Manter', danger: true }))) return;
+  async function removeSong(song, card, total) {
+    const text = total > 1 ? 'Ela sai da lista, e os convites que começavam com ela passam a tocar como os outros.' : 'O convite e o site ficam em silêncio. Para voltar, é só enviar de novo.';
+    if (await ask({ title: `Tirar “${song.name}”?`, text, yes: 'Tirar música', no: 'Manter', danger: true })) changeSongs(card, { src: song.src, remove: true }, 'Música tirada');
+  }
+  async function savePlay() {
+    const start = $('[data-play-start]').value;
+    const then = $('[name="play-then"]:checked')?.value || 'next';
     try {
-      const data = await api('/api/admin/site/music', { method: 'DELETE' });
-      site = { ...site, music: data.music };
-      renderMusic();
-      renderTodo();
+      const { music } = await api('/api/admin/site/music/play', { method: 'PUT', body: { start, then } });
+      site = { ...site, music };
+      toast('Pronto. Já toca assim.');
       updatePreview(true);
-      toast('Música removida');
     } catch (err) { toast(err.message); }
+    renderPlay();
+  }
+  $('[data-play-start]').addEventListener('change', savePlay);
+  $$('[name="play-then"]').forEach((r) => r.addEventListener('change', savePlay));
+  const AUDIO_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav' };
+  async function sendSongs(files) {
+    let sent = 0;
+    try {
+      for (const file of files) {
+        if (file.size > 12 * 1024 * 1024) throw new Error(`“${file.name}” passa de 12 MB. Escolha um arquivo menor.`);
+        renderMusic(files.length > 1 ? `Enviando ${sent + 1} de ${files.length}…` : 'Enviando a música…');
+        const type = file.type.startsWith('audio/') ? file.type : AUDIO_EXT[file.name.split('.').pop().toLowerCase()] || file.type || 'application/octet-stream';
+        const res = await fetch('/api/admin/site/music', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': type, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Não consegui enviar a música. Tente de novo.');
+        site = { ...site, music: data.music };
+        sent += 1;
+      }
+      toast(sent > 1 ? `${sent} músicas adicionadas` : 'Música adicionada');
+    } catch (err) { toast(err.message === 'Failed to fetch' ? 'Sem conexão. Confira a internet e tente de novo.' : err.message); }
+    renderMusic();
+    renderTodo();
+    updatePreview(true);
   }
 
   /* date, places, dress code */
@@ -2294,6 +2399,7 @@
     renderTodo();
     renderFeed();
     renderOverrides();
+    if (site) renderOwnSongs();
   }
 
   async function boot() {

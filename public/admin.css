@@ -705,6 +705,17 @@ select { appearance: none; padding-right: 36px; background: var(--surface) url("
 .shot__change { right: 8px; bottom: 8px; height: 32px; padding: 0 10px; }
 .shot__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 12px; font-size: 14px; font-weight: 500; }
 .shot__caption { padding: 0 12px 12px; }
+/* ideas of what to wear: tall photos, in the order guests see them */
+.looks-edit { margin-top: 26px; }
+.looks-edit__text { margin: -4px 0 12px; color: var(--ink-2); font-size: 14px; }
+.looks-edit .shots { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+.looks-edit .shot__frame { aspect-ratio: 3 / 5; cursor: default; }
+.looks-edit .shot__foot { justify-content: flex-start; gap: 2px; padding: 5px 6px; }
+.shot__out { margin-left: auto; }
+.shot--add { border-style: dashed; background: none; box-shadow: none; }
+.looks-edit .shot--add .shot__frame { height: 100%; min-height: 200px; aspect-ratio: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: none; color: var(--brand); font-size: 14px; font-weight: 500; cursor: pointer; }
+.looks-edit__reset { margin-top: 12px; min-height: 36px; }
+.looks-edit__reset[hidden] { display: none; }
 
 .order li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 68px; }
 .order li + li { border-top: 1px solid var(--line); }
@@ -890,3 +901,16 @@ body:has(.bar:not([hidden])) .toast { bottom: calc(var(--nav-h) + 84px + var(--s
 .cut__box i::after { content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--brand), 0 2px 6px rgb(0 0 0 / .3); }
 .cut__box [data-corner^='n'] { top: -23px; } .cut__box [data-corner^='s'] { bottom: -23px; } .cut__box [data-corner$='w'] { left: -23px; } .cut__box [data-corner$='e'] { right: -23px; }
 .cut__box [data-corner='nw'], .cut__box [data-corner='se'] { cursor: nwse-resize; } .cut__box [data-corner='ne'], .cut__box [data-corner='sw'] { cursor: nesw-resize; }
+
+/* songs: a list, and how they play */
+.songs { display: grid; gap: 10px; }
+.songs .track { transition: opacity var(--mid); }
+.songs .track.is-busy { opacity: .5; pointer-events: none; }
+.drop--more { padding: 16px; }
+.drop--more .drop__icon { width: 38px; height: 38px; margin-bottom: 2px; }
+.play { margin-top: 18px; padding: 18px; display: grid; gap: 14px; }
+.play[hidden], .play .choice[hidden], .invite-then[hidden] { display: none; }
+.play h3 { margin: 0; }
+.play .hint { margin: 0; }
+.play .hint:empty { display: none; }
+.invite-then { margin-top: 12px; }
