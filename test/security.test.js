@@ -171,7 +171,7 @@ test('place and times are in no file a browser can ask for, whatever the address
   // The same file under other spellings of its address: always the open version, or nothing.
   const spellings = ['/config.js', '/%63onfig.js', '/config%2Ejs', '//config.js', '/./config.js', '/conceitos/../config.js', '/conceitos/%2e%2e/config.js',
     '/CONFIG.JS', '/config.js/', '/config.js?c=', '/config.js?c[]=x', `/config.js?c=${invite.token.toUpperCase()}x`, '/wedding.js', '/lib/wedding.js', '/../lib/wedding.js', '/%2e%2e/lib/wedding.js',
-    '/conceitos/..%2f..%2flib/wedding.js', '/.env', '/package.json', '/server.js', '/lib/keep-details.js', '/.git/config', '/data/wedding.db'];
+    '/conceitos/..%2f..%2flib/wedding.js', '/.env', '/package.json', '/server.js', '/lib/site.js', '/.git/config', '/data/wedding.db'];
   for (const path of spellings) {
     const res = await raw(site.base, path);
     assert.doesNotMatch(res.body, secret, path);
