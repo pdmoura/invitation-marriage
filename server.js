@@ -20,6 +20,14 @@ if (env.SEED_DEMO === 'true' && db.kind === 'postgres') {
   console.log(`  Demo invites: ${(await seedDemo(db)).join(', ')}`);
 }
 
+// Demo guests an earlier start may have left in the real database are real invitations with public codes.
+if (db.kind === 'postgres') {
+  const { demoCodes } = await import('./lib/seed.js');
+  const codes = demoCodes();
+  const left = await db.all(`SELECT token FROM invites WHERE token IN (${codes.map(() => '?').join(', ')})`, codes);
+  if (left.length) console.warn(`  Demo invites are in the real guest list (${left.map((r) => r.token).join(', ')}): anyone can open them. Delete them in the panel.`);
+}
+
 app.listen(port, (err) => {
   if (err) {
     console.error(`Could not start on port ${port}: ${err.code || err.message}`);
