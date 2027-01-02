@@ -137,6 +137,9 @@
     const isPage = origin === location.origin && (pathname === '/' || /^\/c\/[a-z0-9]{4,20}$/i.test(pathname));
     if (!res.ok || !isPage || !/^text\/html\b/i.test(res.headers.get('content-type') || '')) throw new Error('site');
     const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+    // What a page keeps for browsers without scripts is never for this one (parsed like this, a
+    // <noscript> holds real elements, and a style in it would be switched on with the others).
+    $$('noscript', page).forEach((el) => el.remove());
     // The couple's photos from the start, not the example ones first.
     $$('[data-photo]', page).forEach((img) => { const src = SITE.photos?.[img.dataset.photo]; if (src) img.setAttribute('src', src); });
     const styles = $$('style, link[rel="stylesheet"]', page.head).map((el) => {

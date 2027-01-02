@@ -1,28 +1,95 @@
-# 💍 Pedro & Sara — 17.07.2027
+# 💍 Pedro & Sara · 17.07.2027
 
-Wedding website with:
+The website of our wedding: an invitation that opens like a real envelope for each guest, a one-tap RSVP, a gift list paid by Pix or card, and a panel where we run all of it from a phone. One small Node server, no framework, no build step.
 
-- **An opening per guest**: each guest's personal link (`…/c/<code>`) opens with the invitation the couple chose in the admin (see *Opening concepts* below), addressed to that guest. The main address (`/`) goes straight to the site, with no intro; the footer's "Abrir o convite de novo" plays the guest's opening again.
-- **Three languages per guest**: Portuguese, English or Spanish, chosen per invite in the admin. Dates, buttons and gifts all follow it. A small PT · EN · ES switch in the footer lets guests change it.
-- **One-tap RSVP**: the invite shows the exact number of people you reserved (e.g. *Joana e família — 4*). Guests only tap **Confirmar presença** or **Não poderei ir**.
-- **Gifts as contributions** (you're moving to Mexico, so no physical gifts). Per invite, choose:
-  - **Lista de presentes**: light-hearted gifts with photos plus "valor livre", edited in the admin (name, description, photo, price, order). A family can get its own price for any item. Tapping **Presentear** opens one window with the gift, name and **Pix** or **card** right away, with no cart.
-  - **Só contribuição**: a single card explaining the move to Mexico, with one button. It opens the same window with suggested amounts (R$ 100 … R$ 1.000), Pix or card, then the thank-you page.
-- **Public gift page** at `/presentes`: the same list with Pix and card, for anyone, including people who weren't invited. It has its own WhatsApp preview title.
-- **Couple's admin panel** at `/admin`: guests (families grouped into one invite and one link), language and gift style per invite, who opened, who confirmed, the gift list, and money received.
-- **Smooth, subtle motion**: Lenis smooth scrolling on desktop (native on phones), gentle reveals, image wipes, light parallax, a word-by-word statement. All of it is off for people who prefer reduced motion.
+![The invitation](docs/screenshots/01-convite.jpg)
 
-![Convite](docs/screenshots/01-convite.jpg)
+| The day | Gifts | The couple's panel |
+|---|---|---|
+| ![The day](docs/screenshots/05-o-grande-dia.png) | ![Gifts](docs/screenshots/08-presentear.png) | ![Panel](docs/screenshots/09-admin.png) |
 
 More in [`docs/screenshots/`](docs/screenshots); design references in [`docs/inspiration.md`](docs/inspiration.md).
 
-## Opening concepts (branch `research`)
+**Contents:** [What it does](#what-it-does) · [How it is built](#how-it-is-built) · [Run locally](#run-locally) · [Settings](#settings) · [The invitation](#the-invitation) · [How the couple uses it](#how-the-couple-uses-it) · [Personalize](#personalize) · [Security](#security) · [Payments](#payments) · [Deploy](#deploy-render--supabase-both-free-tiers)
 
-`/conceitos` shows three ways to open the invitation, side by side in phone frames. Each opens on the guest's own link (`/conceitos/envelope?c=<code>`), shows the date and both venues right after the reveal, asks for the RSVP in one tap, then offers Pix, "save to calendar" and the full site:
+## What it does
 
-- **A · Envelope com lacre** (`/conceitos/envelope`): the wax seal cracks, the flap swings up over an ipê liner, the letter slides out and unfolds in thirds (names → date and venues → RSVP).
-- **B · Fita e papel vegetal** (`/conceitos/fita`): a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
-- **C · Postal do cerrado** (`/conceitos/postal`): the couple's photo as a postcard with an ipê stamp; one tap turns it over to the details.
+- **An invitation per guest.** Each personal link (`…/c/<code>`) opens with the envelope, ribbon or postcard the couple chose, addressed to that guest, and turns into the site without a reload.
+- **Three languages.** Portuguese, English or Spanish per invite; dates, buttons, gifts and currency follow it, and a small PT · EN · ES switch lets the guest change it.
+- **One-tap RSVP.** The invite already knows how many people it is for (*Joana e família, 4*). The guest taps **Confirmar presença** or **Não poderei ir**.
+- **Gifts as contributions** (we are moving to Mexico, so nothing to carry). Per invite, either a light-hearted **gift list** with photos and a free amount, or **one contribution card**. Both open one window with **Pix** or **card**, with no cart.
+- **A general link for everyone else.** `/` (also `/pt`, `/en`, `/es`) and `/presentes` show the names, the day, the letter and the gift list. The place, the times, the dress code and anything about replying reach only someone with an invitation.
+- **The couple's panel** at `/admin`: guests and families, who opened and who answered, reminders by WhatsApp, the gift list, money received, and every text, photo, colour, font and song of the site.
+- **Quiet motion.** Smooth scrolling on desktop, gentle reveals, and all of it off for people who ask their device for less motion.
+
+## How it is built
+
+| Part | What |
+|---|---|
+| Server | Node 22 and Express 5, ES modules, five dependencies (`express`, `pg`, `stripe`, `qrcode`, `lenis`) |
+| Pages | Plain HTML, CSS and JavaScript in `public/`, served as they are: no bundler, no framework |
+| Data | Postgres in production (Supabase), a SQLite file locally through Node's own `node:sqlite`; one small layer for both (`lib/db.js`) |
+| Payments | Pix as a static BR Code made on the server (`lib/pix.js`); cards through Stripe Checkout with a signed webhook |
+| Tests | `node --test`: app, Pix and security (`test/security.test.js`) |
+| Hosting | Render (free web service) behind Cloudflare, with `render.yaml` |
+
+```
+server.js            starts the site
+lib/app.js           every route
+lib/auth.js          the panel's password and sessions
+lib/limits.js        how often each visitor, invite or address may ask
+lib/site.js          what the couple edits (texts, photos, colours, place and times), and who may read what
+lib/gift-list.js     the gift list, prices and currencies · lib/catalog.js its starting items
+lib/pix.js           the Pix code · lib/share.js link previews · lib/first-paint.js the first frame of each page
+public/              the site (index.html, app.js), the panel (admin.*), the thank-you page
+public/conceitos/    the three openings of the invitation
+test/                app, Pix and security tests
+```
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env   # set ADMIN_PASSWORD and PIX_KEY at least
+npm run dev            # site: http://localhost:3000 · panel: http://localhost:3000/admin
+```
+
+```bash
+npm test
+```
+
+Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`, `/c/silva`, `/c/vobia`) with a few answers, gifts, an example place and one special price (Joana's family pays R$ 300 for the flights share). Use it for previews only: their codes are written here for anyone to read, and the server warns at startup if it finds them next to real guests.
+
+Requires Node 22.13+.
+
+## Settings
+
+Everything is an environment variable ([`.env.example`](.env.example) explains each one).
+
+| Variable | What for | Needed |
+|---|---|---|
+| `ADMIN_PASSWORD` | The panel's first password. Once the couple sets their own in **Segurança**, that one is used; changing this value takes over again and ends every session | yes |
+| `PUBLIC_URL` | The site's address, for invite links and Stripe's way back | in production |
+| `DATABASE_URL` | Postgres. Without it, a local SQLite file | in production |
+| `SESSION_SECRET` | Signs the session cookies (16+ characters). Without it the site makes one and keeps it in its database | no |
+| `PIX_KEY`, `PIX_RECEIVER_NAME`, `PIX_CITY` | Pix, as registered at the bank | for Pix |
+| `PIX_CITY_PUBLIC` | The city written in the Pix code of someone without an invite (default `Brasil`) | no |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Card payments and their confirmation | for cards |
+| `STRIPE_ENABLE_PIX`, `STRIPE_CARD_INSTALLMENTS` | Pix inside Stripe Checkout; instalments | no |
+| `WHATSAPP` | The couple's number for guests' questions | no |
+| `SEED_DEMO` | `true` creates demo guests. Never on a real database | no |
+
+## The invitation
+
+Three ways to open it, photographed or painted instead of drawn in CSS:
+
+- **A · Envelope com lacre**: the wax seal cracks, the flap swings up over an ipê liner, the letter slides out and unfolds.
+- **B · Fita e papel vegetal**: a card under vellum, tied with a satin ribbon and a name tag; one tap unties it and the vellum lifts.
+- **C · Postal do cerrado**: the couple's photo as a postcard with an ipê stamp; one tap turns it over.
+
+![The envelope, step by step](docs/screenshots/conceitos/01-envelope-sequencia.jpg)
+
+Guests only ever meet one of them, on their own link. The three side by side (`/conceitos`) and each one by itself (`/conceitos/envelope`, `/fita`, `/postal`) are the couple's previews: anyone who isn't logged in to the panel is sent to the open site.
 
 **Choosing one.** In the admin, **Site → Abertura** sets how every guest link (`/c/<code>`) opens: Envelope com lacre (the default), Fita e papel vegetal or Postal do cerrado. A link that doesn't exist goes to the full site. The change applies at once, with no deploy. To give one guest a different opening, use **Convidados → (tap the guest) → Abertura**; "Igual aos outros" follows the general choice. Every opening leads on to the full site (`/c/<code>?noenvelope`).
 
@@ -68,20 +135,6 @@ The stationery is photographed or painted, not drawn in CSS. The optimized image
 
 ![Generated stationery in the concepts](docs/screenshots/conceitos/05-imagens-geradas.jpg)
 
-## Run locally
-
-```bash
-npm install
-cp .env.example .env   # set ADMIN_PASSWORD and PIX_KEY at least
-npm run dev            # site: http://localhost:3000 · admin: http://localhost:3000/admin
-```
-
-```bash
-npm test
-```
-
-Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git-ignored). `SEED_DEMO=true` creates demo invites (`/c/joana`, `/c/tiojoao`, `/c/john`, `/c/garcia`, `/c/silva`, `/c/vobia`) with a few answers, gifts and one special price (Joana's family pays R$ 300 for the flights share). Use it for previews only.
-
 ## How the couple uses it
 
 1. Open `/admin` and log in with `ADMIN_PASSWORD`, then change the password in **Segurança** (the shield). The panel's own password is kept as a hash in the database; changing `ADMIN_PASSWORD` on the server resets a forgotten one.
@@ -114,7 +167,7 @@ Most of this is in the admin's **Site** tab. The files below hold the defaults i
 
 | What | Where |
 |---|---|
-| Names, date, venues, dress code, WhatsApp, RSVP deadline | The admin (Site › Data e locais): they are kept in the database and only reach guests with an invitation. `lib/wedding.js` holds the starting names and day; never write the place or the times in a file of the repository |
+| Names, date, venues, dress code, WhatsApp, RSVP deadline | The panel (Site › Data e locais). They are kept in the database, so the open site has nothing to give away: every file under `public/` is served to anyone. `lib/wedding.js` holds the starting names and day |
 | All texts in PT / EN / ES | `public/i18n.js` |
 | Gifts: titles, descriptions (3 languages), prices | `data/gifts.json`; photo = `public/img/gifts/<id>.jpg` |
 | Site photos | `public/img/site/*.jpg`. Replace `hero.jpg` with your own couple photo (landscape, ~2000px wide) |
@@ -124,12 +177,19 @@ Photos are free [Unsplash](https://unsplash.com/license) images stored in the re
 
 ## Security
 
-- **Place and times are never in a file.** They live in the database (admin › Site › Data e locais) and reach only someone with an invitation or the couple. `lib/wedding.js` holds the names and the day; tests fail if a page, a script or a text under `public/` names a map link.
-- **The panel's door.** Five wrong passwords from one address and it waits 15 minutes; after twenty from anywhere, one try every 3 seconds (a browser that has logged in before skips that queue). Session cookies are signed, `HttpOnly`, `SameSite=Strict`, and end when the password changes or with "Sair de todos os outros aparelhos".
-- **Browser rules on every answer.** A Content-Security-Policy that only runs this site's own script files (no page has a script written in it), HSTS, no framing by other sites, no MIME sniffing.
-- **Payments.** Prices are always worked out on the server. A card gift is written down only when Stripe says it is paid, for a session this site opened, and never goes back to unpaid. "Já fiz o Pix" is taken only for a code this site signed. All of it is limited per invite and per visitor (`lib/limits.js`), so nobody fills the list with gifts that were never sent or tries stolen cards through the checkout.
-- **Invite codes** can't be found by trying: thirty misses and that visitor gets no invite for ten minutes.
-- `npm test` runs `test/security.test.js` with all of the above.
+The general link is meant to be shared in public, so the site assumes strangers will look closely.
+
+- **What an invitation shows stays with the invitation.** Place, times, dress code, the couple's WhatsApp and the guest-only photos live in the database and are sent only with a valid invite code or to the logged-in couple; `/config.js`, the pages' first frame and the Pix code of someone without an invite carry none of them. Tests ask for every open address, in odd spellings too, and fail if any of it appears.
+- **Invite codes can't be found by trying.** Thirty misses and that visitor gets no invitation for ten minutes (payments that name an invite are refused meanwhile); a code that is nobody's shows the open site, with the same answer as any other.
+- **The panel's door.** The password is compared through scrypt, and the couple's own is stored only as a scrypt hash. Five wrong tries from one address and it waits 15 minutes; fifteen from one network (a whole IPv6 range counts as one); after twenty from anywhere, one try every 3 seconds, with a separate, wider queue for a browser that has logged in before. Cookies are signed, `HttpOnly`, `SameSite=Strict` and, in production, `Secure`; they end with a new password, with a new `ADMIN_PASSWORD` on the server or with **Sair de todos os outros aparelhos**. Requests that change something are refused when they come from another site.
+- **Changing the password** is one screen in the panel (**Segurança**, the shield): the current one, the new one twice, a hint of how strong it is. Short or well-known passwords are refused.
+- **Browser rules on every answer.** A Content-Security-Policy that only runs this site's own script files (no page has a script written in it, and a test keeps it so), HSTS, no framing by other sites, no MIME sniffing, other sites learn only the site's address (never the invite's link), and `noindex` on everything private.
+- **Payments.** Prices are always worked out on the server. A card gift is written down only when Stripe says it is paid, for a session this site opened, with the amount Stripe charged, and never goes back to unpaid. The webhook takes only bodies signed by Stripe. "Já fiz o Pix" is taken only for a code this site signed, once.
+- **Limits that can't be turned on the guests.** Everything is counted per visitor, per invite and in total (`lib/limits.js`), so nobody fills the list with gifts that were never sent or tries stolen cards through the checkout. A flood of addresses fills nothing: when the counters are full, new visitors go through uncounted, and only the panel's door gets stricter.
+- **What people type** is stored as plain text, cut to size, shown with `textContent`, and a spreadsheet export never starts a cell with a formula.
+- `npm test` runs all of the above in `test/security.test.js`.
+
+What it does not do: the hour and day limits live in memory, so they start again when the free server restarts; a refund is made in Stripe and then removed by hand in **Recebidos**; a static Pix has no automatic confirmation.
 
 ## Payments
 
@@ -152,4 +212,4 @@ Render's free web services don't keep files between deploys, so production data 
 1. **Supabase**: create a project → Project Settings → Database → copy the *Session pooler* connection string → `DATABASE_URL`. Tables are created automatically on first start. Every table has row level security on with no policies, so Supabase's own web API can't read the guests' data; the site connects as the owner and isn't affected. Set `SEED_DEMO=false` (or remove it) **before** connecting the database, or the demo guests are saved for good.
 2. **Render**: New → Blueprint → this repo (`render.yaml`), then fill `PUBLIC_URL`, `ADMIN_PASSWORD`, `DATABASE_URL`, `PIX_KEY` and the Stripe keys.
 
-Requires Node 22.13+.
+After the first start, log in, set your own password in **Segurança** and fill **Site › Data e locais**.

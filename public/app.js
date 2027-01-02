@@ -122,6 +122,7 @@
     const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };
     $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
     $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; el.hidden = !v; });
+    $('.back__imprint [data-bind="cityShort"]').parentElement.hidden = !cfg.cityShort; // no town written: no lone separator
     const coupleChat = $('[data-whatsapp-couple]');
     coupleChat.hidden = !cfg.whatsapp;
     if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;

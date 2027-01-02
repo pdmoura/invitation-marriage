@@ -15,7 +15,7 @@ const PIX = { PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', P
 // A site of its own, as it runs on Render: behind Cloudflare, which names each visitor in a header.
 async function start({ env = {}, stripe = null, db, limits = true } = {}) {
   db ??= await openDb({ sqliteFile: ':memory:' });
-  const app = createApp({ db, stripe, limits, env: { ADMIN_PASSWORD: PASSWORD, RENDER: 'true', ...PIX, ...env } });
+  const app = createApp({ db, stripe, limits, env: { ADMIN_PASSWORD: PASSWORD, RENDER: 'true', PIX_UNSIGNED_UNTIL: '', ...PIX, ...env } });
   await app.locals.ready;
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -184,6 +184,12 @@ test('place and times are in no file a browser can ask for, whatever the address
     if (path === path.toLowerCase()) assert.ok([200, 301].includes((await site.call(path, { cookie })).status), `${path} for the couple`);
   }
   assert.equal((await site.call('/conceitos/base.js')).status, 200);
+  // The same files under another spelling (the file server decodes and tidies the address) are closed too.
+  for (const path of ['/conceitos//index.html', '/%63onceitos/', '/conceitos/%69ndex.html', '/conceitos/%65nvelope', '//conceitos/envelope', '/conceitos/envelope%2Ehtml', '/conceitos%2Fenvelope.html', '/conceitos/./envelope.html', '/conceitos/img/../envelope.html', '/conceitos/%2e/fita', '/conceitos%5Cpostal.html']) {
+    const res = await raw(site.base, path);
+    assert.ok(res.status === 302 || res.status >= 400, `${path} -> ${res.status}`);
+    assert.doesNotMatch(res.body, /Abrir o convite|Três jeitos/, path);
+  }
   // A code that is nobody's shows the open site, never an invitation.
   for (const path of ['/c/naoexiste', '/c/naoexiste?noenvelope', '/c/..%2fapi%2finvite', '/C/naoexiste']) {
     const res = await site.call(path);
@@ -252,6 +258,16 @@ test('thousands of addresses in one hand (an IPv6 /48) get fifteen tries between
   assert.equal((await site.login(PASSWORD, { from: '2001:db8:77:ffff::1' })).status, 429);
   assert.equal((await site.login(PASSWORD, { from: '2001:db8:78::1' })).status, 200, 'another network is not affected');
   await site.close();
+
+  // A network can be a carrier's whole pool: the neighbours' wrong tries never keep out a browser
+  // that has logged in before, nor stop it from changing the password.
+  const again = await start();
+  const couple = await again.login(PASSWORD, { from: '2001:db8:99:1::1' });
+  for (let i = 0; i < 15; i++) await again.login('errada', { from: `2001:db8:99:${i + 2}::1` });
+  assert.equal((await again.login(PASSWORD, { from: '2001:db8:99:fff::1' })).status, 429, 'a stranger of that network waits');
+  assert.equal((await again.login(PASSWORD, { from: '2001:db8:99:ffe::1', cookie: couple.cookie })).status, 200, 'the couple gets in');
+  assert.equal((await again.call('/api/admin/password', { method: 'POST', from: '2001:db8:99:1::1', cookie: couple.cookie, body: { current: PASSWORD, next: 'girassol-cerrado-2027' } })).status, 200);
+  await again.close();
 });
 
 test('a session cookie is only what this server signed, and a broken one is just not a session', async () => {
@@ -366,6 +382,12 @@ test('a new ADMIN_PASSWORD on the server ends every session signed under the old
   await site.close();
   site = await start({ db, env: { ADMIN_PASSWORD: 'outra-vez-trocada' } });
   assert.ok(await db.get("SELECT value FROM settings WHERE key = 'admin_password'"), 'starting alone writes nothing');
+  // Removing the old record never decides the login: if the database refuses once, the next right login removes it.
+  const run = db.run;
+  db.run = async (sql, ...rest) => { if (/^DELETE FROM settings/i.test(sql)) { db.run = run; throw new Error('connection dropped'); } return run(sql, ...rest); };
+  assert.equal((await site.login('outra-vez-trocada', { from: '203.0.113.8' })).status, 200);
+  db.run = run;
+  assert.ok(await db.get("SELECT value FROM settings WHERE key = 'admin_password'"), 'still there after the failed delete');
   assert.equal((await site.login('girassol-cerrado-2027')).status, 401);
   assert.equal((await site.login('outra-vez-trocada', { from: '203.0.113.9' })).status, 200);
   assert.equal(await db.get("SELECT value FROM settings WHERE key = 'admin_password'"), undefined);
@@ -416,6 +438,13 @@ test('"já fiz o Pix" is limited, so nobody fills the couple\'s list with gifts 
   assert.equal((await sent('198.51.100.32', { invite: invite.token })).status, 429, 'ten an hour per invite, from any address');
   const gifts = (await site.call('/api/admin/gifts', { cookie })).data;
   assert.equal(gifts.length, 20);
+  // A note without a signature is what the version before sent: taken only until the set moment.
+  const grace = await start({ env: { PIX_UNSIGNED_UNTIL: new Date(Date.now() + 60_000).toISOString() } });
+  const old = (await grace.call('/api/pix', { method: 'POST', body: { customAmount: 20 } })).data;
+  assert.equal((await grace.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: old.txid } })).status, 200);
+  assert.equal((await grace.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: 'PRESENTE0000AAAA', sig: 'errada' } })).status, 400, 'a wrong signature is never taken');
+  await grace.close();
+  assert.equal((await site.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: old.txid }, from: '198.51.100.36' })).status, 400);
   // The same note sent again (a second tap) is answered from the list and spends nothing.
   const once = (await site.call('/api/pix', { method: 'POST', body: { customAmount: 20 }, from: '198.51.100.34' })).data;
   for (let i = 0; i < 15; i++) assert.deepEqual((await site.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: once.txid, sig: once.sig }, from: '198.51.100.34' })).data, { ok: true });
@@ -480,6 +509,9 @@ test('card: only what Stripe says is paid is written down, once, and the calls t
   // …and an id Stripe doesn't know says so without repeating what Stripe answered.
   const missing = await confirm('cs_nao_existe');
   assert.equal(missing.status, 404);
+  // A few addresses asking about made-up payments never use up what a real giver needs.
+  for (let a = 0; a < 12; a++) for (let i = 0; i < 20; i++) await site.call('/api/checkout/confirm?session_id=cs_inventada', { from: `192.0.2.${a + 100}` });
+  assert.equal((await site.call('/api/checkout/confirm?session_id=cs_inventada', { from: '192.0.2.250' })).status, 404, 'someone else is still answered');
   // Stripe out of reach is "ask again", not "no such payment".
   const retrieve = stripe.checkout.sessions.retrieve;
   stripe.checkout.sessions.retrieve = async () => { throw Object.assign(new Error('Too many requests req_123'), { type: 'StripeRateLimitError' }); };

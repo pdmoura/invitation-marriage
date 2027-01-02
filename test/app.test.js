@@ -57,7 +57,7 @@ before(async () => {
     db,
     stripe: fakeStripe,
     limits: false,
-    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Pirenopolis', WHATSAPP: '+55 (61) 90000-0000' },
+    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Pirenopolis', WHATSAPP: '+55 (61) 90000-0000', PIX_UNSIGNED_UNTIL: '' },
   });
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -1177,6 +1177,6 @@ test('pages are sent with the couple\'s photos and colours, never the original o
   assert.equal(firstPaint(read('index.html')), read('index.html'));
   // every page a guest sees starts covered, and its look is applied before the body
   for (const file of ['index.html', 'obrigado.html', 'conceitos/envelope.html', 'conceitos/fita.html', 'conceitos/postal.html']) {
-    assert.match(read(file), /<html lang="pt-BR" class="is-loading">[\s\S]*<script src="\/(look-page|conceitos\/first)\.js"[^>]*><\/script>[\s\S]*<\/head>/, file);
+    assert.match(read(file), /<html lang="pt-BR" class="is-loading(?: is-public)?">[\s\S]*<script src="\/(look-page|conceitos\/first)\.js"[^>]*><\/script>[\s\S]*<\/head>/, file);
   }
 });
