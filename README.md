@@ -61,9 +61,9 @@ The stationery is photographed or painted, not drawn in CSS. The optimized image
 | `paper-800w.jpg` (cotton rag paper) | ChatGPT image (imagegen MCP) | every letter and card, and the envelope in A |
 | `linen-640w.jpg` (blue linen tablecloth) | ChatGPT image | the table under A |
 | `liner-640w.jpg` (ipê flowers on olive) | ChatGPT image | the envelope liner in A |
-| `seal-360w.png` (olive wax seal, "P&S") | ChatGPT image | the seal in A, split in two when it cracks |
-| `bow-cut-640w.png` (terracotta satin bow) | ChatGPT image on chroma green, cut out locally | the bow in B |
-| `stamp-320w.png` (ipê stamp, "BRASIL R$ 1,00") | ChatGPT image | the stamp in C |
+| `seal-360w.webp` (olive wax seal, "P&S") | ChatGPT image | the seal in A, split in two when it cracks |
+| `bow-cut-640w.webp` (terracotta satin bow) | ChatGPT image on chroma green, cut out locally | the bow in B |
+| `stamp-320w.webp` (ipê stamp, "BRASIL R$ 1,00") | ChatGPT image | the stamp in C |
 | `posy-flow-edit-420w.png` (dried capim-dourado and sempre-vivas) | Google Flow (Nano Banana 3), then edited in Flow: terracotta thread and an ipê flower | tucked under the ribbon in B |
 
 ![Generated stationery in the concepts](docs/screenshots/conceitos/05-imagens-geradas.jpg)

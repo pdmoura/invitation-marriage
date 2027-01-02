@@ -38,4 +38,5 @@
   };
   if (token && !window.WEDDING.whatsapp) document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(token)}`, onload: showChat }));
   else showChat();
+  window.Look.show(document.querySelectorAll('[data-photo]'));
 })();

@@ -49,11 +49,7 @@
 
   // The couple's background, colours and fonts. In the admin's preview they change while the couple
   // is choosing.
-  const paint = () => {
-    const { opening } = document.body.dataset;
-    window.OpeningColors.apply(opening, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, at: window.Look.at(SITE.focus?.openingBack), veil: SITE.veil ?? window.Look.VEIL.opening }, SITE.liner);
-    window.Look.applyFonts(opening, SITE.fonts);
-  };
+  const paint = () => window.Look.opening(document.body.dataset.opening, SITE);
   paint();
   let looking = ''; // what they are changing, for the page that shows it (the envelope's lining)
   window.Look.follow(SITE, paint, (at) => { looking = at; dispatchEvent(new CustomEvent('look-at', { detail: at })); });
@@ -266,11 +262,12 @@
   }
 
   async function ready() {
-    await Promise.all([loadInvite(), document.fonts?.ready]);
+    await loadInvite();
     bind();
     paint(); // pieces a page adds by script (the seal)
     setupReplay();
     setupLeave();
+    await window.Look.show($$('.stage img'));
     return invite;
   }
 

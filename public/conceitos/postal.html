@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="is-loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,8 +13,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="/img/site/hero.jpg">
+  <link rel="preload" as="image" data-for="postal" href="/img/site/hero.jpg">
+  <link rel="preload" as="image" href="/conceitos/img/stamp-320w.webp">
   <link rel="stylesheet" href="/conceitos/base.css">
+  <script src="/config.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/look.js"></script>
+  <script src="/conceitos/first.js" data-opening="postal"></script>
   <style>
     :root {
       --ground: #252c21;
@@ -176,7 +181,7 @@
                 <p><span data-bind="shortDate">17.07.2027</span><span data-bind="town"></span></p>
               </div>
             </div>
-            <img class="stamp" src="/conceitos/img/stamp-320w.png" alt="" width="320" height="427" decoding="async">
+            <img class="stamp" src="/conceitos/img/stamp-320w.webp" alt="" width="320" height="427" decoding="async">
             <svg class="postmark" viewBox="0 0 120 70" aria-hidden="true"><use href="#postmark" fill="#f8f5ee" stroke="#f8f5ee"/></svg>
           </div>
 
@@ -210,10 +215,7 @@
     </div>
   </main>
 
-  <script src="/config.js"></script>
   <script src="/i18n.js"></script>
-  <script src="/conceitos/colors.js"></script>
-  <script src="/look.js"></script>
   <script src="/conceitos/base.js"></script>
   <script src="/music.js" defer></script>
   <script src="/conceitos/postal.js"></script>

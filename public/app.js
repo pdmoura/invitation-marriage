@@ -835,12 +835,14 @@
   /* ---------------- boot ---------------- */
   (async () => {
     await loadInvite(); // it also says the guest's language, and so the currency
-    await loadCatalog();
     // Without an invitation there is nothing to reply to: no mention of it anywhere.
     root.classList.toggle('is-public', !invite);
     if (invite && cfg.cityShort) $('[data-stamp]').textContent = cfg.cityShort.replace(/\s*,\s*/g, ' · ').toUpperCase(); // "TOWN · UF"
     if (invite?.letter) $('[data-section="letter"]').hidden = false; // written for them: always shown
     applyLanguage();
+    window.Look.show(giftPage ? [] : $$('.hero__photo .is-on'));
+    await loadCatalog();
+    if (catalog) renderGifts();
     // The guest's chosen opening lives on their own link; offer it again from the footer.
     if (invite && inviteToken && !invite.preview) {
       const reopen = $('[data-reopen]');

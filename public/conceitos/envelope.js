@@ -8,7 +8,7 @@
   const shade = $('[data-shade]');
   const letter = $('[data-letter]');
   const fold = $('[data-fold]');
-  $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" data-tint="seal|/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
+  $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.webp" data-tint="seal|/conceitos/img/seal-360w.webp" alt="" width="360" height="360" decoding="async">'; });
 
   await Convite.ready();
   let started = false;

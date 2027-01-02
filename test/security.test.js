@@ -143,6 +143,17 @@ test('place and times are in no file a browser can ask for, whatever the address
   const invite = (await site.call('/api/admin/invites', { method: 'POST', cookie, body: { name: 'Bia', seats: 1 } })).data;
   assert.match((await site.call(`/config.js?c=${invite.token}`)).data, secret, 'the guest gets them');
 
+  // A photo of the place is the place: only the guest's page and data carry it, also in what is written into the page itself.
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const placePhoto = (await site.call('/api/admin/site/photo', { method: 'POST', cookie, body: { slot: 'ceremony', image_data: PNG } })).data.photos.ceremony;
+  const openPhoto = (await site.call('/api/admin/site/photo', { method: 'POST', cookie, body: { slot: 'hero1', image_data: PNG } })).data.photos.hero1;
+  assert.match(placePhoto, /^\/media\//);
+  for (const path of ['/', '/en', '/presentes', '/obrigado', '/?preview', '/config.js', '/config.js?open', '/c/naoexiste?noenvelope']) assert.ok(!(await site.call(path)).data.includes(placePhoto), path);
+  assert.ok((await site.call('/')).data.includes(openPhoto), 'the photos of the open site are written into it');
+  assert.ok((await site.call(`/c/${invite.token}?noenvelope`)).data.includes(placePhoto));
+  assert.ok((await site.call(`/config.js?c=${invite.token}`)).data.includes(placePhoto));
+  assert.ok((await site.call('/?preview', { cookie })).data.includes(placePhoto), 'the couple previews the guest\'s site');
+
   // The same file under other spellings of its address: always the open version, or nothing.
   const spellings = ['/config.js', '/%63onfig.js', '/config%2Ejs', '//config.js', '/./config.js', '/conceitos/../config.js', '/conceitos/%2e%2e/config.js',
     '/CONFIG.JS', '/config.js/', '/config.js?c=', '/config.js?c[]=x', `/config.js?c=${invite.token.toUpperCase()}x`, '/wedding.js', '/lib/wedding.js', '/../lib/wedding.js', '/%2e%2e/lib/wedding.js',
