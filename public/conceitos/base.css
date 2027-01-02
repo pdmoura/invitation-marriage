@@ -37,6 +37,11 @@ body {
 }
 body.is-open { overflow-y: auto; }
 
+/* Until the page is complete only its background colour shows (Look.show in look.js). If the scripts
+   never arrive, it shows by itself. */
+html.is-loading body { animation: wait 12s step-end both !important; }
+@keyframes wait { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }

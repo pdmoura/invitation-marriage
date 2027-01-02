@@ -645,7 +645,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 test('place, times and the couple\'s number go to guests and to the couple, never to someone without an invite', async () => {
   await login();
   const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Bia', seats: 1 } });
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Somnium', 'day.foot': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Somnium', 'day.travelText': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
   const secret = /Somnium|16h|T16:|Via 18|maps\.app|15h|Formosa|900000000|911111111/;
   await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { whatsapp: '(61) 91111-1111' } } });
   assert.equal((await siteConfig({ code: inv.token })).WEDDING.whatsapp, '5561911111111');
@@ -661,7 +661,7 @@ test('place, times and the couple\'s number go to guests and to the couple, neve
     assert.equal(conf.SITE.guest, true);
     assert.match(conf.WEDDING.ceremony.place, /Somnium/);
     assert.equal(conf.WEDDING.whatsapp, '5561900000000');
-    assert.equal(conf.SITE.texts.pt['day.foot'], 'Vans às 15h');
+    assert.equal(conf.SITE.texts.pt['day.travelText'], 'Vans às 15h');
   }
   // The guest's own pages ask with their code; the open site doesn't.
   for (const q of ['', '?noenvelope']) assert.match((await call(`/c/${inv.token}${q}`)).data, new RegExp(`src="/config\\.js\\?c=${inv.token}"`));
@@ -1133,4 +1133,24 @@ test('the general link: the same open site for everyone, one address per languag
   const two = await Promise.all([1, 2].map(async () => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Família Lima', seats: 2 } })).data));
   assert.notEqual(two[0].token, two[1].token);
   for (const { token } of two) assert.match((await call(`/c/${token}`)).data, new RegExp(`config\\.js\\?c=${token}"`));
+});
+
+test('pages are sent with the couple\'s photos and colours, never the original ones first', async () => {
+  const { firstPaint } = await import('../lib/first-paint.js');
+  const read = (file) => readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
+  const look = { photos: { hero1: '/media/a.jpg', postal: '/media/p.jpg' }, colors: { ground: '#5b2433' }, texture: 'folhas', page: { colors: { ground: '#26364d' } } };
+  const home = firstPaint(read('index.html'), look);
+  assert.match(home, /<link rel="preload" as="image" data-for="hero1" href="\/media\/a\.jpg">/);
+  assert.match(home, /data-photo="hero1" src="\/media\/a\.jpg"/);
+  assert.match(home, /data-photo="hero2" src="\/img\/site\/story-2\.jpg"/); // not changed: the original
+  assert.match(home, /name="theme-color" content="#26364d"/);
+  const card = firstPaint(read('conceitos/postal.html'), look, 'postal');
+  assert.match(card, /name="theme-color" content="#5b2433"/);
+  assert.match(card, /as="image" fetchpriority="high" href="\/conceitos\/img\/fundos\/folhas\.jpg"/);
+  assert.match(card, /data-photo="postal" src="\/media\/p\.jpg"/);
+  assert.equal(firstPaint(read('index.html')), read('index.html'));
+  // every page a guest sees starts covered, and its look is applied before the body
+  for (const file of ['index.html', 'obrigado.html', 'conceitos/envelope.html', 'conceitos/fita.html', 'conceitos/postal.html']) {
+    assert.match(read(file), /<html lang="pt-BR" class="is-loading">[\s\S]*Look\.(page|opening)\([\s\S]*<\/head>/, file);
+  }
 });
