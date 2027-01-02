@@ -541,7 +541,7 @@
       nudge.length && { ico: 'bell', tone: 'pending', title: `Lembrar ${plural(nudge.length, 'convite', 'convites')}`, text: 'Abriram e ainda não responderam', to: 'convidados', filter: 'pending' },
       unopened.length && { ico: 'send', tone: 'yes', title: `Enviar ${plural(unopened.length, 'convite', 'convites')}`, text: 'Ninguém abriu o link ainda', to: 'convidados', filter: 'unopened' },
       !invites.length && { ico: 'user-plus', tone: 'brand', title: 'Colocar os convidados', text: 'Importe a planilha ou crie um a um', to: 'convidados' },
-      site && /^local da/i.test(draft?.info.ceremony.place || '') && { ico: 'map-pin', tone: 'brand', title: 'Colocar os locais da festa', text: 'O convite ainda mostra um texto de exemplo', to: 'site/data' },
+      site && draft && (!draft.info.ceremony.place || /^local da/i.test(draft.info.ceremony.place)) && { ico: 'map-pin', tone: 'brand', title: 'Colocar os locais da festa', text: 'Os convidados ainda não veem onde é nem a que horas', to: 'site/data' },
       site && !Object.keys(site.photos).some((k) => !/Back$/.test(k)) && { ico: 'image', tone: 'brand', title: 'Colocar as fotos de vocês', text: 'O site ainda usa fotos de exemplo', to: 'site/fotos' },
       site && !site.music && { ico: 'music', tone: '', title: 'Escolher uma música', text: 'Toca quando o convite abre', to: 'site/musica' },
     ].filter(Boolean);
@@ -1038,7 +1038,9 @@
 
   // This invite's own letter. Choosing it starts from the site's letter, in the invite's language.
   const siteText = (l, key) => site?.texts?.[l]?.[key] ?? window.I18N[l][key];
-  const siteLetter = (l) => ['letter.p1', 'letter.p2', 'letter.p3'].map((k) => siteText(l, k)).join('\n\n');
+  // {time}, {city} and {town} are filled in as the guest's site does, so a letter started from this one carries the real words.
+  const placeWords = () => ({ time: cfg.ceremony?.time || '', city: cfg.cityShort || '', town: String(cfg.cityShort || '').split(',')[0].trim() });
+  const siteLetter = (l) => ['letter.p1', 'letter.p2', 'letter.p3'].map((k) => siteText(l, k)).join('\n\n').replace(/\{(time|city|town)\}/g, (_, k) => placeWords()[k]);
   function renderOwnLetter() {
     const f = editForm.elements;
     const own = f.letter_own.value === 'own';
@@ -1437,7 +1439,7 @@
     ['Capa', 'house', [['hero.lead', 'Frase abaixo dos nomes'], ['hero.where', 'Linha da cerimônia'], ['giftpage.lead', 'Frase da página /presentes']]],
     ['Carta', 'sticky-note', [['letter.title', 'Título'], ['letter.p1', 'Primeiro parágrafo'], ['letter.p2', 'Segundo parágrafo'], ['letter.p2Public', 'Segundo parágrafo no site aberto, para quem não tem convite'], ['letter.p3', 'Terceiro parágrafo']]],
     ['Legendas das fotos', 'image', [['photo.cap1', 'Foto da esquerda'], ['photo.cap2', 'Foto da direita']]],
-    ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
+    ['O grande dia', 'calendar-days', [['day.ceremony', 'Cerimônia'], ['day.reception', 'Recepção'], ['day.dress', 'Traje'], ['day.travelTag', 'Como chegar · etiqueta (ex.: 80 km)'], ['day.travelTitle', 'Como chegar · título'], ['day.travelText', 'Como chegar · texto'], ['day.foot', 'Linha no fim']]],
     ['Presentes', 'gift', [['gifts.title', 'Título'], ['gifts.lead', 'Texto'], ['simple.title', 'Título de “só contribuição”'], ['simple.text', 'Texto de “só contribuição”']]],
     ['Resposta e fim da página', 'heart', [['nudge.ask', 'Pergunta dos gatinhos no canto'], ['open.question', 'Pergunta para famílias'], ['open.yes', 'Botão de quem vai'], ['open.no', 'Botão de quem não vai'], ['open.doneNoText', 'Depois que alguém diz que não vai'], ['rsvp.yesTitle', 'Título de quem confirmou'], ['rsvp.noText', 'Texto de quem não vai'], ['footer.title', 'Despedida'], ['footer.text', 'Texto da despedida']]],
   ];
@@ -1477,8 +1479,10 @@
   addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
 
   async function loadSite() {
+    // Coming back after being signed out elsewhere: what was typed and not yet saved stays.
+    const typed = site && isDirty() ? draft : null;
     site = await api('/api/admin/site');
-    draft = editable(site);
+    draft = typed || editable(site);
     renderSite();
   }
   function renderSite() {

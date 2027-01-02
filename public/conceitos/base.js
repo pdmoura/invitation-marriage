@@ -110,7 +110,7 @@
       postmark: W.cityShort ? W.cityShort.replace(/\s*,\s*/g, ' · ').toUpperCase() : null,
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
-    $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
+    $$('[data-maps]').forEach((a) => { const url = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; if (url) a.href = url; a.hidden = !url; });
     $$('[data-maps="party"]').forEach((a) => { a.hidden = samePlace; });
     $$('[data-party-at]').forEach((el) => { el.style.display = W.party.time ? 'inline' : 'none'; });
     $$('[data-party-after]').forEach((el) => { el.style.display = W.party.time ? 'none' : ''; });
@@ -187,6 +187,8 @@
     scripts.forEach((s) => s.remove());
     body.replaceChildren(...[...page.body.childNodes].map((n) => document.importNode(n, true)));
     if (song) body.append(song);
+    window.Look.page(); // the couple's colours and fonts in the same step as the new page, never a frame later
+    if (SITE.guest === false) html.classList.add('is-public');
     scrollTo(0, 0);
     const filled = new Promise((ok) => { addEventListener('site-ready', ok, { once: true }); setTimeout(ok, 900); });
     for (const s of scripts) {

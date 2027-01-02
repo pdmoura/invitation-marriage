@@ -17,7 +17,12 @@
 
   // Card payments: confirm with Stripe so the gift shows up in the admin panel even without a webhook.
   const sessionId = params.get('session_id');
-  if (method === 'cartao' && sessionId) fetch(`/api/checkout/confirm?session_id=${encodeURIComponent(sessionId)}`).catch(() => {});
+  // Asked again a few times if the answer is not there yet (Stripe's own notice usually arrives first).
+  const confirmCard = async (tries = 3) => {
+    const paid = await fetch(`/api/checkout/confirm?session_id=${encodeURIComponent(sessionId)}`).then((r) => (r.ok ? r.json() : r.status === 429 || r.status >= 500 ? {} : { paid: true })).then((d) => d.paid).catch(() => false);
+    if (!paid && tries > 1) setTimeout(() => confirmCard(tries - 1), 4000);
+  };
+  if (method === 'cartao' && sessionId) confirmCard();
 
   window.Look.photos(window.SITE || {});
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -25,6 +30,8 @@
   const first = (guest.name || '').trim().split(/\s+/)[0];
   title.textContent = first ? t('thanks.titleName', { name: first }) : t('thanks.title');
   document.querySelector('[data-text]').textContent = method === 'pix' ? t('thanks.pixText') : t('thanks.text');
+  // The note "já fiz o Pix" did not reach the couple's list: ask the giver to tell them.
+  if (method === 'pix' && params.get('aviso') === '0') document.querySelector('[data-text]').append(` ${t('thanks.pixTell')}`);
 
   // The couple's number only comes to guests: ask for it with their code.
   const showChat = () => {
