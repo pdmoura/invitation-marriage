@@ -185,7 +185,7 @@ test('place and times are in no file a browser can ask for, whatever the address
   }
   assert.equal((await site.call('/conceitos/base.js')).status, 200);
   // The same files under another spelling (the file server decodes and tidies the address) are closed too.
-  for (const path of ['/conceitos//index.html', '/%63onceitos/', '/conceitos/%69ndex.html', '/conceitos/%65nvelope', '//conceitos/envelope', '/conceitos/envelope%2Ehtml', '/conceitos%2Fenvelope.html', '/conceitos/./envelope.html', '/conceitos/img/../envelope.html', '/conceitos/%2e/fita', '/conceitos%5Cpostal.html']) {
+  for (const path of ['/conceitos//index.html', '/%63onceitos/', '/conceitos/%69ndex.html', '/conceitos/%65nvelope', '//conceitos/envelope', '/conceitos/envelope%2Ehtml', '/conceitos%2Fenvelope.html', '/conceitos/./envelope.html', '/conceitos/img/../envelope.html', '/conceitos/%2e/fita', '/conceitos%5Cpostal.html', '/conceitos/a%5Cb/../envelope.html', '/conceitos/a%5Cb%2F..%2Findex.html', '/conceitos/%5C/../', '/a%5Cb/../conceitos/fita', '/conceitos/%5C%2F..%2Fenvelope']) {
     const res = await raw(site.base, path);
     assert.ok(res.status === 302 || res.status >= 400, `${path} -> ${res.status}`);
     assert.doesNotMatch(res.body, /Abrir o convite|Três jeitos/, path);
@@ -444,6 +444,13 @@ test('"já fiz o Pix" is limited, so nobody fills the couple\'s list with gifts 
   assert.equal((await grace.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: old.txid } })).status, 200);
   assert.equal((await grace.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: 'PRESENTE0000AAAA', sig: 'errada' } })).status, 400, 'a wrong signature is never taken');
   await grace.close();
+  // Only a full timestamp turns it on: a bare number is not read as a year.
+  for (const value of ['48', '9999', '2028', 'never']) {
+    const off = await start({ env: { PIX_UNSIGNED_UNTIL: value } });
+    const code = (await off.call('/api/pix', { method: 'POST', body: { customAmount: 20 } })).data;
+    assert.equal((await off.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: code.txid } })).status, 400, value);
+    await off.close();
+  }
   assert.equal((await site.call('/api/pix/sent', { method: 'POST', body: { customAmount: 20, txid: old.txid }, from: '198.51.100.36' })).status, 400);
   // The same note sent again (a second tap) is answered from the list and spends nothing.
   const once = (await site.call('/api/pix', { method: 'POST', body: { customAmount: 20 }, from: '198.51.100.34' })).data;

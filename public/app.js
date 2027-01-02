@@ -34,7 +34,7 @@
   const BARE = { 'letter.p2': 'letter.p2Public', 'day.title': 'day.titleBare', 'footer.text': 'footer.textBare', 'hero.where': '' };
   const t = (key, vars = {}) => {
     const place = where();
-    const text = String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key);
+    const text = String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? ''); // a text this page's older i18n.js lacks: nothing, never the key
     if (key in BARE && [...text.matchAll(PLACE)].some(([, k]) => !place[k])) return BARE[key] ? t(BARE[key], vars) : '';
     return text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? place[k] ?? '');
   };

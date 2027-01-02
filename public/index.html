@@ -13,6 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" data-for="hero1" href="/img/site/hero.jpg">
+  <!-- in the page itself, so it holds even if the stylesheet fails to arrive -->
+  <style>.is-public [data-guest-only] { display: none !important; }</style>
   <link rel="stylesheet" href="/styles.css">
   <script src="/config.js"></script>
   <script src="/conceitos/colors.js"></script>

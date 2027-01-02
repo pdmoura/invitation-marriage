@@ -1015,7 +1015,7 @@
     f.share_photo.value = '';
     ownPhoto = inv.share_image || null;
     $('[data-own-share]').open = Boolean(inv.share_title || inv.share_text || inv.share_image);
-    f.letter_own.value = inv.letter_text ? 'own' : '';
+    for (const r of f.letter_own) r.checked = r.value === (inv.letter_text ? 'own' : ''); // setting the group's value to '' would choose nothing
     f.letter_title.value = inv.letter_title || '';
     f.letter_text.value = inv.letter_text || '';
     $('[data-own-letter]').open = Boolean(inv.letter_text);
@@ -1519,7 +1519,7 @@
   const roomForPreview = matchMedia('(min-width: 1360px)');
   function updatePreview(force = false) {
     if (currentTab === 'site' && siteTab === 'look') { showLookPreview(); renderFonts(); }
-    if (currentTab !== 'site' || !roomForPreview.matches) return;
+    if (currentTab !== 'site' || !roomForPreview.matches || !site) return; // before the data arrives the chosen opening is not known
     const frame = $('[data-preview-frame]');
     const url = siteTab === 'look' ? lookUrl(textLang) : ['opening', 'music', 'share'].includes(siteTab) ? `/conceitos/${defaultOpening}?embed&lang=${textLang}` : `/?preview&embed&lang=${textLang}`;
     if (force && frame.dataset.url === url) { frame.src = url; return; } // it may have gone on to the site
