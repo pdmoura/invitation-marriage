@@ -54,27 +54,27 @@
 
   <main class="grid">
     <section class="concept">
-      <div class="phone"><iframe src="/conceitos/envelope?c=joana" title="Conceito A: envelope com lacre" loading="lazy"></iframe></div>
+      <div class="phone"><iframe src="/conceitos/envelope" title="Conceito A: envelope com lacre" loading="lazy"></iframe></div>
       <h2><span>A</span>Envelope com lacre</h2>
       <p>O mais clássico. Quebra o lacre de cera, a aba sobe mostrando o forro de ipês, a carta sai do envelope e se desdobra em três partes: os nomes, depois data e locais, por fim a resposta.</p>
       <div class="tags"><span>mesma identidade do site atual</span><span>~4 s</span><span>3D</span></div>
-      <div class="actions"><a class="primary" href="/conceitos/envelope?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="0">Rever</button></div>
+      <div class="actions"><a class="primary" href="/conceitos/envelope" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="0">Rever</button></div>
     </section>
 
     <section class="concept">
-      <div class="phone"><iframe src="/conceitos/fita?c=joana" title="Conceito B: fita e papel vegetal" loading="lazy"></iframe></div>
+      <div class="phone"><iframe src="/conceitos/fita" title="Conceito B: fita e papel vegetal" loading="lazy"></iframe></div>
       <h2><span>B</span>Fita e papel vegetal</h2>
       <p>Um cartão inteiro, já com tudo, coberto por papel vegetal e amarrado com fita de cetim e etiqueta com o nome. Um toque desfaz o laço e o vegetal levanta. O mais rápido e o que melhor cabe em telas pequenas.</p>
       <div class="tags"><span>tons do cerrado</span><span>~2,5 s</span><span>leve</span></div>
-      <div class="actions"><a class="primary" href="/conceitos/fita?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="1">Rever</button></div>
+      <div class="actions"><a class="primary" href="/conceitos/fita" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="1">Rever</button></div>
     </section>
 
     <section class="concept">
-      <div class="phone"><iframe src="/conceitos/postal?c=joana" title="Conceito C: postal do cerrado" loading="lazy"></iframe></div>
+      <div class="phone"><iframe src="/conceitos/postal" title="Conceito C: postal do cerrado" loading="lazy"></iframe></div>
       <h2><span>C</span>Postal do cerrado</h2>
-      <p>A foto de vocês dois como um cartão-postal, com selo de ipê e carimbo de Formosa. Um toque vira o postal na mão e o verso traz data, locais e a resposta. Fica lindo com uma foto de verdade de vocês.</p>
+      <p>A foto de vocês dois como um cartão-postal, com selo de ipê e carimbo da cidade. Um toque vira o postal na mão e o verso traz data, locais e a resposta. Fica lindo com uma foto de verdade de vocês.</p>
       <div class="tags"><span>foto em destaque</span><span>~1,5 s</span><span>noturno</span></div>
-      <div class="actions"><a class="primary" href="/conceitos/postal?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="2">Rever</button></div>
+      <div class="actions"><a class="primary" href="/conceitos/postal" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="2">Rever</button></div>
     </section>
   </main>
 
@@ -85,10 +85,6 @@
     </div>
   </section>
 
-  <script>
-    document.querySelectorAll('[data-replay]').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('iframe')[b.dataset.replay].contentWindow.postMessage('replay', location.origin);
-    }));
-  </script>
+  <script src="/conceitos/gallery.js"></script>
 </body>
 </html>

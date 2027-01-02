@@ -13,7 +13,7 @@ web
 
 ## Product Purpose
 
-A personal wedding invitation for 17 July 2027 in Formosa, Goiás (Brazil). Each guest gets their own link. It opens like a real envelope and shows the date, the places and a one-tap RSVP for exactly the people the couple invited. It also collects cash gifts by Pix or card, because the couple moves to Mexico right after the wedding and can't carry physical gifts. Success: guests confirm in seconds, find the date and location immediately, and gift without friction.
+A personal wedding invitation for 17 July 2027 in the Brazilian cerrado. Each guest gets their own link. It opens like a real envelope and shows the date, the places and a one-tap RSVP for exactly the people the couple invited. It also collects cash gifts by Pix or card, because the couple moves to Mexico right after the wedding and can't carry physical gifts. Success: guests confirm in seconds, find the date and location immediately, and gift without friction.
 
 ## Positioning
 
@@ -24,7 +24,7 @@ An invitation addressed to one household, not a public wedding website. The link
 - Links are sent one by one from the admin via WhatsApp, in the guest's language (PT, EN or ES).
 - RSVP is all-or-nothing for the reserved seats; guests cannot add people.
 - Gifts are money: static Pix QR (confirmed manually by the couple in their bank) or Stripe card checkout. Humorous gift items exist only as a friendlier way to give.
-- Dry season in the cerrado in July; ceremony 16h, reception 18h (venues still to be confirmed).
+- Dry season in the cerrado in July; an afternoon ceremony and the reception right after it (place and times are set in the admin, never in the repository).
 
 ## Capabilities and Constraints
 

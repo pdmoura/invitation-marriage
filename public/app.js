@@ -27,7 +27,17 @@
   // The couple's own wording (edited in the admin) wins over the built-in texts.
   const SITE = window.SITE || { texts: {}, photos: {}, order: [], hidden: [] };
   const own = (l, key) => SITE.texts?.[l]?.[key];
-  const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  // {time}, {city} and {town} in any text are the ceremony's hour and the place, which only guests have.
+  const where = () => ({ time: cfg.ceremony?.time || '', city: cfg.cityShort || '', town: String(cfg.cityShort || '').split(',')[0].trim() });
+  const PLACE = /\{(time|city|town)\}/g;
+  // A text that names the hour or the town, on a site that has none written yet: its plain version (or nothing).
+  const BARE = { 'letter.p2': 'letter.p2Public', 'day.title': 'day.titleBare', 'footer.text': 'footer.textBare', 'hero.where': '' };
+  const t = (key, vars = {}) => {
+    const place = where();
+    const text = String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? ''); // a text this page's older i18n.js lacks: nothing, never the key
+    if (key in BARE && [...text.matchAll(PLACE)].some(([, k]) => !place[k])) return BARE[key] ? t(BARE[key], vars) : '';
+    return text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? place[k] ?? '');
+  };
   const locale = () => t('locale');
 
   const eventDate = new Date(cfg.date);
@@ -54,6 +64,7 @@
     prepareLooks();
     root.lang = locale();
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n="hero.where"], [data-i18n="day.travelTag"]').forEach((el) => { el.hidden = !el.textContent.trim(); }); // nothing written: no empty line
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $$('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
     $$('[data-long-date-weekday]').forEach((el) => { el.textContent = fmtDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); });
@@ -73,9 +84,9 @@
     renderLetter();
     buildSpines();
     if (invite) renderInvite();
-    else if (!giftPage) {
-      // Someone without an invitation link: the site, without any of the reply parts.
-      $('.hero__lead').textContent = t('hero.leadPublic');
+    else {
+      // Someone without an invitation link: the site, without any of the reply parts (nor a "see you there").
+      if (!giftPage) $('.hero__lead').textContent = t('hero.leadPublic');
       $('[data-i18n="footer.title"]').textContent = t('footer.titlePublic');
     }
     if (catalog) renderGifts();
@@ -84,7 +95,7 @@
   /* ---------------- the letter: the site's, or one written only for this guest ---------------- */
   function renderLetter() {
     const own = invite?.letter;
-    const name = (s) => s.replace(/\{nome\}/gi, () => invite?.name || '');
+    const name = (s) => s.replace(/\{nome\}/gi, () => invite?.name || '').replace(PLACE, (_, k) => where()[k]);
     $('#letter-title').textContent = name(own?.title || t('letter.title'));
     const text = own ? own.text : [t('letter.p1'), t(invite ? 'letter.p2' : 'letter.p2Public'), invite ? t('letter.p3') : ''].join('\n\n');
     $('[data-letter]').replaceChildren(...name(text).split(/\n{2,}/).filter((p) => p.trim()).map((p) => Object.assign(document.createElement('p'), { textContent: p.trim() })));
@@ -110,7 +121,8 @@
   function bindDetails() {
     const bindings = { ...cfg, first: cfg.couple.first, second: cfg.couple.second };
     $$('[data-bind]').forEach((el) => { const v = get(bindings, el.dataset.bind); if (v != null) el.textContent = v; });
-    $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; });
+    $$('[data-href]').forEach((el) => { const v = get(cfg, el.dataset.href); if (v) el.href = v; el.hidden = !v; });
+    $('.back__imprint [data-bind="cityShort"]').parentElement.hidden = !cfg.cityShort; // no town written: no lone separator
     const coupleChat = $('[data-whatsapp-couple]');
     coupleChat.hidden = !cfg.whatsapp;
     if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
@@ -678,7 +690,7 @@
   const pixView = $('[data-view="pix"]', dlg);
   const errorEl = $('[data-donate-error]');
   const amountInput = $('[data-donate-amount]');
-  const donate = { item: null, qty: 1, txid: null };
+  const donate = { item: null, qty: 1, txid: null, sig: null };
   const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500], MXN: [300, 500, 1000, 2000, 3000] };
 
   const abroad = () => Boolean(catalog) && catalog.currency !== 'BRL';
@@ -797,6 +809,7 @@
       }
       const pix = await post('/api/pix', payload());
       donate.txid = pix.txid;
+      donate.sig = pix.sig; // the server's proof that the reference is its own
       $('[data-pix-total]').textContent = brl(pix.total);
       $('[data-pix-qr]').innerHTML = pix.qrSvg;
       $('[data-pix-payload]').value = pix.payload;
@@ -825,8 +838,18 @@
   $('[data-pix-done]').addEventListener('click', async (e) => {
     if (invite?.preview) { closeDonate(); return; } // the couple trying it out: nothing to record
     e.currentTarget.disabled = true;
-    try { await post('/api/pix/sent', { ...payload(), txid: donate.txid }); } catch { /* the Pix itself already happened */ }
-    location.href = `/obrigado?metodo=pix&lang=${lang}`;
+    // The Pix itself already happened. If the couple's list could not take the note (asked twice, a
+    // moment apart), the thank-you page asks the giver to tell them.
+    let noted = false;
+    for (let tries = 0; tries < 2 && !noted; tries++) {
+      if (tries) await new Promise((ok) => { setTimeout(ok, 1500); });
+      try {
+        const answer = await post('/api/pix/sent', { ...payload(), txid: donate.txid, sig: donate.sig });
+        if (answer.recorded === false) break;
+        noted = true;
+      } catch { /* once more, then go on */ }
+    }
+    location.href = `/obrigado?metodo=pix&lang=${lang}${noted ? '' : '&aviso=0'}`;
   });
 
   /* ---------------- boot ---------------- */
@@ -834,7 +857,7 @@
     await loadInvite(); // it also says the guest's language, and so the currency
     // Without an invitation there is nothing to reply to: no mention of it anywhere.
     root.classList.toggle('is-public', !invite);
-    if (invite) $('[data-stamp]').textContent = 'FORMOSA · GO';
+    if (invite && cfg.cityShort) $('[data-stamp]').textContent = cfg.cityShort.replace(/\s*,\s*/g, ' · ').toUpperCase(); // "TOWN · UF"
     if (invite?.letter) $('[data-section="letter"]').hidden = false; // written for them: always shown
     applyLanguage();
     window.Look.show(giftPage ? [] : $$('.hero__photo .is-on'));

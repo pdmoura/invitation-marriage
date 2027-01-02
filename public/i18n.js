@@ -7,25 +7,25 @@ window.I18N = {
 
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'vão se casar e querem você lá.',
-    'hero.where': 'Cerimônia às 16h · Formosa, Goiás', 'hero.count': 'Faltam {n} dias', 'hero.count1': 'Falta 1 dia',
+    'hero.where': 'Cerimônia às {time} · {city}', 'hero.count': 'Faltam {n} dias', 'hero.count1': 'Falta 1 dia',
     'count.days': 'dias', 'count.day': 'dia', 'count.hours': 'horas', 'count.hour': 'hora', 'count.min': 'min', 'count.sec': 'seg', 'count.today': 'É hoje!',
     'action.rsvp': 'Confirmar presença', 'action.gifts': 'Lista de presentes', 'action.place': 'Local da cerimônia',
 
     'letter.title': 'Uma carta para você',
     'letter.p1': 'Tudo começou num café em 2019, com um amigo em comum e uma conversa que durou até fecharem as portas. Depois vieram as viagens, as mudanças e um pedido de joelhos que ninguém esqueceu.',
-    'letter.p2': 'No dia 17 de julho dizemos sim em Formosa, Goiás, em plena estação dos ipês. Logo depois começamos uma vida nova no México.',
+    'letter.p2': 'No dia 17 de julho dizemos sim em {town}, em plena estação dos ipês. Logo depois começamos uma vida nova no México.',
     'letter.p2Public': 'No dia 17 de julho dizemos sim, em plena estação dos ipês. Logo depois começamos uma vida nova no México.',
     'letter.p3': 'Antes de partir, queremos estar perto de quem fez parte dessa história. Por isso este convite é só seu: confirme em um toque e venha comemorar com a gente.',
     'letter.deadline': 'Responda até {deadline}',
 
     'calendar.save': 'Salvar na agenda', 'calendar.title': 'Casamento {couple}',
 
-    'day.title': '{day}, em Formosa',
+    'day.title': '{day}, em {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Mapa',
     'day.ceremony': 'Cerimônia', 'day.reception': 'Recepção', 'day.map': 'Abrir no mapa',
     'day.after': 'Em seguida', 'day.samePlace': 'No mesmo lugar',
     'day.dressShort': 'Traje', 'day.dress': 'Esporte fino',
     'looks.open': 'Ver ideias de looks', 'looks.tap': 'Toque aqui e veja {n} ideias', 'looks.tap1': 'Toque aqui e veja a ideia', 'looks.title': 'Ideias de looks', 'looks.photo': 'Ideia {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Próxima foto', 'looks.close': 'Fechar',
-    'day.travelTitle': 'Como chegar', 'day.travelText': 'Formosa fica a 80 km de Brasília, cerca de 1 hora de carro pela BR-020. O aeroporto mais próximo é o de Brasília (BSB).', 'day.route': 'Ver rota',
+    'day.travelTitle': 'Como chegar', 'day.travelText': 'O endereço e o mapa estão nos cartões ao lado. Se tiver dúvida sobre o caminho, é só chamar.', 'day.route': 'Ver rota',
 
     'giftpage.kicker': 'Lista de presentes', 'giftpage.cta': 'Ver a lista',
     'giftpage.lead': 'Mesmo de longe, dá para fazer parte do nosso começo no México.',
@@ -60,12 +60,12 @@ window.I18N = {
     'nudge.done': 'Presença confirmada', 'nudge.rethink': 'Mudou de ideia?',
     seat: 'lugar', seats: 'lugares',
 
-    'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em Formosa.',
+    'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em {town}.', 'footer.textBare': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver.',
     'footer.reopen': 'Abrir o convite de novo', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Presente recebido', 'thanks.title': 'Muito obrigado!', 'thanks.titleName': 'Obrigado, {name}!',
     'thanks.text': 'Seu presente chegou com todo o carinho. Prometemos usar com sabedoria (ou quase).',
-    'thanks.pixText': 'Assim que o Pix cair, a gente comemora.', 'thanks.pixAsk': 'Se quiser, mande um aviso para sabermos que foi você!',
+    'thanks.pixText': 'Assim que o Pix cair, a gente comemora.', 'thanks.pixAsk': 'Se quiser, mande um aviso para sabermos que foi você!', 'thanks.pixTell': 'Não conseguimos anotar o seu nome por aqui: conte aos noivos que o Pix foi seu.',
     'thanks.whatsapp': 'Avisar os noivos no WhatsApp', 'thanks.back': 'Voltar ao convite', 'thanks.backSite': 'Voltar ao site',
     'thanks.waMsg': '🎁 Acabei de enviar um presente de casamento!',
 
@@ -90,25 +90,25 @@ window.I18N = {
 
 
     'hero.greeting': 'For {name}', 'hero.lead': 'are getting married and want you there.',
-    'hero.where': 'Ceremony at 4 pm · Formosa, Goiás, Brazil', 'hero.count': '{n} days to go', 'hero.count1': '1 day to go',
+    'hero.where': 'Ceremony at {time} · {city}, Brazil', 'hero.count': '{n} days to go', 'hero.count1': '1 day to go',
     'count.days': 'days', 'count.day': 'day', 'count.hours': 'hours', 'count.hour': 'hour', 'count.min': 'min', 'count.sec': 'sec', 'count.today': 'It’s today!',
     'action.rsvp': 'RSVP', 'action.gifts': 'Gift registry', 'action.place': 'Location',
 
     'letter.title': 'A letter for you',
     'letter.p1': 'It all started at a café in 2019, with a mutual friend and a conversation that lasted until they closed the doors. Then came the trips, the moves and a proposal on one knee nobody forgot.',
-    'letter.p2': 'On 17 July we say yes in Formosa, Goiás, right in the season when the ipê trees bloom. Soon after, we start a new life in Mexico.',
+    'letter.p2': 'On 17 July we say yes in {town}, right in the season when the ipê trees bloom. Soon after, we start a new life in Mexico.',
     'letter.p2Public': 'On July 17 we say “I do”, right in ipê season. Soon after, we start a new life in Mexico.',
     'letter.p3': 'Before we go, we want to be close to everyone who is part of this story. That is why this invitation is yours alone: reply in one tap and come celebrate with us.',
     'letter.deadline': 'Please reply by {deadline}',
 
     'calendar.save': 'Add to calendar', 'calendar.title': "{couple}'s wedding",
 
-    'day.title': '{day}, in Formosa',
+    'day.title': '{day}, in {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Map',
     'day.ceremony': 'Ceremony', 'day.reception': 'Reception', 'day.map': 'Open in maps',
     'day.after': 'Right after', 'day.samePlace': 'Same place',
     'day.dressShort': 'Dress', 'day.dress': 'Smart casual',
     'looks.open': 'See outfit ideas', 'looks.tap': 'Tap here to see {n} ideas', 'looks.tap1': 'Tap here to see the idea', 'looks.title': 'Outfit ideas', 'looks.photo': 'Idea {n} of {total}', 'looks.back': 'See all', 'looks.prev': 'Previous photo', 'looks.next': 'Next photo', 'looks.close': 'Close',
-    'day.travelTitle': 'Getting there', 'day.travelText': 'Formosa is 80 km from Brasília, about an hour by car on the BR-020. The nearest airport is Brasília (BSB).', 'day.route': 'See the route',
+    'day.travelTitle': 'Getting there', 'day.travelText': 'The address and the map are on the cards beside this one. Any doubt about the way, just message us.', 'day.route': 'See the route',
 
     'giftpage.kicker': 'Gift list', 'giftpage.cta': 'See the list',
     'giftpage.lead': 'Even from far away, you can be part of our new start in Mexico.',
@@ -143,12 +143,12 @@ window.I18N = {
     'nudge.done': 'You’re confirmed', 'nudge.rethink': 'Changed your mind?',
     seat: 'seat', seats: 'seats',
 
-    'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in Formosa.',
+    'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in {town}.', 'footer.textBare': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you.',
     'footer.reopen': 'Open the invitation again', 'footer.photos': 'Photos: Unsplash',
 
     'thanks.label': 'Gift received', 'thanks.title': 'Thank you so much!', 'thanks.titleName': 'Thank you, {name}!',
     'thanks.text': 'Your gift arrived with all its love. We promise to spend it wisely (mostly).',
-    'thanks.pixText': "As soon as the Pix arrives we'll celebrate.", 'thanks.pixAsk': 'Feel free to message us so we know it was you!',
+    'thanks.pixText': "As soon as the Pix arrives we'll celebrate.", 'thanks.pixAsk': 'Feel free to message us so we know it was you!', 'thanks.pixTell': 'We could not write your name down here: please tell the couple the Pix was yours.',
     'thanks.whatsapp': 'Message the couple on WhatsApp', 'thanks.back': 'Back to the invitation', 'thanks.backSite': 'Back to the site',
     'thanks.waMsg': '🎁 I just sent you a wedding gift!',
 
@@ -173,25 +173,25 @@ window.I18N = {
 
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'se casan y quieren que estés ahí.',
-    'hero.where': 'Ceremonia a las 16 h · Formosa, Goiás, Brasil', 'hero.count': 'Faltan {n} días', 'hero.count1': 'Falta 1 día',
+    'hero.where': 'Ceremonia a las {time} · {city}, Brasil', 'hero.count': 'Faltan {n} días', 'hero.count1': 'Falta 1 día',
     'count.days': 'días', 'count.day': 'día', 'count.hours': 'horas', 'count.hour': 'hora', 'count.min': 'min', 'count.sec': 'seg', 'count.today': '¡Es hoy!',
     'action.rsvp': 'Confirmar asistencia', 'action.gifts': 'Lista de regalos', 'action.place': 'Ubicación',
 
     'letter.title': 'Una carta para ti',
     'letter.p1': 'Todo empezó en un café en 2019, con un amigo en común y una conversación que duró hasta que cerraron. Después vinieron los viajes, las mudanzas y una propuesta de rodillas que nadie olvidó.',
-    'letter.p2': 'El 17 de julio decimos que sí en Formosa, Goiás, en plena temporada de los ipês en flor. Poco después empezamos una vida nueva en México.',
+    'letter.p2': 'El 17 de julio decimos que sí en {town}, en plena temporada de los ipês en flor. Poco después empezamos una vida nueva en México.',
     'letter.p2Public': 'El 17 de julio decimos que sí, en plena temporada de los ipês. Poco después empezamos una vida nueva en México.',
     'letter.p3': 'Antes de partir queremos estar cerca de quienes forman parte de esta historia. Por eso esta invitación es solo tuya: confirma con un toque y ven a celebrar con nosotros.',
     'letter.deadline': 'Responde antes del {deadline}',
 
     'calendar.save': 'Guardar en el calendario', 'calendar.title': 'Boda de {couple}',
 
-    'day.title': '{day}, en Formosa',
+    'day.title': '{day}, en {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Mapa',
     'day.ceremony': 'Ceremonia', 'day.reception': 'Recepción', 'day.map': 'Abrir en el mapa',
     'day.after': 'Enseguida', 'day.samePlace': 'En el mismo lugar',
     'day.dressShort': 'Vestimenta', 'day.dress': 'Formal ligero',
     'looks.open': 'Ver ideas de looks', 'looks.tap': 'Toca aquí y mira {n} ideas', 'looks.tap1': 'Toca aquí y mira la idea', 'looks.title': 'Ideas de looks', 'looks.photo': 'Idea {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Foto siguiente', 'looks.close': 'Cerrar',
-    'day.travelTitle': 'Cómo llegar', 'day.travelText': 'Formosa está a 80 km de Brasilia, cerca de una hora en coche por la BR-020. El aeropuerto más cercano es el de Brasilia (BSB).', 'day.route': 'Ver la ruta',
+    'day.travelTitle': 'Cómo llegar', 'day.travelText': 'La dirección y el mapa están en las tarjetas de al lado. Cualquier duda sobre el camino, escríbenos.', 'day.route': 'Ver la ruta',
 
     'giftpage.kicker': 'Lista de regalos', 'giftpage.cta': 'Ver la lista',
     'giftpage.lead': 'Aunque estés lejos, puedes ser parte de nuestro nuevo comienzo en México.',
@@ -226,12 +226,12 @@ window.I18N = {
     'nudge.done': 'Asistencia confirmada', 'nudge.rethink': '¿Cambiaste de idea?',
     seat: 'lugar', seats: 'lugares',
 
-    'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en Formosa.',
+    'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en {town}.', 'footer.textBare': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte.',
     'footer.reopen': 'Abrir la invitación otra vez', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Regalo recibido', 'thanks.title': '¡Muchas gracias!', 'thanks.titleName': '¡Gracias, {name}!',
     'thanks.text': 'Tu regalo llegó con todo el cariño. Prometemos usarlo con sabiduría (o casi).',
-    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos.', 'thanks.pixAsk': '¡Si quieres, avísanos para saber que fuiste tú!',
+    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos.', 'thanks.pixAsk': '¡Si quieres, avísanos para saber que fuiste tú!', 'thanks.pixTell': 'No pudimos anotar tu nombre aquí: cuéntales a los novios que el Pix fue tuyo.',
     'thanks.whatsapp': 'Avisar a los novios por WhatsApp', 'thanks.back': 'Volver a la invitación', 'thanks.backSite': 'Volver al sitio',
     'thanks.waMsg': '🎁 ¡Acabo de enviarles un regalo de boda!',
 

@@ -8,6 +8,14 @@ let db;
 let server;
 let base;
 let cookie = '';
+// A made-up place: the real one is only in the couple's database.
+const VENUE = {
+  date: '2027-07-17T16:00:00-03:00',
+  cityShort: 'Pirenópolis, GO',
+  ceremony: { time: '16h', place: 'Espaço Jabuticaba', address: 'Rua 7, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
+  party: { time: '18h', place: 'Espaço Jabuticaba', address: 'Rua 7, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
+};
+const SECRET = /Jabuticaba|16h|18h|T16:|Rua 7|maps\.app|Piren[oó]polis/i;
 let checkoutParams;
 let stripeSession = {}; // extra fields for the next session read back from Stripe
 
@@ -48,10 +56,16 @@ before(async () => {
   const app = createApp({
     db,
     stripe: fakeStripe,
-    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Formosa', WHATSAPP: '+55 (61) 90000-0000' },
+    limits: false,
+    env: { ADMIN_PASSWORD: 'segredo', PIX_KEY: 'casal@example.com', PIX_RECEIVER_NAME: 'Pedro e Sara', PIX_CITY: 'Pirenopolis', WHATSAPP: '+55 (61) 90000-0000', PIX_UNSIGNED_UNTIL: '' },
   });
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
+  // Place and times are never in a file: the couple types them in the admin, and they live in the database.
+  const { headers } = await call('/api/admin/login', { method: 'POST', body: { password: 'segredo' } });
+  cookie = headers.get('set-cookie').split(';')[0];
+  assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: VENUE } })).status, 200);
+  cookie = '';
 });
 
 after(() => server.close());
@@ -137,9 +151,14 @@ test('pix gift is pending until the couple confirms it', async () => {
   assert.equal(pix.data.total, 110);
   assert.match(pix.data.payload, /^000201/);
 
-  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...cart, txid: 'hack' } })).status, 400);
-  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...cart, txid: pix.data.txid } })).status, 200);
-  await call('/api/pix/sent', { method: 'POST', body: { ...cart, txid: pix.data.txid } }); // duplicate click is ignored
+  // Only a code this site made for this visit is recorded: not an invented one, not one without its signature.
+  const sent = { ...cart, txid: pix.data.txid, sig: pix.data.sig };
+  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...sent, txid: 'hack' } })).status, 400);
+  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...cart, txid: pix.data.txid } })).status, 400);
+  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...sent, txid: 'PRESENTEBEEF0001' } })).status, 400);
+  assert.equal((await call('/api/pix/sent', { method: 'POST', body: { ...sent, sig: `${pix.data.sig.slice(0, -1)}${pix.data.sig.endsWith('A') ? 'B' : 'A'}` } })).status, 400);
+  assert.equal((await call('/api/pix/sent', { method: 'POST', body: sent })).status, 200);
+  await call('/api/pix/sent', { method: 'POST', body: sent }); // duplicate click is ignored
 
   let gifts = (await call('/api/admin/gifts', { auth: true })).data;
   assert.equal(gifts.length, 1);
@@ -244,7 +263,8 @@ test('a family imported on one line becomes one invite', async () => {
 test('people on the list are grouped into one invite, and whoever receives it keeps their link', async () => {
   await importList('Ana Reis; 1; 61 98888-0001\nBeto Reis; 1; 61 98888-0002\nCaio Reis; 1\nDora Reis; 1\nEva; 1');
   const [ana, beto, caio, dora] = await Promise.all(['Ana Reis', 'Beto Reis', 'Caio Reis', 'Dora Reis'].map(byName));
-  await call('/api/pix/sent', { method: 'POST', body: { customAmount: 50, txid: 'PRESENTEBEEF0001', invite: beto.token, name: 'Beto' } });
+  const betoPix = (await call('/api/pix', { method: 'POST', body: { customAmount: 50, invite: beto.token, name: 'Beto' } })).data;
+  await call('/api/pix/sent', { method: 'POST', body: { customAmount: 50, txid: betoPix.txid, sig: betoPix.sig, invite: beto.token, name: 'Beto' } });
 
   await call(`/api/admin/invites/${caio.id}`, { method: 'PATCH', auth: true, body: { notes: 'Mesa 3' } });
 
@@ -266,7 +286,7 @@ test('people on the list are grouped into one invite, and whoever receives it ke
     ['Ana Reis', '5561988880001', false], ['Beto Reis', '5561988880002', true], ['Caio Reis', null, false], ['Dora Reis', null, false], ['Lia', null, false],
   ]);
   const gifts = (await call('/api/admin/gifts', { auth: true })).data;
-  assert.equal(gifts.find((g) => g.reference === 'PRESENTEBEEF0001').invite_id, beto.id);
+  assert.equal(gifts.find((g) => g.reference === betoPix.txid).invite_id, beto.id);
 
   // Ana moves to another invite: she takes her number, and the family goes on without her.
   const eva = await byName('Eva');
@@ -645,21 +665,24 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 test('place, times and the couple\'s number go to guests and to the couple, never to someone without an invite', async () => {
   await login();
   const { data: inv } = await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Bia', seats: 1 } });
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Somnium', 'day.travelText': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
-  const secret = /Somnium|16h|T16:|Via 18|maps\.app|15h|Formosa|900000000|911111111/;
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { whatsapp: '(61) 91111-1111' } } });
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: { pt: { 'hero.where': 'Às 16h no Jabuticaba', 'day.travelText': 'Vans às 15h', 'letter.p1': 'Oi' } } } });
+  const secret = new RegExp(`${SECRET.source}|15h|900000000|911111111`, 'i');
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ...VENUE, whatsapp: '(61) 91111-1111' } } });
   assert.equal((await siteConfig({ code: inv.token })).WEDDING.whatsapp, '5561911111111');
   assert.equal((await siteConfig({ open: true })).WEDDING.whatsapp, '');
   assert.doesNotMatch((await call('/config.js')).data, secret);
-  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: {} } });
-  for (const path of ['/config.js', '/config.js?c=nao-existe', '/', '/presentes', '/obrigado']) assert.doesNotMatch((await call(path)).data.replace(/<body>[\s\S]*/, ''), secret, path);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: VENUE } });
+  // Nothing a stranger can ask for carries them: pages, scripts, texts, the openings, a code that doesn't exist.
+  const asked = ['/config.js', '/config.js?open', '/config.js?c=nao-existe', '/config.js?c=../x', '/', '/pt', '/en', '/es', '/presentes', '/obrigado', '/c/nao-existe', '/c/nao-existe?noenvelope',
+    '/i18n.js', '/app.js', '/conceitos/base.js', '/conceitos/envelope.html', '/conceitos/fita.html', '/conceitos/postal.html', '/conceitos/', '/api/gifts', '/api/invite/nao-existe'];
+  for (const path of asked) assert.doesNotMatch(String((await call(path)).data.error ?? (await call(path)).data), secret, path);
   const open = await siteConfig({ open: true });
   assert.equal(open.SITE.guest, false);
   assert.equal(open.SITE.texts.pt['letter.p1'], 'Oi');
   assert.equal(open.WEDDING.date.slice(0, 10), '2027-07-17');
   for (const conf of [await siteConfig(), await siteConfig({ code: inv.token })]) {
     assert.equal(conf.SITE.guest, true);
-    assert.match(conf.WEDDING.ceremony.place, /Somnium/);
+    assert.match(conf.WEDDING.ceremony.place, /Jabuticaba/);
     assert.equal(conf.WEDDING.whatsapp, '5561900000000');
     assert.equal(conf.SITE.texts.pt['day.travelText'], 'Vans às 15h');
   }
@@ -723,8 +746,9 @@ test('texts, order, hidden parts and details reach the public site', async () =>
   assert.deepEqual(SITE.order, ['gifts', 'letter', 'day', 'rsvp']);
   assert.deepEqual(SITE.hidden, ['day']); // the reply can never be hidden
   assert.equal(WEDDING.ceremony.place, 'Igreja </script> Matriz');
-  assert.ok(WEDDING.ceremony.time, 'details not sent keep their value');
+  assert.ok(WEDDING.rsvpDeadline && WEDDING.couple.first, 'details not sent keep their value');
   assert.equal((await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: { ceremony: { mapsUrl: 'javascript:alert(1)' } } } })).status, 400);
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { info: VENUE } });
 });
 
 test('the invitation shows names, date and place, and leads on to the site', async () => {
@@ -733,7 +757,8 @@ test('the invitation shows names, date and place, and leads on to the site', asy
   for (const page of ['envelope.html', 'fita.html', 'postal.html']) {
     const html = read(page);
     assert.doesNotMatch(html, /data-rsvp|data-pix-open|data-calendar/, page); // the reply and the gifts are on the site
-    for (const part of ['data-site', 'data-skip', 'data-vt="letter"', 'opened()']) assert.ok(html.includes(part), `${page}: ${part}`);
+    for (const part of ['data-site', 'data-skip', 'data-vt="letter"']) assert.ok(html.includes(part), `${page}: ${part}`);
+    assert.ok(read(page.replace('.html', '.js')).includes('opened()'), `${page}: opened()`);
   }
 });
 
@@ -777,6 +802,7 @@ test('the couple\'s number comes from the server, and the party follows the cere
   ({ WEDDING } = await siteConfig());
   assert.equal(WEDDING.whatsapp, '5561900000000');
   assert.equal(WEDDING.party.time, '');
+  await put(VENUE);
 });
 
 test('the opening background is one of ours, and goes back to the original', async () => {
@@ -1106,7 +1132,7 @@ test('each link has its own preview: general wording, a guest\'s own, and photos
 
 test('the general link: the same open site for everyone, one address per language, and each invite has its own', async () => {
   await login();
-  const secret = /Somnium|16h|T16:|Via 18|maps\.app/;
+  const secret = SECRET;
   const og = (html, name) => html.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1];
   // Also for the couple, logged in: what they see there is what people get.
   for (const path of ['/', '/pt', '/en', '/es', '/presentes']) assert.match((await call(path, { auth: true })).data, /src="\/config\.js\?open"/, path);
@@ -1151,6 +1177,6 @@ test('pages are sent with the couple\'s photos and colours, never the original o
   assert.equal(firstPaint(read('index.html')), read('index.html'));
   // every page a guest sees starts covered, and its look is applied before the body
   for (const file of ['index.html', 'obrigado.html', 'conceitos/envelope.html', 'conceitos/fita.html', 'conceitos/postal.html']) {
-    assert.match(read(file), /<html lang="pt-BR" class="is-loading">[\s\S]*Look\.(page|opening)\([\s\S]*<\/head>/, file);
+    assert.match(read(file), /<html lang="pt-BR" class="is-loading(?: is-public)?">[\s\S]*<script src="\/(look-page|conceitos\/first)\.js"[^>]*><\/script>[\s\S]*<\/head>/, file);
   }
 });

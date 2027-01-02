@@ -748,6 +748,22 @@ label.btn { cursor: pointer; }
 label.btn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 .form-card { display: grid; gap: 16px; padding: 18px 16px 20px; margin-bottom: 12px; }
+
+/* ---------- security: the password and the signed-in devices ---------- */
+input.sr-only { width: 1px; min-height: 0; padding: 0; border: 0; } /* after the form rule: a field only password managers read */
+.secure { max-width: 620px; }
+.secure__head { display: flex; gap: 12px; align-items: flex-start; }
+.secure__head .ico { flex: none; }
+.secure__head .hint { margin-top: 2px; }
+.secure__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.secure .hint b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.strength { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 2px; }
+.strength i { height: 4px; border-radius: 2px; background: var(--line-2); transition: background-color var(--mid); }
+.strength[data-strength='1'] i:nth-child(1) { background: var(--danger); }
+.strength[data-strength='2'] i:nth-child(-n + 2) { background: var(--pending-fill); }
+.strength[data-strength='3'] i { background: var(--yes-fill); }
+.icon-btn[aria-current] { color: var(--brand); }
+@media (max-width: 719.98px) { .secure__actions .btn { flex: 1; } }
 @media (min-width: 720px) { .form-card { padding: 22px 24px 24px; } }
 
 .openings { display: grid; gap: 12px; margin-bottom: 12px; }
