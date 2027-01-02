@@ -197,10 +197,10 @@
   }));
 
   /* ---------------- sections live in the URL (#convidados, #site/fotos): back, reload and links work ---------------- */
-  const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site' };
-  const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite' };
+  const TABS = { inicio: 'board', convidados: 'invites', lista: 'catalog', recebidos: 'gifts', site: 'site', seguranca: 'security' };
+  const TITLE = { board: 'Início', invites: 'Convidados', catalog: 'Lista de presentes', gifts: 'Recebidos', site: 'Site e convite', security: 'Segurança' };
   const SITE_TABS = { textos: 'texts', fotos: 'photos', ordem: 'order', musica: 'music', data: 'info', aparencia: 'look', abertura: 'opening', previa: 'share' };
-  const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [] };
+  const ENTER = { board: ['[data-todo]', '[data-board]', '[data-feed]', '.stats'], invites: ['[data-invite-rows]'], catalog: ['[data-catalog]'], gifts: ['[data-gift-rows]'], site: [], security: [] };
   let currentTab = null;
   function route() {
     const [first, second] = decodeURIComponent(location.hash.slice(1)).split('/');
@@ -218,6 +218,7 @@
       if (key !== 'invites' && selecting) setSelecting(false);
     }
     if (key === 'site') openSiteTab(SITE_TABS[second] || 'texts');
+    if (key === 'security') loadSecurity();
     checkDirty();
   }
   addEventListener('hashchange', route);
@@ -226,6 +227,74 @@
     if (b.dataset.goFilter) setFilter(b.dataset.goFilter);
     location.hash = Object.keys(TABS).find((k) => TABS[k] === b.dataset.go);
   }));
+
+  /* ---------------- security: the panel's password and the browsers that are signed in ---------------- */
+  const passwordForm = $('[data-password-form]');
+  const passwordError = $('[data-password-error]');
+  const STRENGTH_TIP = $('[data-strength-text]').textContent;
+  let minPassword = 10;
+  function showSecurity(state) {
+    minPassword = state.minLength;
+    passwordForm.next.minLength = minPassword;
+    $('[data-session-days]').textContent = state.sessionDays;
+    const when = state.changedAt && new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(state.changedAt));
+    $('[data-password-state]').textContent = state.ownPassword
+      ? `Vocês trocaram a senha${when ? ` em ${when}` : ''}. A mesma senha abre o painel para vocês dois.`
+      : 'O painel ainda usa a primeira senha, a que foi definida no servidor. Troquem por uma só de vocês.';
+  }
+  async function loadSecurity() {
+    try { showSecurity(await api('/api/admin/security')); } catch (err) { toast(err.message); }
+  }
+  // How hard a password is to guess, roughly: its length and how varied it is. 0 = too short to save.
+  function strengthOf(value) {
+    const size = [...value].length;
+    if (size < minPassword) return 0;
+    const kinds = [/[a-zà-ÿ]/, /[A-ZÀ-Ý]/, /\d/, /[^\p{L}\d]/u].filter((re) => re.test(value)).length;
+    if (new Set(value.toLowerCase()).size < 6 || /^\d+$/.test(value)) return 1;
+    if (size >= 16 || (size >= 12 && kinds >= 3)) return 3;
+    return size >= 12 || kinds >= 3 ? 2 : 1;
+  }
+  passwordForm.next.addEventListener('input', () => {
+    const { value } = passwordForm.next;
+    const level = strengthOf(value);
+    $('[data-strength]').dataset.strength = value ? Math.max(level, 1) : 0;
+    $('[data-strength-text]').textContent = !value ? STRENGTH_TIP
+      : level === 0 ? `Faltam ${minPassword - [...value].length} caracteres para o mínimo de ${minPassword}.`
+        : ['', 'Fraca: deixem mais comprida, ou misturem palavras, números e símbolos.', 'Boa. Com mais uma palavra fica forte.', 'Forte.'][level];
+  });
+  const peek = (btn, show) => {
+    $('input', btn.parentElement).type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Esconder a senha' : 'Mostrar a senha');
+    btn.replaceChildren(icon(show ? 'eye-off' : 'eye'));
+  };
+  $$('[data-peek]', passwordForm).forEach((btn) => btn.addEventListener('click', () => peek(btn, btn.getAttribute('aria-pressed') !== 'true')));
+  passwordForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    passwordError.textContent = '';
+    const { current, next, again } = passwordForm;
+    if (next.value !== again.value) { passwordError.textContent = 'As duas senhas novas não são iguais.'; again.focus(); return; }
+    busy(e.submitter, async () => {
+      try {
+        showSecurity(await api('/api/admin/password', { method: 'POST', body: { current: current.value, next: next.value } }));
+        passwordForm.reset();
+        $$('[data-peek]', passwordForm).forEach((btn) => peek(btn, false));
+        next.dispatchEvent(new Event('input'));
+        toast('Senha trocada. Os outros aparelhos foram desconectados.');
+      } catch (error) { passwordError.textContent = error.message; }
+    });
+  });
+  $('[data-sessions-end]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const sure = await ask({ title: 'Sair de todos os outros aparelhos?', text: 'Quem estiver com o painel aberto em outro celular ou computador vai precisar digitar a senha de novo. Este aparelho continua dentro.', yes: 'Sair dos outros' });
+    if (!sure) return;
+    busy(btn, async () => {
+      try {
+        await api('/api/admin/sessions/end', { method: 'POST' });
+        toast('Pronto. Só este aparelho continua conectado.');
+      } catch (error) { toast(error.message); }
+    });
+  });
 
   /* ---------------- numbers ---------------- */
   let money = null;

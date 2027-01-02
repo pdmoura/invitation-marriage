@@ -1,4 +1,4 @@
-# 💍 Pedro & Sara — 17.07.2027 · Formosa, GO
+# 💍 Pedro & Sara — 17.07.2027
 
 Wedding website with:
 
@@ -84,7 +84,7 @@ Without `DATABASE_URL`, data goes to a local SQLite file (`data/wedding.db`, git
 
 ## How the couple uses it
 
-1. Open `/admin` and log in with `ADMIN_PASSWORD`.
+1. Open `/admin` and log in with `ADMIN_PASSWORD`, then change the password in **Segurança** (the shield). The panel's own password is kept as a hash in the database; changing `ADMIN_PASSWORD` on the server resets a forgotten one.
 2. In **Convidados**, tap **Novo convite**: name as it should appear (*Joana e família*), exact number of people, WhatsApp, **language** (PT / EN / ES) and **gifts** (list or contribution only). When it is created, its sheet opens with the link and the WhatsApp button ready.
    Or **Importar lista**: drop an Excel (`.xlsx`), CSV or TXT file. Columns `Nome`, `Família`, `Pessoas`, `WhatsApp`, `Idioma`, `Presentes` are recognised by their header (only the name is required). People with the same `Família` become one invite with one link, named after the family, with everyone listed and the people added up. A preview shows what will be created before you import. A template is one click away, and pasting lines (`Nome; pessoas; telefone; idioma; presentes`) still works; for a family write `Família Silva: João, Maria e Pedro`.
    Already imported people one by one? Put a family together from any invite: **Quem está neste convite → Escolher da lista de convidados**, tick the people (or write a name that isn't on the list), and tap the arrow of who receives the invite. That person gets the only link, on their own WhatsApp, and answers for everyone; their earlier link keeps working, and the other people's separate invites end. **Juntar família** does the same starting from the guest list. Someone taken out of an invite goes back to the list with an invite of their own, unless you untick it. The list can show only families or only people without one.
@@ -114,13 +114,22 @@ Most of this is in the admin's **Site** tab. The files below hold the defaults i
 
 | What | Where |
 |---|---|
-| Names, date, venues, dress code, WhatsApp, RSVP deadline | `public/config.js` (the wedding is at Espaço Somnium, Formosa) |
+| Names, date, venues, dress code, WhatsApp, RSVP deadline | The admin (Site › Data e locais): they are kept in the database and only reach guests with an invitation. `lib/wedding.js` holds the starting names and day; never write the place or the times in a file of the repository |
 | All texts in PT / EN / ES | `public/i18n.js` |
 | Gifts: titles, descriptions (3 languages), prices | `data/gifts.json`; photo = `public/img/gifts/<id>.jpg` |
 | Site photos | `public/img/site/*.jpg`. Replace `hero.jpg` with your own couple photo (landscape, ~2000px wide) |
 | Colors and fonts | CSS variables at the top of `public/styles.css` |
 
 Photos are free [Unsplash](https://unsplash.com/license) images stored in the repo, so the site doesn't depend on any external image service.
+
+## Security
+
+- **Place and times are never in a file.** They live in the database (admin › Site › Data e locais) and reach only someone with an invitation or the couple. `lib/wedding.js` holds the names and the day; tests fail if a page, a script or a text under `public/` names a map link.
+- **The panel's door.** Five wrong passwords from one address and it waits 15 minutes; after twenty from anywhere, one try every 3 seconds (a browser that has logged in before skips that queue). Session cookies are signed, `HttpOnly`, `SameSite=Strict`, and end when the password changes or with "Sair de todos os outros aparelhos".
+- **Browser rules on every answer.** A Content-Security-Policy that only runs this site's own script files (no page has a script written in it), HSTS, no framing by other sites, no MIME sniffing.
+- **Payments.** Prices are always worked out on the server. A card gift is written down only when Stripe says it is paid, for a session this site opened, and never goes back to unpaid. "Já fiz o Pix" is taken only for a code this site signed. All of it is limited per invite and per visitor (`lib/limits.js`), so nobody fills the list with gifts that were never sent or tries stolen cards through the checkout.
+- **Invite codes** can't be found by trying: thirty misses and that visitor gets no invite for ten minutes.
+- `npm test` runs `test/security.test.js` with all of the above.
 
 ## Payments
 

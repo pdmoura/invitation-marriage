@@ -5,8 +5,10 @@
   const params = new URLSearchParams(location.search);
   // On a real guest link (/c/<token>) the server serves this page as the chosen opening;
   // in the gallery the token comes as ?c=<token>.
-  const fromPath = location.pathname.match(/^\/c\/([^/?#]+)/);
-  const token = fromPath ? decodeURIComponent(fromPath[1]) : params.get('c') || '';
+  // Only what a real code looks like is ever used: it goes into addresses this page asks for.
+  const fromPath = location.pathname.match(/^\/c\/([^/?#]+)/i);
+  const code = fromPath ? fromPath[1] : params.get('c') || '';
+  const token = /^[a-z0-9]{4,20}$/i.test(code) ? code : '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Without a valid invite there is no place or time to show: on to the site. (The couple, logged in
   // to the admin, see every opening with a made-up guest.)
@@ -103,6 +105,9 @@
       partyTime: W.party.time || t('open.after'),
       partyPlace: samePlace ? t('open.samePlace') : W.party.place,
       city: W.cityShort,
+      // the postcard: the town after the date, and "TOWN · UF" on the postmark
+      town: W.cityShort ? ` · ${W.cityShort.split(',')[0].trim()}` : '',
+      postmark: W.cityShort ? W.cityShort.replace(/\s*,\s*/g, ' · ').toUpperCase() : null,
     };
     $$('[data-bind]').forEach((el) => { if (values[el.dataset.bind] != null) el.textContent = values[el.dataset.bind]; });
     $$('[data-maps]').forEach((a) => { a.href = W[a.dataset.maps]?.mapsUrl || W.ceremony.mapsUrl; });
@@ -111,7 +116,7 @@
     $$('[data-party-after]').forEach((el) => { el.style.display = W.party.time ? 'none' : ''; });
     if (!W.party.time) $$('[data-i18n="open.receptionAt"]').forEach((el) => { el.textContent = t('open.reception'); });
     // Without a real invite (the gallery, the admin's preview) the site shows the same made-up guest.
-    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${token}?noenvelope` : `/?preview${params.has('embed') ? '&embed' : ''}&lang=${lang}`; });
+    $$('[data-site]').forEach((a) => { a.href = token ? `/c/${encodeURIComponent(token)}?noenvelope` : `/?preview${params.has('embed') ? '&embed' : ''}&lang=${lang}`; });
   }
 
   /* ---------- from the letter to the full site ---------- */
@@ -131,7 +136,10 @@
   let site = null;
   const prepare = () => (site ??= (async () => {
     const res = await fetch($('[data-site]').href, { credentials: 'same-origin' });
-    if (!res.ok) throw new Error('site');
+    // Only the site's own page may take this page's place: never another address, never data.
+    const { origin, pathname } = new URL(res.url);
+    const isPage = origin === location.origin && (pathname === '/' || /^\/c\/[a-z0-9]{4,20}$/i.test(pathname));
+    if (!res.ok || !isPage || !/^text\/html\b/i.test(res.headers.get('content-type') || '')) throw new Error('site');
     const page = new DOMParser().parseFromString(await res.text(), 'text/html');
     // The couple's photos from the start, not the example ones first.
     $$('[data-photo]', page).forEach((img) => { const src = SITE.photos?.[img.dataset.photo]; if (src) img.setAttribute('src', src); });
@@ -144,8 +152,11 @@
       return done && (el.getAttribute('href').startsWith('/') ? done : done.catch(() => {})).then(() => copy) || copy;
     });
     const here = new Set([...document.scripts].map((s) => s.src && new URL(s.src).pathname));
-    const scripts = $$('script', page).filter((s) => !s.src || !here.has(new URL(s.getAttribute('src'), location.href).pathname));
-    const code = scripts.filter((s) => s.src).map((s) => {
+    // The site's scripts are files of this site. Anything else in the page is left out (and a script
+    // written inside the page would not run: the site's security policy only allows files).
+    const ownFile = (s) => s.hasAttribute('src') && new URL(s.getAttribute('src'), location.href).origin === location.origin;
+    const scripts = $$('script', page).filter((s) => ownFile(s) && !here.has(new URL(s.getAttribute('src'), location.href).pathname));
+    const code = scripts.map((s) => {
       const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: s.getAttribute('src') });
       document.head.append(link);
       return arrives(link);
@@ -180,7 +191,8 @@
     const filled = new Promise((ok) => { addEventListener('site-ready', ok, { once: true }); setTimeout(ok, 900); });
     for (const s of scripts) {
       const run = document.createElement('script');
-      if (s.src) { run.src = s.getAttribute('src'); run.async = false; } else run.textContent = s.textContent;
+      run.src = s.getAttribute('src');
+      run.async = false;
       document.head.append(run);
     }
     await filled;

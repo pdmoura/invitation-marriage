@@ -27,7 +27,9 @@
   // The couple's own wording (edited in the admin) wins over the built-in texts.
   const SITE = window.SITE || { texts: {}, photos: {}, order: [], hidden: [] };
   const own = (l, key) => SITE.texts?.[l]?.[key];
-  const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  // {time}, {city} and {town} in any text are the ceremony's hour and the place, which only guests have.
+  const where = () => ({ time: cfg.ceremony?.time || '', city: cfg.cityShort || '', town: String(cfg.cityShort || '').split(',')[0].trim() });
+  const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? where()[k] ?? '');
   const locale = () => t('locale');
 
   const eventDate = new Date(cfg.date);
@@ -678,7 +680,7 @@
   const pixView = $('[data-view="pix"]', dlg);
   const errorEl = $('[data-donate-error]');
   const amountInput = $('[data-donate-amount]');
-  const donate = { item: null, qty: 1, txid: null };
+  const donate = { item: null, qty: 1, txid: null, sig: null };
   const SUGGESTED = { BRL: [100, 200, 300, 500, 1000], USD: [25, 50, 100, 200, 500], MXN: [300, 500, 1000, 2000, 3000] };
 
   const abroad = () => Boolean(catalog) && catalog.currency !== 'BRL';
@@ -797,6 +799,7 @@
       }
       const pix = await post('/api/pix', payload());
       donate.txid = pix.txid;
+      donate.sig = pix.sig; // the server's proof that the reference is its own
       $('[data-pix-total]').textContent = brl(pix.total);
       $('[data-pix-qr]').innerHTML = pix.qrSvg;
       $('[data-pix-payload]').value = pix.payload;
@@ -825,7 +828,7 @@
   $('[data-pix-done]').addEventListener('click', async (e) => {
     if (invite?.preview) { closeDonate(); return; } // the couple trying it out: nothing to record
     e.currentTarget.disabled = true;
-    try { await post('/api/pix/sent', { ...payload(), txid: donate.txid }); } catch { /* the Pix itself already happened */ }
+    try { await post('/api/pix/sent', { ...payload(), txid: donate.txid, sig: donate.sig }); } catch { /* the Pix itself already happened */ }
     location.href = `/obrigado?metodo=pix&lang=${lang}`;
   });
 
@@ -835,7 +838,7 @@
     await loadCatalog();
     // Without an invitation there is nothing to reply to: no mention of it anywhere.
     root.classList.toggle('is-public', !invite);
-    if (invite) $('[data-stamp]').textContent = 'FORMOSA · GO';
+    if (invite && cfg.cityShort) $('[data-stamp]').textContent = cfg.cityShort.replace(/\s*,\s*/g, ' · ').toUpperCase(); // "TOWN · UF"
     if (invite?.letter) $('[data-section="letter"]').hidden = false; // written for them: always shown
     applyLanguage();
     // The guest's chosen opening lives on their own link; offer it again from the footer.

@@ -12,7 +12,10 @@ const db = await openDb({
 const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : null;
 const app = createApp({ db, env, stripe });
 await app.locals.ready;
-if (env.SEED_DEMO === 'true') {
+// Made-up guests with links anyone can guess (/c/joana): for previews only, never next to real ones.
+if (env.SEED_DEMO === 'true' && db.kind === 'postgres') {
+  console.warn('  SEED_DEMO ignored: the demo guests never go into the real (Postgres) database.');
+} else if (env.SEED_DEMO === 'true') {
   const { seedDemo } = await import('./lib/seed.js');
   console.log(`  Demo invites: ${(await seedDemo(db)).join(', ')}`);
 }
@@ -28,4 +31,6 @@ app.listen(port, (err) => {
   console.log(`  Pix: ${pix ? 'enabled' : 'disabled (set PIX_KEY, PIX_RECEIVER_NAME, PIX_CITY)'}`);
   console.log(`  Card (Stripe): ${stripe ? 'enabled' : 'disabled (set STRIPE_SECRET_KEY)'}`);
   console.log(`  Admin panel: ${env.ADMIN_PASSWORD ? 'enabled' : 'disabled (set ADMIN_PASSWORD)'}`);
+  if (stripe && !env.STRIPE_WEBHOOK_SECRET) console.warn('  Card gifts are only recorded when the guest comes back to the site: set STRIPE_WEBHOOK_SECRET.');
+  if (stripe && !env.PUBLIC_URL && !env.RENDER_EXTERNAL_URL) console.warn('  Set PUBLIC_URL: without it the links back from Stripe follow the address each request names.');
 });

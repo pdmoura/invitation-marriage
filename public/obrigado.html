@@ -12,7 +12,7 @@
   <script src="/config.js"></script>
   <script src="/conceitos/colors.js"></script>
   <script src="/look.js"></script>
-  <script>Look.page();</script>
+  <script src="/look-page.js"></script>
   <script src="/i18n.js"></script>
   <style>
     .thanks { min-height: 100svh; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
@@ -46,47 +46,6 @@
       </div>
     </div>
   </main>
-  <script>
-    (() => {
-      const params = new URLSearchParams(location.search);
-      const method = params.get('metodo');
-      const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-      const lang = ['pt', 'en', 'es'].find((l) => l === params.get('lang')) || read('wedding-lang') || 'pt';
-      const dict = window.I18N[lang] || window.I18N.pt;
-      const t = (k, v = {}) => String(dict[k] ?? window.I18N.pt[k]).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
-      document.documentElement.lang = dict.locale;
-
-      let guest = {};
-      try { guest = JSON.parse(sessionStorage.getItem('wedding-guest')) || {}; } catch {}
-      const token = guest.code; // the gift came from someone's invitation
-      const back = document.querySelector('[data-back]');
-      back.textContent = t(token ? 'thanks.back' : 'thanks.backSite');
-      back.href = token ? `/c/${token}` : `/${lang}`;
-
-      // Card payments: confirm with Stripe so the gift shows up in the admin panel even without a webhook.
-      const sessionId = params.get('session_id');
-      if (method === 'cartao' && sessionId) fetch(`/api/checkout/confirm?session_id=${encodeURIComponent(sessionId)}`).catch(() => {});
-
-      window.Look.photos(window.SITE || {});
-      document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-      const title = document.querySelector('[data-title]');
-      const first = (guest.name || '').trim().split(/\s+/)[0];
-      title.textContent = first ? t('thanks.titleName', { name: first }) : t('thanks.title');
-      document.querySelector('[data-text]').textContent = method === 'pix' ? t('thanks.pixText') : t('thanks.text');
-
-      // The couple's number only comes to guests: ask for it with their code.
-      const showChat = () => {
-        const { whatsapp } = window.WEDDING;
-        if (!whatsapp) return;
-        if (method === 'pix') document.querySelector('[data-text]').append(` ${t('thanks.pixAsk')}`);
-        const msg = [t('thanks.waMsg'), guest.name ? `— ${guest.name}` : null, guest.message ? `\n"${guest.message}"` : null].filter(Boolean).join('\n');
-        const a = document.querySelector('[data-whatsapp]');
-        a.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`;
-        a.hidden = false;
-      };
-      if (token && !window.WEDDING.whatsapp) document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(token)}`, onload: showChat }));
-      else showChat();
-    })();
-  </script>
+  <script src="/obrigado.js"></script>
 </body>
 </html>

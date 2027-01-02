@@ -1,5 +1,7 @@
 node_modules/
 .env
+.env.*
+!.env.example
 .DS_Store
 *.log
 data/*.db
@@ -12,3 +14,7 @@ public/conceitos/img/src/
 
 # local notes (e.g. the staging admin password)
 *.local.md
+
+# things dropped in the folder from a download
+*.zip
+*:Zone.Identifier

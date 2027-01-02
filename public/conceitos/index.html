@@ -72,7 +72,7 @@
     <section class="concept">
       <div class="phone"><iframe src="/conceitos/postal?c=joana" title="Conceito C: postal do cerrado" loading="lazy"></iframe></div>
       <h2><span>C</span>Postal do cerrado</h2>
-      <p>A foto de vocês dois como um cartão-postal, com selo de ipê e carimbo de Formosa. Um toque vira o postal na mão e o verso traz data, locais e a resposta. Fica lindo com uma foto de verdade de vocês.</p>
+      <p>A foto de vocês dois como um cartão-postal, com selo de ipê e carimbo da cidade. Um toque vira o postal na mão e o verso traz data, locais e a resposta. Fica lindo com uma foto de verdade de vocês.</p>
       <div class="tags"><span>foto em destaque</span><span>~1,5 s</span><span>noturno</span></div>
       <div class="actions"><a class="primary" href="/conceitos/postal?c=joana" target="_blank">Abrir em tela cheia</a><button type="button" data-replay="2">Rever</button></div>
     </section>
@@ -85,10 +85,6 @@
     </div>
   </section>
 
-  <script>
-    document.querySelectorAll('[data-replay]').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('iframe')[b.dataset.replay].contentWindow.postMessage('replay', location.origin);
-    }));
-  </script>
+  <script src="/conceitos/gallery.js"></script>
 </body>
 </html>

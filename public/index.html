@@ -17,7 +17,7 @@
   <script src="/config.js"></script>
   <script src="/conceitos/colors.js"></script>
   <script src="/look.js"></script>
-  <script>Look.page();</script>
+  <script src="/look-page.js"></script>
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>
   <script src="/gatinhos.js" defer></script>
@@ -59,7 +59,7 @@
           <h1 class="hero__names"><span data-bind="first">Pedro</span> <span class="amp">&amp;</span> <span data-bind="second">Sara</span></h1>
           <p class="hero__lead" data-i18n="hero.lead">vão se casar e querem você lá.</p>
           <p class="hero__date" data-short-date>17.07.2027</p>
-          <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><span data-guest-only><br></span><span data-guest-only data-i18n="hero.where">Cerimônia às 16h · Formosa, Goiás</span></p>
+          <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><span data-guest-only><br></span><span data-guest-only data-i18n="hero.where"></span></p>
           <a class="btn btn--accent btn--lg giftpage__cta" href="#presentes" data-nav="gifts" data-i18n="rsvp.seeGifts">Ver lista de presentes</a>
           <nav class="actions" data-guest-only aria-label="Ações">
             <a class="action" href="#rsvp" data-nav="rsvp" data-guest-only>
@@ -103,11 +103,11 @@
     <!-- THE DAY: cards that fold into spines -->
     <section class="day" id="o-dia" data-section="day" data-guest-only aria-labelledby="day-title" data-deck>
       <div class="day__stage">
-        <h2 id="day-title" class="day__title" data-reveal data-day-title>17 de julho, em Formosa</h2>
+        <h2 id="day-title" class="day__title" data-reveal data-day-title></h2>
         <div class="deck" data-deck-track>
           <article class="deck__card deck__card--sage">
             <div class="deck__info">
-            <p class="deck__time" data-bind="ceremony.time">16h</p>
+            <p class="deck__time" data-bind="ceremony.time"></p>
             <h3 data-i18n="day.ceremony">Cerimônia</h3>
             <p class="deck__text"><b data-bind="ceremony.place"></b><br><span data-bind="ceremony.address"></span></p>
             <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/mapa.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.map">Abrir no mapa</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -143,12 +143,12 @@
             <p class="deck__time">80 km</p>
             <h3 data-i18n="day.travelTitle">Como chegar</h3>
             <p class="deck__text" data-i18n="day.travelText"></p>
-            <a class="deck__link" href="https://maps.google.com/?q=Formosa+GO" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/rota.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.route">Ver rota</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/rota.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.route">Ver rota</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
             <figure class="deck__photo"><img data-photo="travel" src="/img/gifts/passagens.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
         </div>
-        <p class="day__foot" data-i18n="day.foot" data-guest-only>Domingo, dia 18, ainda estaremos por Formosa para um almoço tranquilo.</p>
+        <p class="day__foot" data-i18n="day.foot" data-guest-only></p>
       </div>
     </section>
 
@@ -250,7 +250,7 @@
         <a data-whatsapp-couple data-guest-only target="_blank" rel="noopener">WhatsApp</a>
         <a data-reopen data-i18n="footer.reopen" hidden>Abrir o convite de novo</a>
       </div>
-      <p class="back__imprint"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span> · <span data-short-date>17.07.2027</span><span data-guest-only> · Formosa, Goiás</span> · <span data-i18n="footer.photos">Fotos: Unsplash</span></p>
+      <p class="back__imprint"><span data-bind="first">Pedro</span> &amp; <span data-bind="second">Sara</span> · <span data-short-date>17.07.2027</span><span data-guest-only> · <span data-bind="cityShort"></span></span> · <span data-i18n="footer.photos">Fotos: Unsplash</span></p>
     </div>
     <p class="back__name" aria-hidden="true">Pedro &amp; Sara</p>
   </footer>

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Pedro &amp; Sara · 17.07.2027 · Formosa</title>
-  <meta name="description" content="Pedro & Sara · 17 de julho de 2027 · Formosa, Goiás">
+  <title>Pedro &amp; Sara · 17.07.2027</title>
+  <meta name="description" content="Pedro & Sara · 17 de julho de 2027">
   <meta property="og:title" content="Pedro & Sara · 17.07.2027">
   <meta property="og:description" content="Você está convidado · You're invited · Estás invitado">
   <meta property="og:image" content="/img/site/hero.jpg">
@@ -151,7 +151,7 @@
           <path d="M70 20c6-4 12 4 18 0s12 4 18 0 10 3 12 1M70 35c6-4 12 4 18 0s12 4 18 0 10 3 12 1M70 50c6-4 12 4 18 0s12 4 18 0 10 3 12 1"/>
         </g>
         <defs><path id="pm-arc" d="M35 35 m-27 0 a27 27 0 1 1 54 0"/></defs>
-        <text font-family="EB Garamond, serif" font-size="7.4" letter-spacing="1.6" fill="#2a2a26"><textPath href="#pm-arc" startOffset="50%" text-anchor="middle">FORMOSA · GOIÁS</textPath></text>
+        <text font-family="EB Garamond, serif" font-size="7.4" letter-spacing="1.6" fill="#2a2a26"><textPath href="#pm-arc" startOffset="50%" text-anchor="middle" data-bind="postmark">BRASIL</textPath></text>
         <text x="35" y="33" font-family="EB Garamond, serif" font-size="8.5" text-anchor="middle" fill="#2a2a26">17 JUL</text>
         <text x="35" y="43" font-family="EB Garamond, serif" font-size="8.5" text-anchor="middle" fill="#2a2a26">2027</text>
       </symbol>
@@ -173,7 +173,7 @@
               <img data-photo="postal" src="/img/site/hero.jpg" alt="">
               <div class="front__title">
                 <h1><span data-bind="first">Pedro</span> <em>&amp;</em> <span data-bind="second">Sara</span></h1>
-                <p><span data-bind="shortDate">17.07.2027</span> · Formosa</p>
+                <p><span data-bind="shortDate">17.07.2027</span><span data-bind="town"></span></p>
               </div>
             </div>
             <img class="stamp" src="/conceitos/img/stamp-320w.png" alt="" width="320" height="427" decoding="async">
@@ -194,7 +194,7 @@
               <p class="back__date" data-bind="shortDate">17.07.2027</p>
               <p class="back__date-long" data-bind="date">Sábado, 17 de julho de 2027</p>
               <div class="back__where">
-                <div><b><span style="display:inline;color:inherit" data-i18n="open.ceremony">Cerimônia</span> · <span style="display:inline;color:inherit" data-bind="ceremonyTime">16h</span></b><span data-bind="ceremonyPlace">Local da cerimônia</span><a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
+                <div><b><span style="display:inline;color:inherit" data-i18n="open.ceremony">Cerimônia</span> · <span style="display:inline;color:inherit" data-bind="ceremonyTime"></span></b><span data-bind="ceremonyPlace">Local da cerimônia</span><a data-maps="ceremony" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
                 <div><b><span style="display:inline;color:inherit" data-i18n="open.reception">Recepção</span><span data-party-at style="display:none;font:inherit;color:inherit"> · <span style="display:inline;color:inherit" data-bind="partyTime"></span></span></b><span data-party-after data-i18n="open.after">em seguida</span><span data-bind="partyPlace">no mesmo lugar</span><a data-maps="party" target="_blank" rel="noopener" data-i18n="open.directions">Como chegar</a></div>
               </div>
             </div>
@@ -216,38 +216,6 @@
   <script src="/look.js"></script>
   <script src="/conceitos/base.js"></script>
   <script src="/music.js" defer></script>
-  <script>
-    (async () => {
-      const { $, anim, wait, opened } = Convite;
-      const root = document.body;
-      const inner = $('[data-inner]');
-      const shadow = $('[data-shadow]');
-      await Convite.ready();
-      let started = false;
-
-      async function open() {
-        if (started) return;
-        started = true;
-        root.classList.add('is-opening');
-        navigator.vibrate?.(8);
-        // pick it up, turn it over in the hand, set it down
-        anim(shadow, [{ opacity: 1, transform: 'scale(1)' }, { opacity: .35, transform: 'scale(.8) translateY(30%)', offset: .45 }, { opacity: 1, transform: 'scale(1)' }], { duration: 1100, easing: 'ease-in-out' });
-        await anim(inner, [
-          { transform: 'translateZ(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)' },
-          { transform: 'translateZ(70px) rotateX(7deg) rotateY(27deg) rotateZ(-1.5deg)', offset: .18 },
-          { transform: 'translateZ(90px) rotateX(4deg) rotateY(126deg) rotateZ(1deg)', offset: .62 },
-          { transform: 'translateZ(0) rotateX(0deg) rotateY(180deg) rotateZ(0deg)' },
-        ], { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
-        root.classList.add('is-open');
-        await wait(250);
-        root.classList.add('is-done');
-        $('[data-hint]').hidden = true;
-        opened();
-      }
-
-      $('[data-open]').addEventListener('click', open);
-      if (new URLSearchParams(location.search).has('auto')) setTimeout(open, 900);
-    })();
-  </script>
+  <script src="/conceitos/postal.js"></script>
 </body>
 </html>
