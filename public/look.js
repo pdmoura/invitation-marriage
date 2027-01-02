@@ -63,7 +63,9 @@ window.Look = (() => {
     const fonts = [...new Set(ids)].filter((id) => !loaded.has(id)).map(fontOf).filter(Boolean);
     if (!fonts.length) return;
     fonts.forEach((f) => loaded.add(f.id));
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: fontsUrl(fonts) }));
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: fontsUrl(fonts) });
+    window.OpeningColors?.busy(new Promise((done) => { link.onload = done; link.onerror = done; }));
+    document.head.append(link);
   }
   const stack = (f) => `'${f.name}', ${f.group === 'Manuscrita' ? 'cursive' : f.group === 'Moderna' ? 'sans-serif' : 'Georgia, serif'}`;
 
@@ -179,7 +181,7 @@ window.Look = (() => {
   // SITE = window.SITE: { page: { colors, texture, veil, cover }, photos, tones, fonts }
   let turn = 0;
   function applyPage(SITE) {
-    const { HEX, mix, inkOn, readable, contrast, backdrop } = window.OpeningColors;
+    const { HEX, mix, inkOn, readable, contrast, backdrop, busy, arrived } = window.OpeningColors;
     const mine = ++turn; // only the last choice wins while the couple drags the picker
     const set = setter();
     const page = SITE.page || {};
@@ -194,7 +196,7 @@ window.Look = (() => {
     set('--backdrop-size', back?.size);
     set('--backdrop-at', page.texture === OWN_PHOTO && at(SITE.focus?.pageBack));
     set('--backdrop-veil', back?.veil);
-    if (back) back.url.then((url) => { if (mine === turn) set('--backdrop', `url("${url}")`); });
+    if (back) busy(back.url.then(arrived).then((url) => { if (mine === turn) set('--backdrop', `url("${url}")`); }));
     else set('--backdrop', '');
 
     const ground = own.ground || back?.ground;
@@ -249,6 +251,29 @@ window.Look = (() => {
     applyFonts('page', SITE.fonts);
     applyPage(SITE);
   }
+  // The same for an opening: its background, colours and fonts.
+  function opening(name, SITE = window.SITE || {}) {
+    window.OpeningColors.apply(name, SITE.colors, SITE.texture, { src: SITE.photos?.openingBack, tone: SITE.tones?.openingBack, at: at(SITE.focus?.openingBack), veil: SITE.veil ?? VEIL.opening }, SITE.liner);
+    applyFonts(name, SITE.fonts);
+  }
+
+  // Every page starts covered by its own background colour (html.is-loading, in the styles) and only shows
+  // once it is as the couple made it: their colours, fonts, words and first photos. Nobody sees the
+  // original design, or pieces arriving, first. On a slow connection it waits `most` ms for what is missing.
+  async function show(images = [], most = 3000) {
+    const { documentElement: html, body } = document;
+    if (!html.classList.contains('is-loading')) return;
+    const complete = async () => {
+      await window.OpeningColors.painted();
+      void body.offsetHeight; // the words ask for their fonts
+      await Promise.allSettled([document.fonts?.ready, ...[...images].map((img) => img.decode())]);
+    };
+    await Promise.race([complete(), new Promise((ok) => setTimeout(ok, most))]);
+    const covered = getComputedStyle(body).opacity === '0';
+    html.classList.remove('is-loading');
+    if (covered && !matchMedia('(prefers-reduced-motion: reduce)').matches) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, easing: 'ease-out' });
+  }
+
   // In the admin's preview (?embed) the page changes while the couple is choosing, and goes to the
   // part they are changing.
   function follow(SITE, paint, go) {
@@ -262,5 +287,5 @@ window.Look = (() => {
     window.parent.postMessage('look-ready', location.origin);
   }
 
-  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, photos, frame, seen, at, follow };
+  return { FONTS, SPOTS, COLORS, PALETTES, ORIGINAL_FONTS, OWN_PHOTO, VEIL, fontOf, stack, load, applyFonts, page, opening, show, photos, frame, seen, at, follow };
 })();

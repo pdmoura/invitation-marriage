@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="is-loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="/conceitos/img/seal-360w.webp">
   <link rel="stylesheet" href="/conceitos/base.css">
+  <script src="/config.js"></script>
+  <script src="/conceitos/colors.js"></script>
+  <script src="/look.js"></script>
+  <script>Look.opening('envelope');</script>
   <style>
     :root {
       /* the letter's width = final card width; short screens keep the whole open letter in view */
@@ -324,10 +329,7 @@
     </div>
   </main>
 
-  <script src="/config.js"></script>
   <script src="/i18n.js"></script>
-  <script src="/conceitos/colors.js"></script>
-  <script src="/look.js"></script>
   <script src="/conceitos/base.js"></script>
   <script src="/music.js" defer></script>
   <script src="/conceitos/seal.js"></script>
@@ -341,7 +343,7 @@
       const shade = $('[data-shade]');
       const letter = $('[data-letter]');
       const fold = $('[data-fold]');
-      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.png" data-tint="seal|/conceitos/img/seal-360w.png" alt="" width="360" height="360" decoding="async">'; });
+      $$('[data-seal-half]').forEach((h) => { h.innerHTML = '<img src="/conceitos/img/seal-360w.webp" data-tint="seal|/conceitos/img/seal-360w.webp" alt="" width="360" height="360" decoding="async">'; });
 
       await Convite.ready();
       let started = false;

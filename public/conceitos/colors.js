@@ -107,7 +107,19 @@ window.OpeningColors = (() => {
     }
     return photos.get(src);
   }
-  async function repaint(src, color) {
+  // What is still being painted or on its way, for whoever waits for the page to be complete (look.js).
+  const pending = new Set();
+  const busy = (work) => { pending.add(work); const end = () => pending.delete(work); work.then(end, end); return work; };
+  async function painted() { while (pending.size) await Promise.allSettled([...pending]); }
+  // a photo downloaded and ready to show (or not coming): it never appears in pieces
+  async function arrived(url) { try { const img = new Image(); img.src = url; await img.decode(); } catch { /* shown as it comes */ } return url; }
+
+  const last = new Map(); // the last colour each photo was painted with
+  function repaint(src, color) {
+    if (last.get(src)?.color !== color) last.set(src, { color, url: paintPhoto(src, color) });
+    return last.get(src).url;
+  }
+  async function paintPhoto(src, color) {
     const { cv, cx, data, light, mean } = await photo(src);
     const c = rgb(color);
     const out = cx.createImageData(cv.width, cv.height);
@@ -168,9 +180,9 @@ window.OpeningColors = (() => {
     pattern.setAttribute('patternTransform', `rotate(${turn || 0})`);
     const back = `<rect x="-.1" y="-.1" width="${w + 0.2}" height="${h + 0.2}" fill="${ground}"/>`;
     if (svg) { pattern.innerHTML = back + svg(ink); return; }
-    const branches = (url) => { pattern.innerHTML = `${back}<image href="${url}" width="${w}" height="${h}" preserveAspectRatio="none"/>`; };
+    const branches = (url) => { busy(arrived(url)); pattern.innerHTML = `${back}<image href="${url}" width="${w}" height="${h}" preserveAspectRatio="none"/>`; };
     if (!HEX.test(colors.linerInk || '')) branches(LINER_FLOWERS);
-    else flowers(colors.linerInk).then((url) => { if (still()) branches(url); });
+    else busy(flowers(colors.linerInk)).then((url) => { if (still()) branches(url); });
   }
 
   /* ---------- on the opening page ---------- */
@@ -190,7 +202,7 @@ window.OpeningColors = (() => {
     set('--texture-size', back?.size);
     set('--texture-at', texture === 'foto' && photo.at);
     set('--texture-veil', back?.veil);
-    if (back) back.url.then((url) => { if (mine === turn) set('--texture', `url("${url}")`); });
+    if (back) busy(back.url.then(arrived).then((url) => { if (mine === turn) set('--texture', `url("${url}")`); }));
     else set('--texture', '');
 
     set('--ground', ground);
@@ -220,22 +232,23 @@ window.OpeningColors = (() => {
     paintLiner(liner, colors, () => mine === turn);
 
     // the photographed pieces
-    document.querySelectorAll('[data-tint]').forEach(async (el) => {
+    document.querySelectorAll('[data-tint]').forEach((el) => busy((async () => {
       const [key, src] = el.dataset.tint.split('|');
       const isImg = el.tagName === 'IMG';
       const show = (url) => { if (isImg) el.src = url || src; else el.style.setProperty('--photo', url ? `url("${url}")` : ''); };
-      if (!own[key]) { if (el.dataset.tinted) { show(''); delete el.dataset.tinted; } el.style.visibility = ''; return; }
-      if (isImg && !el.dataset.tinted) el.style.visibility = 'hidden'; // never flash the original colour
+      if (!isImg && back) return; // covered by the photo they chose
+      if (!own[key]) { if (el.dataset.tinted) { show(''); delete el.dataset.tinted; } el.style.visibility = ''; if (!isImg) await arrived(src); return; }
+      if (!el.dataset.tinted) { if (isImg) el.style.visibility = 'hidden'; else el.style.setProperty('--photo', 'none'); } // never flash the original colour
       try {
         const url = await repaint(src, own[key]);
         if (mine === turn) { show(url); el.dataset.tinted = '1'; }
-      } catch { /* keep the original photo */ }
+      } catch { if (!isImg) show(''); /* keep the original photo */ }
       el.style.visibility = '';
-    });
+    })()));
 
     const theme = document.querySelector('meta[name="theme-color"]');
     if (theme && behind) theme.content = behind;
   }
 
-  return { KEYS, PALETTES, TEXTURES, LINERS, linerColors, linerCss, textureOf, textureSrc, keysFor, original, apply, backdrop, mix, readable, contrast, inkOn, HEX };
+  return { KEYS, PALETTES, TEXTURES, LINERS, linerColors, linerCss, textureOf, textureSrc, keysFor, original, apply, backdrop, busy, arrived, painted, mix, readable, contrast, inkOn, HEX };
 })();

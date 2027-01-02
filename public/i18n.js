@@ -26,7 +26,6 @@ window.I18N = {
     'day.dressShort': 'Traje', 'day.dress': 'Esporte fino',
     'looks.open': 'Ver ideias de looks', 'looks.tap': 'Toque aqui e veja {n} ideias', 'looks.tap1': 'Toque aqui e veja a ideia', 'looks.title': 'Ideias de looks', 'looks.photo': 'Ideia {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Próxima foto', 'looks.close': 'Fechar',
     'day.travelTitle': 'Como chegar', 'day.travelText': 'Formosa fica a 80 km de Brasília, cerca de 1 hora de carro pela BR-020. O aeroporto mais próximo é o de Brasília (BSB).', 'day.route': 'Ver rota',
-    'day.foot': 'Hospedagem e horários finais seguem por WhatsApp para quem confirmar.',
 
     'giftpage.kicker': 'Lista de presentes', 'giftpage.cta': 'Ver a lista',
     'giftpage.lead': 'Mesmo de longe, dá para fazer parte do nosso começo no México.',
@@ -110,7 +109,6 @@ window.I18N = {
     'day.dressShort': 'Dress', 'day.dress': 'Smart casual',
     'looks.open': 'See outfit ideas', 'looks.tap': 'Tap here to see {n} ideas', 'looks.tap1': 'Tap here to see the idea', 'looks.title': 'Outfit ideas', 'looks.photo': 'Idea {n} of {total}', 'looks.back': 'See all', 'looks.prev': 'Previous photo', 'looks.next': 'Next photo', 'looks.close': 'Close',
     'day.travelTitle': 'Getting there', 'day.travelText': 'Formosa is 80 km from Brasília, about an hour by car on the BR-020. The nearest airport is Brasília (BSB).', 'day.route': 'See the route',
-    'day.foot': 'Accommodation tips and final times go out on WhatsApp to everyone who replies.',
 
     'giftpage.kicker': 'Gift list', 'giftpage.cta': 'See the list',
     'giftpage.lead': 'Even from far away, you can be part of our new start in Mexico.',
@@ -194,7 +192,6 @@ window.I18N = {
     'day.dressShort': 'Vestimenta', 'day.dress': 'Formal ligero',
     'looks.open': 'Ver ideas de looks', 'looks.tap': 'Toca aquí y mira {n} ideas', 'looks.tap1': 'Toca aquí y mira la idea', 'looks.title': 'Ideas de looks', 'looks.photo': 'Idea {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Foto siguiente', 'looks.close': 'Cerrar',
     'day.travelTitle': 'Cómo llegar', 'day.travelText': 'Formosa está a 80 km de Brasilia, cerca de una hora en coche por la BR-020. El aeropuerto más cercano es el de Brasilia (BSB).', 'day.route': 'Ver la ruta',
-    'day.foot': 'El alojamiento y los horarios finales llegan por WhatsApp a quien confirme.',
 
     'giftpage.kicker': 'Lista de regalos', 'giftpage.cta': 'Ver la lista',
     'giftpage.lead': 'Aunque estés lejos, puedes ser parte de nuestro nuevo comienzo en México.',
