@@ -119,7 +119,7 @@
         <a class="nav__item" href="#site" data-tab="site"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><span>Site</span></a>
       </nav>
       <div class="side__foot">
-        <a class="nav__item" href="/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg><span>Ver o site</span></a>
+        <a class="nav__item" href="/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg><span>Ver o link geral</span></a>
         <button class="nav__item" type="button" data-logout><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg><span>Sair</span></button>
       </div>
     </aside>
@@ -129,7 +129,7 @@
         <span class="mark" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span>
         <strong data-couple>Pedro &amp; Sara</strong>
       </a>
-      <a class="icon-btn" href="/" target="_blank" rel="noopener" aria-label="Ver o site"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a>
+      <a class="icon-btn" href="/" target="_blank" rel="noopener" aria-label="Ver o link geral"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a>
       <button class="icon-btn" type="button" data-logout aria-label="Sair"><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg></button>
     </header>
 
@@ -144,7 +144,7 @@
             <h1 data-hero-title>Pedro &amp; Sara</h1>
             <div class="hero__actions">
               <button class="btn btn--light" type="button" data-open-add><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Novo convite</button>
-              <a class="btn btn--glass" href="/?preview" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver o site</a>
+              <a class="btn btn--glass" href="/?preview" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Ver como convidado</a>
             </div>
           </div>
         </header>
@@ -171,6 +171,19 @@
             <span class="stat__sub" data-s="giftsText"></span>
           </button>
         </div>
+
+        <section class="card general" aria-labelledby="h-general">
+          <div class="general__text">
+            <h2 id="h-general">Link geral, para quem não foi convidado</h2>
+            <p>Mostra só os nomes, a data, a contagem, a carta e os presentes. Não aparecem local, horário nem confirmação.</p>
+            <p>Cada convite tem o seu próprio link, em <a href="#convidados">Convidados</a>.</p>
+          </div>
+          <div class="general__links">
+            <div class="share__link"><b lang="pt">Português</b><input readonly data-open-link="pt" aria-label="Link geral em Português"><a class="icon-btn icon-btn--sm" href="/pt" target="_blank" rel="noopener" aria-label="Abrir em Português"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a><button class="btn btn--sm" type="button" data-open-copy="pt"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+            <div class="share__link"><b lang="en">English</b><input readonly data-open-link="en" aria-label="Link geral em English"><a class="icon-btn icon-btn--sm" href="/en" target="_blank" rel="noopener" aria-label="Abrir em English"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a><button class="btn btn--sm" type="button" data-open-copy="en"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+            <div class="share__link"><b lang="es">Español</b><input readonly data-open-link="es" aria-label="Link geral em Español"><a class="icon-btn icon-btn--sm" href="/es" target="_blank" rel="noopener" aria-label="Abrir em Español"><svg class="i" aria-hidden="true"><use href="#i-external-link"/></svg></a><button class="btn btn--sm" type="button" data-open-copy="es"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div>
+          </div>
+        </section>
 
         <div class="home">
           <section class="card home__todo" aria-labelledby="h-todo">
@@ -465,13 +478,13 @@
               <section class="card form-card linkcard-edit" aria-label="Editar a prévia">
                 <fieldset class="choice"><legend>Qual link</legend><div>
                   <label><input type="radio" name="share-kind" value="invite" checked><span>Convites</span></label>
-                  <label><input type="radio" name="share-kind" value="site"><span>Site</span></label>
+                  <label><input type="radio" name="share-kind" value="site"><span>Link geral</span></label>
                   <label><input type="radio" name="share-kind" value="gifts"><span>Presentes</span></label>
                 </div></fieldset>
                 <div class="linkcard-edit__see" data-share-card aria-live="polite"></div>
                 <div class="linkcard-edit__photo" data-share-photo></div>
                 <div class="linkcard-edit__fields">
-                  <div class="tabs tabs--pill" role="tablist" aria-label="Idioma do convite" data-share-langs>
+                  <div class="tabs tabs--pill" role="tablist" aria-label="Idioma do link" data-share-langs>
                     <button type="button" role="tab" data-share-lang="pt" aria-selected="true">Português</button>
                     <button type="button" role="tab" data-share-lang="en" aria-selected="false">English</button>
                     <button type="button" role="tab" data-share-lang="es" aria-selected="false">Español</button>

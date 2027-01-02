@@ -14,22 +14,24 @@
   const storage = {
     get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } },
+    drop(key) { try { localStorage.removeItem(key); } catch { /* private mode */ } },
   };
 
   /* ---------------- language ---------------- */
   const LANGS = ['pt', 'en', 'es'];
   const params = new URLSearchParams(location.search);
   const browserLang = (navigator.language || 'pt').slice(0, 2);
-  let lang = [params.get('lang'), storage.get('wedding-lang', null)].find((l) => LANGS.includes(l)) || 'pt';
-  if (!params.get('lang') && !storage.get('wedding-lang', null) && !location.pathname.startsWith('/c/') && LANGS.includes(browserLang)) lang = browserLang;
+  const pathLang = (location.pathname.match(/^\/(pt|en|es)\/?$/) || [])[1]; // the open site, sent in this language
+  let lang = [params.get('lang'), pathLang, storage.get('wedding-lang', null)].find((l) => LANGS.includes(l)) || 'pt';
+  if (!params.get('lang') && !pathLang && !storage.get('wedding-lang', null) && !location.pathname.startsWith('/c/') && LANGS.includes(browserLang)) lang = browserLang;
   // The couple's own wording (edited in the admin) wins over the built-in texts.
   const SITE = window.SITE || { texts: {}, photos: {}, order: [], hidden: [] };
   const own = (l, key) => SITE.texts?.[l]?.[key];
   const t = (key, vars = {}) => String(own(lang, key) ?? window.I18N[lang]?.[key] ?? own('pt', key) ?? window.I18N.pt[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
   const locale = () => t('locale');
 
-  let eventDate = new Date(cfg.date);
-  let deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
+  const eventDate = new Date(cfg.date);
+  const deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
   const fmtDate = (opts, d = eventDate) => {
     const s = new Intl.DateTimeFormat(locale(), { timeZone: 'America/Sao_Paulo', ...opts }).format(d);
     return s.charAt(0).toUpperCase() + s.slice(1);
@@ -114,27 +116,41 @@
     if (cfg.whatsapp) coupleChat.href = `https://wa.me/${cfg.whatsapp}`;
   }
   bindDetails();
-  // The place, the times and the couple's number only come to guests. Someone who opened their invitation before and is
-  // now at the site's plain address gets them here, with the code this browser remembers.
-  async function loadDetails() {
-    if (!invite || invite.preview || SITE.guest !== false) return;
-    await new Promise((done) => {
-      document.head.append(Object.assign(document.createElement('script'), { src: `/config.js?c=${encodeURIComponent(inviteToken)}`, onload: done, onerror: done }));
-    });
-    Object.assign(cfg, window.WEDDING);
-    Object.assign(SITE, window.SITE);
-    eventDate = new Date(cfg.date);
-    deadline = new Date(`${cfg.rsvpDeadline}T12:00:00-03:00`);
-    bindDetails();
-  }
 
-  /* ---------------- countdown line ---------------- */
-  const calendarDay = (d) => Date.parse(new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }));
-  function updateCountdown() {
-    const days = Math.max(0, (calendarDay(eventDate) - calendarDay(Date.now())) / 86400000);
-    $('[data-countdown-line]').textContent = days > 0 ? t('hero.count', { n: days }) : '';
+  /* ---------------- countdown, in the bar at the top (contagem.js) ---------------- */
+  const day = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  // Guests count to the ceremony. The open site doesn't know its time, so there it goes to the start of the day.
+  const countTo = SITE.guest === false ? new Date(`${day(eventDate)}T00:00:00-03:00`) : eventDate;
+  const counter = window.Countdown.make($('[data-count]'));
+  let countTimer = 0;
+  let turnAt = Infinity; // the cards start at zero and turn to today's numbers once the page has arrived
+  function updateCountdown({ flip = true } = {}) {
+    clearTimeout(countTimer);
+    const left = window.Countdown.left(countTo);
+    const today = !left && day(Date.now()) === day(eventDate);
+    $('[data-count-box]').hidden = !left && !today;
+    $('[data-count]').hidden = !left;
+    $('[data-count-today]').hidden = !today;
+    if (!left) return;
+    const [d, h] = left;
+    const names = [t(d === 1 ? 'count.day' : 'count.days'), t(h === 1 ? 'count.hour' : 'count.hours'), t('count.min'), t('count.sec')];
+    $('[data-count]').setAttribute('aria-label', d ? t(d === 1 ? 'hero.count1' : 'hero.count', { n: d }) : t('count.today'));
+    const now = performance.now();
+    if (now < turnAt) counter.show(left.map((n, i) => [n > 99 ? '000' : 0, names[i]]), { flip: false });
+    else {
+      const first = turnAt > 0;
+      turnAt = 0;
+      counter.show(left.map((n, i) => [n, names[i]]), { flip, roll: first });
+      if (first && !document.hidden) { countTimer = setTimeout(updateCountdown, 1400); return; } // the last card settles first
+    }
+    // right when the second changes; nothing runs while the page is in the background
+    if (!document.hidden) countTimer = setTimeout(updateCountdown, now < turnAt ? turnAt - now : ((countTo - Date.now()) % 1000) + 5);
   }
-  setInterval(updateCountdown, 60 * 60 * 1000);
+  function startCountdown() {
+    turnAt = performance.now() + (root.classList.contains('from-letter') ? 1100 : 400);
+    document.addEventListener('visibilitychange', () => updateCountdown({ flip: false }));
+    updateCountdown();
+  }
 
   /* ---------------- calendar (.ics) ---------------- */
   $$('[data-add-calendar]').forEach((b) => b.addEventListener('click', () => {
@@ -143,7 +159,7 @@
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PedroESara//Casamento//PT', 'BEGIN:VEVENT',
       `UID:casamento-${fmt(eventDate)}@pedroesara`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(eventDate)}`, `DTEND:${fmt(end)}`,
       `SUMMARY:${t('calendar.title', { couple })}`, `LOCATION:${cfg.ceremony.place}\\, ${cfg.ceremony.address.replace(/,/g, '\\,')}`,
-      `DESCRIPTION:${location.origin}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      `DESCRIPTION:${location.origin}${inviteToken ? `/c/${inviteToken}` : ''}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     a.download = 'casamento-pedro-e-sara.ics';
@@ -267,6 +283,7 @@
   /* ---------------- what to wear: the dress card opens the couple's ideas ---------------- */
   const looks = $('[data-looks]');
   const looksCard = $('[data-looks-card]');
+  const looksFan = $('[data-looks-fan]');
   const looksGrid = $('[data-looks-grid]');
   const looksOne = $('[data-looks-one]');
   const looksStrip = $('[data-looks-strip]');
@@ -276,6 +293,11 @@
   function prepareLooks() { // the card only opens when there is something to see
     looksCard.classList.toggle('has-looks', outfits().length > 0);
     $('[data-looks-open]').hidden = !outfits().length;
+    $('[data-looks-peek]').hidden = !outfits().length;
+    $('[data-looks-tap]').textContent = t(outfits().length === 1 ? 'looks.tap1' : 'looks.tap', { n: outfits().length });
+    const few = outfits().slice(0, 3).map(smallLook);
+    if ($$('img', looksFan).map((img) => img.getAttribute('src')).join() === few.join()) return;
+    looksFan.replaceChildren(...few.map((src) => Object.assign(new Image(), { loading: 'lazy', decoding: 'async', alt: '', src })));
   }
   function renderLooks() {
     const label = (i) => t('looks.photo', { n: i + 1, total: outfits().length });
@@ -315,6 +337,7 @@
     if (from >= 0) $$('button', looksGrid)[from]?.focus(); // back where they were
   }
   function openLooks() {
+    looksCard.classList.add('is-known');
     renderLooks();
     looks.classList.remove('is-one');
     allLooks();
@@ -333,6 +356,12 @@
     openLooks();
   });
   $('[data-looks-open]').addEventListener('click', openLooks);
+  $('[data-looks-peek]').addEventListener('click', () => {
+    if (looksCard.classList.contains('is-spine')) return;
+    openLooks();
+  });
+  // They fan out when the card comes into view; the hand rests for good once the guest has opened them.
+  new IntersectionObserver(([e]) => looksCard.classList.toggle('is-showing', e.isIntersecting), { threshold: 0.45 }).observe($('.deck__photo', looksCard));
   $('[data-looks-close]').addEventListener('click', closeLooks);
   $('[data-looks-all]').addEventListener('click', allLooks);
   $$('[data-looks-step]').forEach((b) => b.addEventListener('click', () => showLook(Math.min(outfits().length - 1, Math.max(0, lookAt + Number(b.dataset.looksStep))), true)));
@@ -354,6 +383,7 @@
   let ticking = false;
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
   function onScroll() {
+    root.classList.toggle('is-scrolled', scrollY > 8);
     ticking = false;
     layoutDeck();
   }
@@ -390,12 +420,14 @@
     $('[data-invite-greeting]').hidden = false;
     $('.hero__lead').dataset.i18n = 'giftpage.lead';
   }
-  const inviteToken = giftPage ? null : pathToken || storage.get('wedding-invite', null);
+  // Only the guest's own link (/c/<code>) is an invitation. The plain address is the open site for everyone,
+  // also in a browser that opened an invitation before (it used to remember the code).
+  const inviteToken = pathToken;
+  storage.drop('wedding-invite');
   const previewing = params.has('preview') && SITE.guest !== false; // the couple, logged in to the admin
   const previewToken = !pathToken && previewing && params.get('preview');
   const giftToken = previewToken || (previewing ? null : inviteToken); // whose prices to show
   if (!inviteToken && !previewing) root.classList.add('is-public'); // from the first frame
-  if (pathToken) storage.set('wedding-invite', pathToken);
   let invite = null;
   let rsvpShown = false;
 
@@ -432,10 +464,7 @@
     if (previewing && !pathToken) { invite = { name: 'Joana e família', seats: 4, status: 'pending', giftMode: 'items', preview: true }; return; }
     if (!inviteToken) return;
     const res = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}`).catch(() => null);
-    if (!res?.ok) {
-      if (res?.status === 404) storage.set('wedding-invite', null);
-      return;
-    }
+    if (!res?.ok) return;
     invite = await res.json();
     // The language the couple chose for this guest wins, unless the guest switched it themselves.
     if (pathToken && LANGS.includes(invite.lang) && !params.get('lang') && storage.get(`wedding-lang-override-${pathToken}`, null) == null) lang = invite.lang;
@@ -541,13 +570,18 @@
     nudge.classList.toggle('is-answered', answered());
     root.classList.add('has-nudge'); // the music button moves to the other corner
     nudge.hidden = false;
-    // On phones they speak once the guest leaves the first screen, which already has the reply button.
-    const speak = () => nudge.classList.toggle('is-quiet', innerWidth <= 720 && scrollY < innerHeight * .3);
+    // They come in with the first move down the page, or by themselves a moment later. On phones they
+    // only speak once the page moves: the first screen already has the reply button.
+    const comeIn = () => nudge.classList.add('is-in');
+    const speak = () => {
+      nudge.classList.toggle('is-quiet', innerWidth <= 720 && scrollY < 12);
+      if (scrollY >= 12) comeIn();
+    };
     speak();
     addEventListener('scroll', speak, { passive: true });
     let awayTimer = 0;
-    // They come in once the first screen has settled, and step aside where the page itself asks.
-    setTimeout(() => nudge.classList.add('is-in'), answered() ? 600 : 2200);
+    setTimeout(comeIn, answered() ? 600 : 1200);
+    // They step aside where the page itself asks.
     new IntersectionObserver(([e]) => {
       nudge.classList.toggle('is-away', e.isIntersecting);
       clearTimeout(awayTimer);
@@ -573,6 +607,7 @@
     lang = b.dataset.lang;
     storage.set('wedding-lang', lang);
     if (pathToken) storage.set(`wedding-lang-override-${pathToken}`, lang);
+    if (pathLang) history.replaceState(null, '', `/${lang}${location.hash}`); // the address says what is on the page
     applyLanguage();
     loadCatalog().then(() => catalog && renderGifts());
   }));
@@ -749,7 +784,7 @@
     // Any amount goes by Pix; Stripe refuses card payments under this one.
     if (method === 'card' && donateTotal() < catalog.cardMin) { errorEl.textContent = t(payments.pix ? 'donate.cardMinPix' : 'donate.cardMin', { min: money(catalog.cardMin) }); errorEl.scrollIntoView({ block: 'nearest' }); return; }
     if (!form.name.value.trim()) { form.name.focus(); form.name.reportValidity(); return; }
-    try { sessionStorage.setItem('wedding-guest', JSON.stringify({ name: form.name.value, message: form.message.value })); } catch { /* ignore */ }
+    try { sessionStorage.setItem('wedding-guest', JSON.stringify({ name: form.name.value, message: form.message.value, code: inviteToken })); } catch { /* ignore */ }
     const btn = e.submitter;
     const label = btn.innerHTML;
     $$('[data-pay]', form).forEach((b) => (b.disabled = true));
@@ -797,7 +832,7 @@
   /* ---------------- boot ---------------- */
   (async () => {
     await loadInvite(); // it also says the guest's language, and so the currency
-    await Promise.all([loadCatalog(), loadDetails()]);
+    await loadCatalog();
     // Without an invitation there is nothing to reply to: no mention of it anywhere.
     root.classList.toggle('is-public', !invite);
     if (invite) $('[data-stamp]').textContent = 'FORMOSA · GO';
@@ -811,6 +846,7 @@
     }
     if (invite) startNudge();
     observeReveals();
+    startCountdown();
     startLenis();
     onScroll();
     dispatchEvent(new Event('site-ready')); // the opening waits for it (conceitos/base.js)
