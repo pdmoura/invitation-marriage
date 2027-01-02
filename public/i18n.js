@@ -7,7 +7,8 @@ window.I18N = {
 
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'vão se casar e querem você lá.',
-    'hero.where': 'Cerimônia às 16h · Formosa, Goiás', 'hero.count': 'Faltam {n} dias',
+    'hero.where': 'Cerimônia às 16h · Formosa, Goiás', 'hero.count': 'Faltam {n} dias', 'hero.count1': 'Falta 1 dia',
+    'count.days': 'dias', 'count.day': 'dia', 'count.hours': 'horas', 'count.hour': 'hora', 'count.min': 'min', 'count.sec': 'seg', 'count.today': 'É hoje!',
     'action.rsvp': 'Confirmar presença', 'action.gifts': 'Lista de presentes', 'action.place': 'Local da cerimônia',
 
     'letter.title': 'Uma carta para você',
@@ -23,7 +24,7 @@ window.I18N = {
     'day.ceremony': 'Cerimônia', 'day.reception': 'Recepção', 'day.map': 'Abrir no mapa',
     'day.after': 'Em seguida', 'day.samePlace': 'No mesmo lugar',
     'day.dressShort': 'Traje', 'day.dress': 'Esporte fino',
-    'looks.open': 'Ver ideias de looks', 'looks.title': 'Ideias de looks', 'looks.photo': 'Ideia {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Próxima foto', 'looks.close': 'Fechar',
+    'looks.open': 'Ver ideias de looks', 'looks.tap': 'Toque aqui e veja {n} ideias', 'looks.tap1': 'Toque aqui e veja a ideia', 'looks.title': 'Ideias de looks', 'looks.photo': 'Ideia {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Próxima foto', 'looks.close': 'Fechar',
     'day.travelTitle': 'Como chegar', 'day.travelText': 'Formosa fica a 80 km de Brasília, cerca de 1 hora de carro pela BR-020. O aeroporto mais próximo é o de Brasília (BSB).', 'day.route': 'Ver rota',
     'day.foot': 'Hospedagem e horários finais seguem por WhatsApp para quem confirmar.',
 
@@ -90,7 +91,8 @@ window.I18N = {
 
 
     'hero.greeting': 'For {name}', 'hero.lead': 'are getting married and want you there.',
-    'hero.where': 'Ceremony at 4 pm · Formosa, Goiás, Brazil', 'hero.count': '{n} days to go',
+    'hero.where': 'Ceremony at 4 pm · Formosa, Goiás, Brazil', 'hero.count': '{n} days to go', 'hero.count1': '1 day to go',
+    'count.days': 'days', 'count.day': 'day', 'count.hours': 'hours', 'count.hour': 'hour', 'count.min': 'min', 'count.sec': 'sec', 'count.today': 'It’s today!',
     'action.rsvp': 'RSVP', 'action.gifts': 'Gift registry', 'action.place': 'Location',
 
     'letter.title': 'A letter for you',
@@ -106,7 +108,7 @@ window.I18N = {
     'day.ceremony': 'Ceremony', 'day.reception': 'Reception', 'day.map': 'Open in maps',
     'day.after': 'Right after', 'day.samePlace': 'Same place',
     'day.dressShort': 'Dress', 'day.dress': 'Smart casual',
-    'looks.open': 'See outfit ideas', 'looks.title': 'Outfit ideas', 'looks.photo': 'Idea {n} of {total}', 'looks.back': 'See all', 'looks.prev': 'Previous photo', 'looks.next': 'Next photo', 'looks.close': 'Close',
+    'looks.open': 'See outfit ideas', 'looks.tap': 'Tap here to see {n} ideas', 'looks.tap1': 'Tap here to see the idea', 'looks.title': 'Outfit ideas', 'looks.photo': 'Idea {n} of {total}', 'looks.back': 'See all', 'looks.prev': 'Previous photo', 'looks.next': 'Next photo', 'looks.close': 'Close',
     'day.travelTitle': 'Getting there', 'day.travelText': 'Formosa is 80 km from Brasília, about an hour by car on the BR-020. The nearest airport is Brasília (BSB).', 'day.route': 'See the route',
     'day.foot': 'Accommodation tips and final times go out on WhatsApp to everyone who replies.',
 
@@ -173,7 +175,8 @@ window.I18N = {
 
 
     'hero.greeting': 'Para {name}', 'hero.lead': 'se casan y quieren que estés ahí.',
-    'hero.where': 'Ceremonia a las 16 h · Formosa, Goiás, Brasil', 'hero.count': 'Faltan {n} días',
+    'hero.where': 'Ceremonia a las 16 h · Formosa, Goiás, Brasil', 'hero.count': 'Faltan {n} días', 'hero.count1': 'Falta 1 día',
+    'count.days': 'días', 'count.day': 'día', 'count.hours': 'horas', 'count.hour': 'hora', 'count.min': 'min', 'count.sec': 'seg', 'count.today': '¡Es hoy!',
     'action.rsvp': 'Confirmar asistencia', 'action.gifts': 'Lista de regalos', 'action.place': 'Ubicación',
 
     'letter.title': 'Una carta para ti',
@@ -189,7 +192,7 @@ window.I18N = {
     'day.ceremony': 'Ceremonia', 'day.reception': 'Recepción', 'day.map': 'Abrir en el mapa',
     'day.after': 'Enseguida', 'day.samePlace': 'En el mismo lugar',
     'day.dressShort': 'Vestimenta', 'day.dress': 'Formal ligero',
-    'looks.open': 'Ver ideas de looks', 'looks.title': 'Ideas de looks', 'looks.photo': 'Idea {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Foto siguiente', 'looks.close': 'Cerrar',
+    'looks.open': 'Ver ideas de looks', 'looks.tap': 'Toca aquí y mira {n} ideas', 'looks.tap1': 'Toca aquí y mira la idea', 'looks.title': 'Ideas de looks', 'looks.photo': 'Idea {n} de {total}', 'looks.back': 'Ver todas', 'looks.prev': 'Foto anterior', 'looks.next': 'Foto siguiente', 'looks.close': 'Cerrar',
     'day.travelTitle': 'Cómo llegar', 'day.travelText': 'Formosa está a 80 km de Brasilia, cerca de una hora en coche por la BR-020. El aeropuerto más cercano es el de Brasilia (BSB).', 'day.route': 'Ver la ruta',
     'day.foot': 'El alojamiento y los horarios finales llegan por WhatsApp a quien confirme.',
 

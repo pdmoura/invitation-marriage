@@ -98,6 +98,11 @@
   $('[data-hero-title]').textContent = days > 1 ? `Faltam ${days} dias` : days === 1 ? 'É amanhã!' : days === 0 ? 'É hoje!' : couple;
   $('[data-days]').textContent = days > 1 ? `Faltam ${days} dias` : weddingDay;
 
+  // The open site's address in each language, to send to people who weren't invited.
+  const openLink = (lang) => `${location.origin}/${lang}`;
+  $$('[data-open-link]').forEach((el) => { el.value = openLink(el.dataset.openLink).replace(/^https?:\/\//, ''); el.addEventListener('focus', () => el.select()); });
+  $$('[data-open-copy]').forEach((b) => b.addEventListener('click', () => copy(openLink(b.dataset.openCopy), 'Link geral copiado')));
+
   function show(view) {
     if (view === 'login') { $$('dialog[open]').forEach((d) => d.close()); if ($('[data-toast]').matches(':popover-open')) $('[data-toast]').hidePopover(); }
     $$('[data-view]').forEach((el) => (el.hidden = el.dataset.view !== view));
@@ -2105,12 +2110,12 @@
   /* the link's preview: the card WhatsApp shows. Same rules as lib/share.js. */
   const shareValues = (s = {}) => {
     const pair = (p) => ({ title: p?.title || '', text: p?.text || '' });
-    return { invite: { pt: pair(s.invite?.pt), en: pair(s.invite?.en), es: pair(s.invite?.es) }, site: pair(s.site), gifts: pair(s.gifts) };
+    return { invite: { pt: pair(s.invite?.pt), en: pair(s.invite?.en), es: pair(s.invite?.es) }, site: { pt: pair(s.site?.pt), en: pair(s.site?.en), es: pair(s.site?.es) }, gifts: pair(s.gifts) };
   };
   let shareKind = 'invite';
   let shareLang = 'pt';
-  const shareOwn = (kind, lang, from = draft.share) => (kind === 'invite' ? from.invite[lang] : from[kind]);
-  const shareBase = (kind, lang) => (kind === 'invite' ? site.shareDefaults.invite[lang] : site.shareDefaults[kind]);
+  const shareOwn = (kind, lang, from = draft.share) => (kind === 'gifts' ? from.gifts : from[kind][lang]);
+  const shareBase = (kind, lang) => (kind === 'gifts' ? site.shareDefaults.gifts : site.shareDefaults[kind][lang]);
   function shareNow(kind, lang) {
     const own = shareOwn(kind, lang);
     const base = shareBase(kind, lang);
@@ -2192,7 +2197,7 @@
   function renderShareEditor() {
     if (!draft) return;
     paintShare();
-    $('[data-share-langs]').hidden = shareKind !== 'invite';
+    $('[data-share-langs]').hidden = shareKind === 'gifts';
     const own = shareOwn(shareKind, shareLang);
     const base = shareBase(shareKind, shareLang);
     const field = (key, label, max, rows) => {

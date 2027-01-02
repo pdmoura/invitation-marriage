@@ -58,10 +58,10 @@
 
       let guest = {};
       try { guest = JSON.parse(sessionStorage.getItem('wedding-guest')) || {}; } catch {}
-      const token = read('wedding-invite');
+      const token = guest.code; // the gift came from someone's invitation
       const back = document.querySelector('[data-back]');
       back.textContent = t(token ? 'thanks.back' : 'thanks.backSite');
-      if (token) back.href = `/c/${token}`;
+      back.href = token ? `/c/${token}` : `/${lang}`;
 
       // Card payments: confirm with Stripe so the gift shows up in the admin panel even without a webhook.
       const sessionId = params.get('session_id');
@@ -74,7 +74,7 @@
       title.textContent = first ? t('thanks.titleName', { name: first }) : t('thanks.title');
       document.querySelector('[data-text]').textContent = method === 'pix' ? t('thanks.pixText') : t('thanks.text');
 
-      // The couple's number only comes to guests: ask for it with the code this browser remembers.
+      // The couple's number only comes to guests: ask for it with their code.
       const showChat = () => {
         const { whatsapp } = window.WEDDING;
         if (!whatsapp) return;

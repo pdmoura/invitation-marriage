@@ -21,6 +21,7 @@
   <script src="/i18n.js"></script>
   <script src="/vendor/lenis.min.js" defer></script>
   <script src="/gatinhos.js" defer></script>
+  <script src="/contagem.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/music.js" defer></script>
 </head>
@@ -41,10 +42,10 @@
   <!-- NAV: a plain bar -->
   <header class="nav" data-nav>
     <a class="nav__brand" href="#top">P &amp; S</a>
+    <div class="nav__count" data-count-box hidden><div class="count" data-count role="timer"></div><p class="count__today" data-count-today data-i18n="count.today" hidden>É hoje!</p></div>
     <nav class="nav__links" aria-label="Seções">
       <a href="#o-dia" data-nav="day" data-guest-only data-i18n="nav.day">O grande dia</a>
       <a href="#presentes" data-nav="gifts" data-i18n="nav.gifts">Presentes</a>
-      <a class="btn btn--accent btn--sm" href="#rsvp" data-nav="rsvp" data-guest-only data-i18n="nav.rsvp">Confirmar presença</a>
     </nav>
   </header>
 
@@ -59,7 +60,6 @@
           <p class="hero__lead" data-i18n="hero.lead">vão se casar e querem você lá.</p>
           <p class="hero__date" data-short-date>17.07.2027</p>
           <p class="hero__meta"><span data-long-date-weekday>Sábado, 17 de julho de 2027</span><span data-guest-only><br></span><span data-guest-only data-i18n="hero.where">Cerimônia às 16h · Formosa, Goiás</span></p>
-          <p class="hero__count" data-countdown-line></p>
           <a class="btn btn--accent btn--lg giftpage__cta" href="#presentes" data-nav="gifts" data-i18n="rsvp.seeGifts">Ver lista de presentes</a>
           <nav class="actions" data-guest-only aria-label="Ações">
             <a class="action" href="#rsvp" data-nav="rsvp" data-guest-only>
@@ -110,7 +110,7 @@
             <p class="deck__time" data-bind="ceremony.time">16h</p>
             <h3 data-i18n="day.ceremony">Cerimônia</h3>
             <p class="deck__text"><b data-bind="ceremony.place"></b><br><span data-bind="ceremony.address"></span></p>
-            <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.map">Abrir no mapa</span></a>
+            <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/mapa.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.map">Abrir no mapa</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
             <figure class="deck__photo"><img data-photo="ceremony" src="/img/site/ceremony.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
@@ -119,7 +119,7 @@
             <p class="deck__time" data-party-time>Em seguida</p>
             <h3 data-i18n="day.reception">Recepção</h3>
             <p class="deck__text"><b data-party-place></b><br><span data-party-address></span></p>
-            <a class="deck__link" data-href="party.mapsUrl" target="_blank" rel="noopener"><span data-i18n="day.map">Abrir no mapa</span></a>
+            <a class="deck__link" data-href="party.mapsUrl" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/mapa.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.map">Abrir no mapa</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
             <figure class="deck__photo"><img data-photo="reception" src="/img/site/reception.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>
@@ -129,18 +129,21 @@
             <h3 data-i18n="day.dress">Esporte fino</h3>
             <p class="deck__text" data-dresscode></p>
             <div class="deck__links">
-              <button class="deck__link" type="button" data-looks-open hidden><span data-i18n="looks.open">Ver ideias de looks</span></button>
-              <button class="deck__link" type="button" data-add-calendar><span data-i18n="calendar.save">Salvar na agenda</span></button>
+              <button class="deck__link" type="button" data-looks-open hidden><img class="deck__icon" src="/img/icones/looks.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="looks.open">Ver ideias de looks</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <button class="deck__link" type="button" data-add-calendar><img class="deck__icon" src="/img/icones/agenda.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="calendar.save">Salvar na agenda</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
             </div>
           </div>
-            <figure class="deck__photo"><img data-photo="dress" src="/img/site/toast.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
+            <figure class="deck__photo"><img data-photo="dress" src="/img/site/toast.jpg" alt="" loading="lazy" width="1400" height="875">
+              <!-- the first looks fan out over the photo, and a hand taps them -->
+              <button class="peek" type="button" data-looks-peek hidden><span class="peek__fan" data-looks-fan></span><span class="peek__label"><span data-looks-tap></span><span class="cue" aria-hidden="true"><i class="cue__ring"></i><svg class="cue__hand" viewBox="0 0 24 24"><path d="M7 15l-1-1V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82Z"/><path d="M10 9v2.5M14 10v1.5M18 11v1" fill="none"/></svg></span></span></button>
+            </figure>
           </article>
           <article class="deck__card deck__card--paper">
             <div class="deck__info">
             <p class="deck__time">80 km</p>
             <h3 data-i18n="day.travelTitle">Como chegar</h3>
             <p class="deck__text" data-i18n="day.travelText"></p>
-            <a class="deck__link" href="https://maps.google.com/?q=Formosa+GO" target="_blank" rel="noopener"><span data-i18n="day.route">Ver rota</span></a>
+            <a class="deck__link" href="https://maps.google.com/?q=Formosa+GO" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/rota.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.route">Ver rota</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
             <figure class="deck__photo"><img data-photo="travel" src="/img/gifts/passagens.jpg" alt="" loading="lazy" width="1400" height="875"></figure>
           </article>

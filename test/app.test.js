@@ -665,7 +665,7 @@ test('place, times and the couple\'s number go to guests and to the couple, neve
   }
   // The guest's own pages ask with their code; the open site doesn't.
   for (const q of ['', '?noenvelope']) assert.match((await call(`/c/${inv.token}${q}`)).data, new RegExp(`src="/config\\.js\\?c=${inv.token}"`));
-  assert.match((await call('/')).data, /src="\/config\.js"/);
+  assert.match((await call('/')).data, /src="\/config\.js\?open"/);
   await call('/api/admin/site', { method: 'PUT', auth: true, body: { texts: {} } });
   await call(`/api/admin/invites/${inv.id}`, { method: 'DELETE', auth: true });
 });
@@ -1076,7 +1076,7 @@ test('each link has its own preview: general wording, a guest\'s own, and photos
   const share = { invite: { en: { title: 'We are getting married!', text: '{nome}, come!' } }, site: { title: '  Nosso   site ' }, extra: 1 };
   assert.equal((await call('/api/admin/site', { method: 'PUT', body: { share } })).status, 401);
   const saved = await call('/api/admin/site', { method: 'PUT', auth: true, body: { share } });
-  assert.deepEqual(saved.data.share, { invite: share.invite, site: { title: 'Nosso site' } });
+  assert.deepEqual(saved.data.share, { invite: share.invite, site: { pt: { title: 'Nosso site' } } }); // (the old way, one for all: the Portuguese)
   assert.equal(og(await page(link), 'title'), 'We are getting married!');
   assert.match(og(await page(link), 'description'), /^Tia .*, come!$/);
   assert.equal(og(await page('/'), 'title'), 'Nosso site');
@@ -1102,4 +1102,35 @@ test('each link has its own preview: general wording, a guest\'s own, and photos
   // The guest's own data and the public settings don't carry any of this.
   assert.equal((await siteConfig()).SITE.share, undefined);
   await call('/api/admin/site', { method: 'PUT', auth: true, body: { share: {} } });
+});
+
+test('the general link: the same open site for everyone, one address per language, and each invite has its own', async () => {
+  await login();
+  const secret = /Somnium|16h|T16:|Via 18|maps\.app/;
+  const og = (html, name) => html.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1];
+  // Also for the couple, logged in: what they see there is what people get.
+  for (const path of ['/', '/pt', '/en', '/es', '/presentes']) assert.match((await call(path, { auth: true })).data, /src="\/config\.js\?open"/, path);
+  const open = (await call('/config.js?open', { auth: true })).data;
+  assert.doesNotMatch(open, secret);
+  assert.match(open, /"guest":false/);
+  // Their preview as a guest is another address, and only works logged in.
+  assert.match((await call('/?preview')).data, /src="\/config\.js"/);
+  assert.match((await call('/config.js', { auth: true })).data, secret);
+  assert.doesNotMatch((await call('/config.js')).data, secret);
+
+  // The card WhatsApp shows follows the language of the address, with the couple's words for each.
+  assert.match(og((await call('/pt')).data, 'description'), /^Vamos nos casar em 17 de julho/);
+  assert.match(og((await call('/en')).data, 'description'), /^We are getting married on July 17/);
+  assert.match(og((await call('/es')).data, 'description'), /^Nos casamos el 17 de julio/);
+  assert.equal(og((await call('/en')).data, 'locale'), 'en_US');
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { share: { site: { en: { title: 'Our day' } } } } });
+  assert.equal(og((await call('/en')).data, 'title'), 'Our day');
+  assert.notEqual(og((await call('/pt')).data, 'title'), 'Our day');
+  await call('/api/admin/site', { method: 'PUT', auth: true, body: { share: {} } });
+  assert.equal((await call('/fr')).status, 404);
+
+  // Same name, different links; each opens its own.
+  const two = await Promise.all([1, 2].map(async () => (await call('/api/admin/invites', { method: 'POST', auth: true, body: { name: 'Família Lima', seats: 2 } })).data));
+  assert.notEqual(two[0].token, two[1].token);
+  for (const { token } of two) assert.match((await call(`/c/${token}`)).data, new RegExp(`config\\.js\\?c=${token}"`));
 });
