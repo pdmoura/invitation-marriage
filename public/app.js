@@ -157,8 +157,21 @@
     if (reduceMotion || !window.Lenis) return;
     lenis = new window.Lenis({ lerp: 0.12, wheelMultiplier: 1, smoothWheel: true, anchors: { offset: -12 } });
     lenis.on('scroll', requestTick);
+    playOnFirstSwipe();
     const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
+  }
+  // Browsers only let sound start with a touch, and a swipe that they scroll themselves doesn't count as
+  // one. So while the song waits (music.js), Lenis moves the page in the first swipes: then lifting the
+  // finger is a touch like any other, and the song starts. After that, scrolling is the phone's own.
+  function playOnFirstSwipe() {
+    let left = 2;
+    addEventListener('touchstart', (e) => {
+      const waiting = left > 0 && e.touches.length === 1 && window.songWaits?.();
+      // a page still gliding is caught by the finger before it goes back to the phone
+      lenis.options.syncTouch = Boolean(waiting) || (lenis.options.syncTouch && lenis.isScrolling === 'smooth' && e.touches.length === 1);
+    }, { capture: true, passive: true });
+    addEventListener('touchend', () => { if (lenis.options.syncTouch && lenis.isScrolling) left -= 1; }, { passive: true });
   }
   const lockScroll = (on) => {
     if (lenis) (on ? lenis.stop() : lenis.start());

@@ -161,6 +161,7 @@
     else TOUCHES.forEach((t) => removeEventListener(t, touched, true));
   };
   if (!inPreview) TOUCHES.forEach((t) => addEventListener(t, touched, true));
+  window.songWaits = () => !inPreview && audio.paused && wantsMusic(); // the site's first swipe starts it (app.js)
 
   // Keep the place in the song for the next page (the invitation again, the thank-you's way back).
   const keep = () => store.set(sessionStorage, KEY_AT, JSON.stringify({ how, src: songs[at].src, time: audio.currentTime }));
