@@ -14,6 +14,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue:wght@400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="preload" as="image" data-for="hero1" href="/img/site/hero.jpg">
   <link rel="stylesheet" href="/styles.css">
+  <!-- without scripts nobody has shown an invitation: only what the open site shows -->
+  <noscript><style>[data-guest-only] { display: none !important; }</style></noscript>
   <script src="/config.js"></script>
   <script src="/conceitos/colors.js"></script>
   <script src="/look.js"></script>
@@ -126,7 +128,7 @@
           <article class="deck__card deck__card--slate" data-looks-card>
             <div class="deck__info">
             <p class="deck__time" data-i18n="day.dressShort">Traje</p>
-            <h3 data-i18n="day.dress">Esporte fino</h3>
+            <h3 data-i18n="day.dress"></h3>
             <p class="deck__text" data-dresscode></p>
             <div class="deck__links">
               <button class="deck__link" type="button" data-looks-open hidden><img class="deck__icon" src="/img/icones/looks.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="looks.open">Ver ideias de looks</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -140,7 +142,7 @@
           </article>
           <article class="deck__card deck__card--paper">
             <div class="deck__info">
-            <p class="deck__time">80 km</p>
+            <p class="deck__time" data-i18n="day.travelTag"></p>
             <h3 data-i18n="day.travelTitle">Como chegar</h3>
             <p class="deck__text" data-i18n="day.travelText"></p>
             <a class="deck__link" data-href="ceremony.mapsUrl" target="_blank" rel="noopener"><img class="deck__icon" src="/img/icones/rota.webp" alt="" width="192" height="192" loading="lazy"><span data-i18n="day.route">Ver rota</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>

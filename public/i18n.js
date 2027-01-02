@@ -20,7 +20,7 @@ window.I18N = {
 
     'calendar.save': 'Salvar na agenda', 'calendar.title': 'Casamento {couple}',
 
-    'day.title': '{day}, em {town}',
+    'day.title': '{day}, em {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Mapa',
     'day.ceremony': 'Cerimônia', 'day.reception': 'Recepção', 'day.map': 'Abrir no mapa',
     'day.after': 'Em seguida', 'day.samePlace': 'No mesmo lugar',
     'day.dressShort': 'Traje', 'day.dress': 'Esporte fino',
@@ -60,12 +60,12 @@ window.I18N = {
     'nudge.done': 'Presença confirmada', 'nudge.rethink': 'Mudou de ideia?',
     seat: 'lugar', seats: 'lugares',
 
-    'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em {town}.',
+    'footer.title': 'Até dia 17', 'footer.text': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver em {town}.', 'footer.textBare': 'Qualquer dúvida sobre o dia, é só chamar no WhatsApp. Mal podemos esperar para te ver.',
     'footer.reopen': 'Abrir o convite de novo', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Presente recebido', 'thanks.title': 'Muito obrigado!', 'thanks.titleName': 'Obrigado, {name}!',
     'thanks.text': 'Seu presente chegou com todo o carinho. Prometemos usar com sabedoria (ou quase).',
-    'thanks.pixText': 'Assim que o Pix cair, a gente comemora.', 'thanks.pixAsk': 'Se quiser, mande um aviso para sabermos que foi você!',
+    'thanks.pixText': 'Assim que o Pix cair, a gente comemora.', 'thanks.pixAsk': 'Se quiser, mande um aviso para sabermos que foi você!', 'thanks.pixTell': 'Não conseguimos anotar o seu nome por aqui: conte aos noivos que o Pix foi seu.',
     'thanks.whatsapp': 'Avisar os noivos no WhatsApp', 'thanks.back': 'Voltar ao convite', 'thanks.backSite': 'Voltar ao site',
     'thanks.waMsg': '🎁 Acabei de enviar um presente de casamento!',
 
@@ -103,7 +103,7 @@ window.I18N = {
 
     'calendar.save': 'Add to calendar', 'calendar.title': "{couple}'s wedding",
 
-    'day.title': '{day}, in {town}',
+    'day.title': '{day}, in {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Map',
     'day.ceremony': 'Ceremony', 'day.reception': 'Reception', 'day.map': 'Open in maps',
     'day.after': 'Right after', 'day.samePlace': 'Same place',
     'day.dressShort': 'Dress', 'day.dress': 'Smart casual',
@@ -143,12 +143,12 @@ window.I18N = {
     'nudge.done': 'You’re confirmed', 'nudge.rethink': 'Changed your mind?',
     seat: 'seat', seats: 'seats',
 
-    'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in {town}.',
+    'footer.title': 'See you on the 17th', 'footer.text': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you in {town}.', 'footer.textBare': 'Any questions about the day, just message us on WhatsApp. We can’t wait to see you.',
     'footer.reopen': 'Open the invitation again', 'footer.photos': 'Photos: Unsplash',
 
     'thanks.label': 'Gift received', 'thanks.title': 'Thank you so much!', 'thanks.titleName': 'Thank you, {name}!',
     'thanks.text': 'Your gift arrived with all its love. We promise to spend it wisely (mostly).',
-    'thanks.pixText': "As soon as the Pix arrives we'll celebrate.", 'thanks.pixAsk': 'Feel free to message us so we know it was you!',
+    'thanks.pixText': "As soon as the Pix arrives we'll celebrate.", 'thanks.pixAsk': 'Feel free to message us so we know it was you!', 'thanks.pixTell': 'We could not write your name down here: please tell the couple the Pix was yours.',
     'thanks.whatsapp': 'Message the couple on WhatsApp', 'thanks.back': 'Back to the invitation', 'thanks.backSite': 'Back to the site',
     'thanks.waMsg': '🎁 I just sent you a wedding gift!',
 
@@ -186,7 +186,7 @@ window.I18N = {
 
     'calendar.save': 'Guardar en el calendario', 'calendar.title': 'Boda de {couple}',
 
-    'day.title': '{day}, en {town}',
+    'day.title': '{day}, en {town}', 'day.titleBare': '{day}', 'day.travelTag': 'Mapa',
     'day.ceremony': 'Ceremonia', 'day.reception': 'Recepción', 'day.map': 'Abrir en el mapa',
     'day.after': 'Enseguida', 'day.samePlace': 'En el mismo lugar',
     'day.dressShort': 'Vestimenta', 'day.dress': 'Formal ligero',
@@ -226,12 +226,12 @@ window.I18N = {
     'nudge.done': 'Asistencia confirmada', 'nudge.rethink': '¿Cambiaste de idea?',
     seat: 'lugar', seats: 'lugares',
 
-    'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en {town}.',
+    'footer.title': 'Nos vemos el 17', 'footer.text': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte en {town}.', 'footer.textBare': 'Cualquier duda sobre el día, escríbenos por WhatsApp. Tenemos muchas ganas de verte.',
     'footer.reopen': 'Abrir la invitación otra vez', 'footer.photos': 'Fotos: Unsplash',
 
     'thanks.label': 'Regalo recibido', 'thanks.title': '¡Muchas gracias!', 'thanks.titleName': '¡Gracias, {name}!',
     'thanks.text': 'Tu regalo llegó con todo el cariño. Prometemos usarlo con sabiduría (o casi).',
-    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos.', 'thanks.pixAsk': '¡Si quieres, avísanos para saber que fuiste tú!',
+    'thanks.pixText': 'En cuanto llegue el Pix lo celebramos.', 'thanks.pixAsk': '¡Si quieres, avísanos para saber que fuiste tú!', 'thanks.pixTell': 'No pudimos anotar tu nombre aquí: cuéntales a los novios que el Pix fue tuyo.',
     'thanks.whatsapp': 'Avisar a los novios por WhatsApp', 'thanks.back': 'Volver a la invitación', 'thanks.backSite': 'Volver al sitio',
     'thanks.waMsg': '🎁 ¡Acabo de enviarles un regalo de boda!',
 

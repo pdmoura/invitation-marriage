@@ -12,10 +12,10 @@ let cookie = '';
 const VENUE = {
   date: '2027-07-17T16:00:00-03:00',
   cityShort: 'Pirenópolis, GO',
-  ceremony: { time: '16h', place: 'Espaço Jabuticaba', address: 'Via 18, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
-  party: { time: '18h', place: 'Espaço Jabuticaba', address: 'Via 18, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
+  ceremony: { time: '16h', place: 'Espaço Jabuticaba', address: 'Rua 7, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
+  party: { time: '18h', place: 'Espaço Jabuticaba', address: 'Rua 7, Pirenópolis', mapsUrl: 'https://maps.app.goo.gl/exemplo' },
 };
-const SECRET = /Jabuticaba|16h|18h|T16:|Via 18|maps\.app|Piren[oó]polis/i;
+const SECRET = /Jabuticaba|16h|18h|T16:|Rua 7|maps\.app|Piren[oó]polis/i;
 let checkoutParams;
 let stripeSession = {}; // extra fields for the next session read back from Stripe
 

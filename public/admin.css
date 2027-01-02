@@ -750,6 +750,7 @@ label.btn:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .form-card { display: grid; gap: 16px; padding: 18px 16px 20px; margin-bottom: 12px; }
 
 /* ---------- security: the password and the signed-in devices ---------- */
+input.sr-only { width: 1px; min-height: 0; padding: 0; border: 0; } /* after the form rule: a field only password managers read */
 .secure { max-width: 620px; }
 .secure__head { display: flex; gap: 12px; align-items: flex-start; }
 .secure__head .ico { flex: none; }
